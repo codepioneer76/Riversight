@@ -29,7 +29,7 @@ export default function OverviewStrip({ current }: { current: TelemetryReading |
         {open.critical} critical, {open.warning} warning. <Link href="/alerts" className="text-accent underline underline-offset-2">View alerts</Link>
       </Stat>
       <Stat label="Demonstration river index" value={current ? calculateDemoRiverIndex(current) : '–'} unit="of 100">
-        <ProvenanceTag kind="unverified">Unverified, not a recognised index</ProvenanceTag>
+        <ProvenanceTag kind="unverified">Not a recognised index</ProvenanceTag>
       </Stat>
     </StatStrip>
   );

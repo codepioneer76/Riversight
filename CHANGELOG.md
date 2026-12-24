@@ -19,6 +19,11 @@ Specification sections 7.1 to 7.5: design system.
 - Single-series charts use one colour. Area fills appear only on axes that start at zero
 - Footer states the version and that no institution endorses the project
 
+### Fixed
+
+- Tables adapt to the width of their panel, so the dashboard status column is no longer cut off on 1280 and 1366 px screens
+- All figures are tabular, including those in captions and notes; notes keep to a readable line length
+
 ### Removed
 
 - Glass panels, glows, gradient background, pulsing dots, count-up numbers and entrance animations

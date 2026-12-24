@@ -173,7 +173,7 @@
 @layer base {
   *, ::before, ::after { border-color: var(--rs-line); }
   html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
-  body { background: var(--rs-canvas); color: var(--rs-ink); font-family: var(--font-sans); min-height: 100vh; }
+  body { background: var(--rs-canvas); color: var(--rs-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums lining-nums; min-height: 100vh; }
   :focus-visible { outline: 2px solid var(--rs-focus); outline-offset: 2px; }
   ::selection { background: var(--rs-accent); color: var(--rs-on-accent); }
   button:not(:disabled), select, [role="option"] { cursor: pointer; }

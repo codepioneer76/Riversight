@@ -24,7 +24,7 @@ export function ProvenanceNote({ kind, children, className }: { kind: Provenance
   return (
     <div role="note" className={cn('flex overflow-hidden rounded-panel border bg-surface', k.edge, className)}>
       <span aria-hidden className={cn('w-2.5 shrink-0', k.hatch)} />
-      <p className="type-body px-4 py-2.5 text-ink-2"><strong className={cn('mr-1.5 font-semibold', k.text)}>{k.label}.</strong>{children}</p>
+      <p className="type-body max-w-[100ch] px-4 py-2.5 text-pretty text-ink-2"><strong className={cn('mr-1.5 font-semibold', k.text)}>{k.label}.</strong>{children}</p>
     </div>
   );
 }

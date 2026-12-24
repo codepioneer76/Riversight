@@ -24,8 +24,9 @@ Read this first in every session. Update it before every session ends.
 | 5 | Phase A: baseline and environment | Yes | Done, except inspecting the student's own computer |
 | 6 | Phase B: technical stabilization | Yes | Done, with the exceptions below |
 | 7.1 to 7.4 | Design mission, direction, brand, themes | Yes (Package 02) | Done |
-| 7.5 | Typography | Cut off at "Use tabular numerals" | Done as far as received |
-| 7.6 onward | Not known | No: Package 02 was cut off | Waiting for text |
+| 7.5 | Typography | Yes (Packages 02 and 02B) | Done |
+| 7.6 | Spacing and layout | Cut off in its first sentence, at "scientific work" | Waiting for text |
+| 7.7 to 7.13 | Not known | No: Package 02B was cut off | Waiting for text |
 | 8 | Application shell and seamless user experience | Title only | Waiting for text |
 | 9 to 39 | Not known | No | Waiting for text |
 
@@ -63,6 +64,12 @@ Read this first in every session. Update it before every session ends.
 | Neutral attribution, naming no institution | Section 7.3; the PDF report and the project description name different ones |
 
 ## Session log
+
+### 24 December 2026, Package 02B
+
+Section 7.5 completed: tabular figures everywhere, and a readability check of eight pages at six sizes from 1024 to
+2560 px. It found and fixed a status column cut off at 1280 and 1366 px. At 1024 px the sample predictions table still
+scrolls sideways inside its panel. Section 7.6 was not started, because its text is incomplete.
 
 ### 24 December 2026, Package 02
 

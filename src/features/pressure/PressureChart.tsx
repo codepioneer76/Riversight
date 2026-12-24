@@ -14,7 +14,7 @@ export default function PressureChart({ series, step }: { series: PressurePoint[
   );
   return (
     <ResponsiveContainer width="100%" height={360}>
-      <ComposedChart data={data} margin={{ top: 4, right: 12, left: 0, bottom: 22 }}>
+      <ComposedChart data={data} margin={{ top: 4, right: 12, left: 6, bottom: 22 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis type="number" dataKey="t" domain={[0, series.length - 1]} ticks={[0, 20, 40, 60, 80, 100]} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} label={{ value: 'Step', position: 'insideBottom', offset: -12, ...AXIS_LABEL }} />
         <YAxis domain={[0, 100]} tick={AXIS_TICK} axisLine={false} tickLine={false} width={48} label={{ value: 'Head (m)', angle: -90, position: 'insideLeft', ...AXIS_LABEL }} />
