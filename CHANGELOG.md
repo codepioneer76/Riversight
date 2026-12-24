@@ -1,5 +1,53 @@
 # Changelog
 
+## 2.0.0-alpha.3 (24 December 2026)
+
+First functional development wave, from the product quality directive.
+
+### Map
+
+- **Fixed: "API key required" tiles.** CARTO stopped serving its base maps without a key on 25 September 2026. The default
+  is now OpenStreetMap's own tile service, which needs no key. CARTO is offered only if you set `NEXT_PUBLIC_CARTO_KEY`
+- If tiles cannot load, the map says so, offers to try again and draws a coordinate grid. Everything else keeps working
+- **The river line now follows the real Ganga** for about 35 km past Varanasi. It was traced by hand from OpenStreetMap
+  and is accurate to about 50 to 100 m. Demonstration stations and sample zones moved onto it
+
+### Workstation
+
+- Workspaces open as tabs. Collapsible sidebar, inspector, status bar and command palette (Ctrl K); layout is remembered
+- Simulated conditions (high flow, low water, sediment pulse), and an event log that detects limits being crossed
+
+### Workspaces
+
+| Workspace | New |
+|---|---|
+| Command center | Map, network matrix, live strips, events and station inspector; panels can be hidden |
+| Telemetry explorer | Four periods, up to three stations together, statistics, correlation, CSV export |
+| GIS workstation | Layers and strength, distance and area, typed coordinates, GeoJSON import and export, attribute table |
+| Events | Live log with filters, acknowledgement and export. Sample alerts kept |
+| 3D reach | Interactive 3D view of a synthetic reach (three.js) |
+| Section lab | Area, width, perimeter and hydraulic radius at any water level; comparison of surveys |
+| Navigable depth | Least available depth for a chosen channel and vessel, and where it falls short |
+| Sediment | Suspended load, running total, concentration against discharge, grain size curves |
+| Hydraulics | Uniform flow, normal depth, critical flow and rating curves, from FHWA HDS-4, with every step shown |
+| River training works | Progress towards a verified method, scenario comparison, and a layout sketch that measures shape only |
+| Verification | Runs every published example and shows error against tolerance |
+| Research library | Register of every equation and source in the program; notes |
+| Data manager | CSV import that names bad rows, preview, export |
+
+### Science
+
+- FHWA HDS-4 methods reproduce four published examples. They were read by automatic text extraction, so they stay
+  marked "under review" until someone checks them against the printed page
+- The river training method is still blocked. No equation, coefficient or design value has been assumed
+
+### Removed
+
+- The old page frame and header search, replaced by the shell and command palette
+- Invented river distances and zone survey dates
+
+
+
 ## 2.0.0-alpha.2 (24 December 2026)
 
 Specification sections 7.1 to 7.5: design system.
@@ -83,5 +131,5 @@ used by `generate_report.mjs`. The fix is a major upgrade, left until that scrip
 
 ### Not fixed
 
-- River geometry, chainage and station elevations are still not credible [4]. They are labelled, and need real data.
+- River geometry, chainage and station elevations are still not credible [4]. They are labelled, and need real data. (River line and distances fixed in alpha.3.)
 - `generate_report.mjs` still needs Windows and Edge [16].

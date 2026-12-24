@@ -1,4 +1,7 @@
-/** DEMONSTRATION stations. Attributes are hand-entered and unsourced. */
+/**
+ * DEMONSTRATION stations. No instrument exists at any of them. Positions are on the
+ * river near the named places; elevations and dates are unsourced.
+ */
 import type { Station } from '@/types/station';
 
 export const mockStations: Station[] = [
@@ -6,10 +9,9 @@ export const mockStations: Station[] = [
     id: 'STN-001',
     name: 'Varanasi Ghats Station',
     code: 'VNS-GHT',
-    latitude: 25.3176,
-    longitude: 82.9739,
+    latitude: 25.3065,
+    longitude: 83.0125,
     riverName: 'Ganga',
-    riverKm: 1485,
     type: 'primary',
     status: 'active',
     sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentConcentration', 'rainfall', 'flowVelocity'],
@@ -21,10 +23,9 @@ export const mockStations: Station[] = [
     id: 'STN-002',
     name: 'Ramnagar Bridge Station',
     code: 'RNG-BRG',
-    latitude: 25.2876,
-    longitude: 83.0139,
+    latitude: 25.2705,
+    longitude: 83.0203,
     riverName: 'Ganga',
-    riverKm: 1490,
     type: 'primary',
     status: 'active',
     sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentConcentration', 'flowVelocity'],
@@ -36,10 +37,9 @@ export const mockStations: Station[] = [
     id: 'STN-003',
     name: 'Assi Ghat Station',
     code: 'ASI-GHT',
-    latitude: 25.2925,
-    longitude: 82.9865,
+    latitude: 25.2897,
+    longitude: 83.0092,
     riverName: 'Ganga',
-    riverKm: 1487,
     type: 'secondary',
     status: 'active',
     sensors: ['waterLevel', 'lad', 'turbidity', 'sedimentConcentration', 'rainfall'],
@@ -51,10 +51,9 @@ export const mockStations: Station[] = [
     id: 'STN-004',
     name: 'Rajghat Station',
     code: 'RJG-STN',
-    latitude: 25.3385,
-    longitude: 82.9912,
+    latitude: 25.3223,
+    longitude: 83.0344,
     riverName: 'Ganga',
-    riverKm: 1482,
     type: 'secondary',
     status: 'active',
     sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'flowVelocity'],
@@ -69,7 +68,6 @@ export const mockStations: Station[] = [
     latitude: 25.1280,
     longitude: 82.8859,
     riverName: 'Ganga',
-    riverKm: 1510,
     type: 'reference',
     status: 'active',
     sensors: ['waterLevel', 'lad', 'discharge', 'sedimentConcentration', 'rainfall'],
@@ -84,7 +82,6 @@ export const mockStations: Station[] = [
     latitude: 25.4264,
     longitude: 81.8854,
     riverName: 'Ganga',
-    riverKm: 1440,
     type: 'primary',
     status: 'maintenance',
     sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentConcentration', 'rainfall', 'flowVelocity'],

@@ -1,5 +1,4 @@
 import Panel from '@/components/ui/Panel';
-import { ProvenanceNote } from '@/components/ui/Provenance';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { samplePredictions } from '@/data/mockPredictions';
 
@@ -8,10 +7,6 @@ const show = (n: number) => n.toLocaleString('en-IN');
 export default function PredictionTable() {
   return (
     <div className="space-y-5">
-      <ProvenanceNote kind="simulated">
-        These are fixed sample records. No model is trained or connected, so no confidence or accuracy is shown. Nothing
-        here is a forecast or a recommendation.
-      </ProvenanceNote>
       <Panel flush title="Sample model outputs">
         <Table inset caption="Sample model outputs" columns={[{ label: 'Output' }, { label: 'Now', numeric: true }, { label: 'Later', numeric: true }, { label: 'Unit' }, { label: 'Period' }, { label: 'Inputs it would use' }, { label: 'Model' }]}>
           {samplePredictions.map((p) => (

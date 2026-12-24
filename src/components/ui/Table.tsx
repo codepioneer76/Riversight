@@ -6,7 +6,7 @@ export interface Column { label: ReactNode; numeric?: boolean; hidden?: boolean;
 /** `inset` lines the first and last columns up with a flush Panel's title. */
 export function Table({ columns, children, inset, caption }: { columns: Column[]; children: ReactNode; inset?: boolean; caption: string }) {
   return (
-    <div className="@container overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+    <div className="@container relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
       <table className={cn('w-full text-left', inset ? '[&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-5' : '[&_tr>*:last-child]:pr-0')}>
         <caption className="sr-only">{caption}</caption>
         <thead>

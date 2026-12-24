@@ -4,7 +4,7 @@ import { Copy, Download, Plus, Trash2, Upload } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { SelectField } from '@/components/ui/Field';
 import { LIMITS, exportScenario, importScenario, type Scenario } from '@/lib/river-training';
-import { downloadText, fileName } from './download';
+import { downloadText, fileName } from '@/lib/download';
 import { scenarioStore } from './scenarioStore';
 
 const MAX_FILE_BYTES = 1_000_000;

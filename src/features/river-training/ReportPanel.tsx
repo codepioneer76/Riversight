@@ -4,7 +4,7 @@ import { Download, Printer } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { siteConfig } from '@/config/siteConfig';
 import { buildReport, type CalculationResult, type CaseReport, type MethodologyDefinition, type Scenario } from '@/lib/river-training';
-import { downloadText, fileName } from './download';
+import { downloadText, fileName } from '@/lib/download';
 
 interface ReportPanelProps {
   scenario: Scenario;

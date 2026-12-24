@@ -1,7 +1,7 @@
 import { SensorMetric } from '@/types/telemetry';
 
 export const TELEMETRY_UPDATE_INTERVAL = 2000; // ms
-export const CHART_MAX_POINTS = 30;
+export const CHART_MAX_POINTS = 90; // three minutes at the update interval
 
 export const SENSOR_METRICS: SensorMetric[] = [
   {
@@ -55,14 +55,32 @@ export const SENSOR_METRICS: SensorMetric[] = [
   },
 ];
 
-export const NAVIGATION_ITEMS = [
-  { label: 'Dashboard', path: '/', icon: 'LayoutDashboard', section: 'monitoring' },
-  { label: 'Telemetry', path: '/telemetry', icon: 'Activity', section: 'monitoring' },
-  { label: 'GIS map', path: '/gis', icon: 'Map', section: 'monitoring' },
-  { label: 'Bathymetry', path: '/bathymetry', icon: 'Layers', section: 'analysis' },
-  { label: 'Sample predictions', path: '/predictions', icon: 'Brain', section: 'analysis' },
-  { label: 'Pressure replay', path: '/pressure', icon: 'Gauge', section: 'analysis' },
-  { label: 'River training works', path: '/river-training', icon: 'Waypoints', section: 'engineering' },
-  { label: 'Analytics', path: '/analytics', icon: 'BarChart3', section: 'analysis' },
-  { label: 'Alerts', path: '/alerts', icon: 'Bell', section: 'system' },
+export interface NavigationItem { label: string; path: string; icon: string; section: SectionId; keywords: string }
+export type SectionId = 'operations' | 'analysis' | 'engineering' | 'library' | 'samples';
+
+export const NAVIGATION_SECTIONS: Array<{ key: SectionId; label: string }> = [
+  { key: 'operations', label: 'Operations' },
+  { key: 'analysis', label: 'River analysis' },
+  { key: 'engineering', label: 'Engineering' },
+  { key: 'library', label: 'Library' },
+  { key: 'samples', label: 'Samples' },
+];
+
+export const NAVIGATION_ITEMS: NavigationItem[] = [
+  { label: 'Command center', path: '/', icon: 'LayoutDashboard', section: 'operations', keywords: 'dashboard overview home' },
+  { label: 'Telemetry explorer', path: '/telemetry', icon: 'Activity', section: 'operations', keywords: 'sensors charts statistics export correlation' },
+  { label: 'GIS workstation', path: '/gis', icon: 'Map', section: 'operations', keywords: 'map measure layers geojson basemap' },
+  { label: 'Events', path: '/alerts', icon: 'Bell', section: 'operations', keywords: 'alerts alarms limits acknowledge' },
+  { label: '3D reach', path: '/reach', icon: 'Box', section: 'analysis', keywords: 'terrain webgl bed water surface' },
+  { label: 'Section lab', path: '/bathymetry', icon: 'Layers', section: 'analysis', keywords: 'bathymetry cross-section survey area' },
+  { label: 'Navigable depth', path: '/depth', icon: 'Ship', section: 'analysis', keywords: 'lad least available depth channel draught' },
+  { label: 'Sediment', path: '/sediment', icon: 'Mountain', section: 'analysis', keywords: 'load concentration grain size gradation d50' },
+  { label: 'Hydraulics', path: '/hydraulics', icon: 'Waves', section: 'engineering', keywords: 'manning normal critical depth froude rating curve' },
+  { label: 'River training works', path: '/river-training', icon: 'Waypoints', section: 'engineering', keywords: 'design methodology scenario laboratory' },
+  { label: 'Verification', path: '/verification', icon: 'BadgeCheck', section: 'engineering', keywords: 'examples tests published hds-4 errors' },
+  { label: 'Research library', path: '/research', icon: 'BookOpen', section: 'library', keywords: 'equations sources references notes' },
+  { label: 'Data manager', path: '/data', icon: 'Database', section: 'library', keywords: 'import csv export datasets' },
+  { label: 'Pressure replay', path: '/pressure', icon: 'Gauge', section: 'samples', keywords: 'pipeline' },
+  { label: 'Seasonal patterns', path: '/analytics', icon: 'BarChart3', section: 'samples', keywords: 'analytics monthly' },
+  { label: 'Model output layouts', path: '/predictions', icon: 'Brain', section: 'samples', keywords: 'predictions machine learning' },
 ];

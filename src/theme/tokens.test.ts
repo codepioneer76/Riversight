@@ -31,6 +31,10 @@ describe.each(Object.entries(themes))('%s theme', (_, t) => {
     expect(low).toEqual([]);
     expect(contrast(t['on-accent'], t.accent)).toBeGreaterThanOrEqual(4.5);
   });
+  it('the depth scale darkens at every step, so it reads without hue', () => {
+    const l = [1, 2, 3, 4, 5, 6].map((i) => luminance(t[`depth-${i}`]));
+    expect(l).toEqual([...l].sort((a, b) => b - a));
+  });
   it('control outlines, focus rings and chart marks stand out (3:1)', () => {
     expect(['canvas', 'chrome', 'surface'].flatMap((s) => MARKS.filter((x) => contrast(t[x], t[s]) < 3).map((x) => `${x} on ${s}`))).toEqual([]);
   });

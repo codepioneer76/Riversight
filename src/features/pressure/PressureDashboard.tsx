@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Panel from '@/components/ui/Panel';
-import { ProvenanceNote } from '@/components/ui/Provenance';
 import { Stat, StatStrip } from '@/components/ui/Stat';
 import Status, { type Tone } from '@/components/ui/Status';
 import { mockPressureData as series } from '@/data/mockPressure';
@@ -39,10 +38,6 @@ export default function PressureDashboard() {
 
   return (
     <div className="space-y-5">
-      <ProvenanceNote kind="simulated">
-        This page replays 101 stored values from a sketch of pressure in a closed <strong>pipeline</strong>. It is not river
-        data, a hydraulic model or a live feed. The limits have no cited source.
-      </ProvenanceNote>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex gap-2">

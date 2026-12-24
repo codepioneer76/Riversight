@@ -20,7 +20,7 @@ export default function TraceTable({ result: r }: { result: CalculationResult })
                 {t.convergence && <span className="type-caption block font-normal text-ink-muted">{t.convergence.method}, {t.convergence.iterations} iterations, residual {showNumber(t.convergence.residual)}</span>}
                 {t.readFromChart && <ProvenanceTag kind="unverified" className="mt-1">Read from a chart: {t.readFromChart.uncertainty}</ProvenanceTag>}
               </RowHead>
-              <Cell className="type-equation whitespace-nowrap text-ink">{t.equation}</Cell>
+              <Cell className="type-equation min-w-40 text-ink">{t.equation}</Cell>
               <Cell className="whitespace-nowrap">{t.inputs.map((i) => <span key={i.id} className="block">{i.symbol} = {showQuantity(i.value, i.unit)}</span>)}</Cell>
               <Cell className="whitespace-nowrap font-medium text-ink">{t.result.symbol} = {showQuantity(t.result.value, t.result.unit)}</Cell>
               <Cell className="type-source">{t.source.locator}</Cell>

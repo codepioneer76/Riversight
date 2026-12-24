@@ -10,7 +10,7 @@ import { scenarioStore } from './scenarioStore';
 const BLANK: DatumDraft = { name: '', value: '', unit: '', source: '' };
 const DIMENSIONS: Record<Dimension, string> = {
   dimensionless: 'No dimension', length: 'Length', area: 'Area', volume: 'Volume', velocity: 'Velocity', discharge: 'Discharge',
-  unitDischarge: 'Discharge per unit width', density: 'Density', time: 'Time', angle: 'Angle',
+  unitDischarge: 'Discharge per unit width', density: 'Density', time: 'Time', angle: 'Angle', roughness: 'Manning roughness',
 };
 const allUnits = Object.keys(UNITS) as Unit[];
 export const unitLabel = (u: Unit) => (u === '1' ? 'none' : u);

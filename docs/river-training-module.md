@@ -14,6 +14,7 @@ solved example. Do not add any without a source.
 | `iteration.ts` | Bisection with a convergence record |
 | `verification.ts` | Compares results with published answers |
 | `scenario.ts` | Site data, import and export |
+| `compare.ts` | Pairs the site data of two scenarios |
 | `report.ts` | Markdown report |
 | `registry.ts` | **The methodology and reference cases go here. Both are empty** |
 | `selfTest.ts` | Rectangle arithmetic that exercises the engine. Not river engineering |

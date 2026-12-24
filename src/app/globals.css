@@ -43,6 +43,15 @@
   --rs-series-3: #8b7fe0;
   --rs-grid: #1f3449;
 
+  /* Depth, shallow to deep, and dry land. One hue, as a sequential scale should be. */
+  --rs-depth-1: #d3f1f2;
+  --rs-depth-2: #93d6dd;
+  --rs-depth-3: #4fb2c3;
+  --rs-depth-4: #2586a3;
+  --rs-depth-5: #175d80;
+  --rs-depth-6: #123a5c;
+  --rs-land: #8d8467;
+
   --rs-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   --rs-shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
   --rs-scrim: rgb(3 9 16 / 0.66);
@@ -82,6 +91,14 @@
   --rs-series-3: #6a5bc4;
   --rs-grid: #e2e9ef;
 
+  --rs-depth-1: #cdeff0;
+  --rs-depth-2: #8fd3da;
+  --rs-depth-3: #4aaec0;
+  --rs-depth-4: #21819e;
+  --rs-depth-5: #13587b;
+  --rs-depth-6: #0c3557;
+  --rs-land: #cbbf9d;
+
   --rs-shadow: 0 1px 2px rgb(15 33 51 / 0.07);
   --rs-shadow-pop: 0 12px 32px rgb(15 33 51 / 0.18);
   --rs-scrim: rgb(15 33 51 / 0.45);
@@ -120,6 +137,7 @@
   --color-series-1: var(--rs-series-1);
   --color-series-2: var(--rs-series-2);
   --color-series-3: var(--rs-series-3);
+  --color-land: var(--rs-land);
   --color-scrim: var(--rs-scrim);
 
   --shadow-*: initial;
@@ -196,7 +214,12 @@
    ===================================================================== */
 
 .leaflet-container { background: var(--rs-canvas) !important; font-family: var(--font-sans) !important; font-size: 0.8125rem !important; }
-:root:not([data-theme="light"]) .leaflet-tile-pane { filter: brightness(1.15) contrast(0.95); }
+/* OpenStreetMap has one light style. In the dark theme its colours are inverted, then the hues turned back. */
+:root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.75) brightness(1.1) contrast(0.82); }
+.leaflet-tooltip { background: var(--rs-raised) !important; color: var(--rs-ink) !important; border: 1px solid var(--rs-line-strong) !important; box-shadow: none !important; font-size: 0.8125rem; }
+.leaflet-tooltip::before { display: none; }
+.leaflet-crosshair, .leaflet-crosshair .leaflet-interactive { cursor: crosshair; }
+.leaflet-control-scale-line { background: var(--rs-chrome) !important; color: var(--rs-ink) !important; border-color: var(--rs-ink-2) !important; text-shadow: none !important; }
 .leaflet-bar { border: 1px solid var(--rs-line-strong) !important; border-radius: 4px !important; box-shadow: none !important; overflow: hidden; }
 .leaflet-bar a { background: var(--rs-raised) !important; color: var(--rs-ink) !important; border-color: var(--rs-line) !important; }
 .leaflet-bar a:hover { background: var(--rs-interactive) !important; }

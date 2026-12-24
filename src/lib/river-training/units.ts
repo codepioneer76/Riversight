@@ -4,7 +4,7 @@
  */
 export type Dimension =
   | 'dimensionless' | 'length' | 'area' | 'volume' | 'velocity' | 'discharge'
-  | 'unitDischarge' | 'density' | 'time' | 'angle';
+  | 'unitDischarge' | 'density' | 'time' | 'angle' | 'roughness';
 
 interface UnitDefinition {
   dimension: Dimension;
@@ -39,6 +39,7 @@ export const UNITS = {
   s: { dimension: 'time', toSI: 1 },
   h: { dimension: 'time', toSI: 3600 },
   day: { dimension: 'time', toSI: 86400 },
+  's/m^(1/3)': { dimension: 'roughness', toSI: 1 },
   rad: { dimension: 'angle', toSI: 1 },
   '°': { dimension: 'angle', toSI: Math.PI / 180 },
 } as const satisfies Record<string, UnitDefinition>;

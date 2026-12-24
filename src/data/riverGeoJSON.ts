@@ -1,49 +1,62 @@
 /**
- * ILLUSTRATIVE geometry only. The line does not follow the real channel (one
- * station lies about 18 km from it) and must not be used for engineering.
+ * Centreline of the Ganga past Varanasi, traced by hand from the OpenStreetMap
+ * standard map at zoom 13 on 24 December 2026. © OpenStreetMap contributors, ODbL.
+ * Points follow the flow. Expect errors of 50 to 100 m: good for display and
+ * orientation, not for survey or design. Widths are read from the same map and
+ * depend on the river stage it shows.
  */
-import type { SedimentZone } from '@/types/gis';
+import { offset, pathLength, pointAlong, type LngLat } from '@/lib/geo/geodesy';
+
+export const RIVER_CENTRELINE: LngLat[] = [
+  [82.9109, 25.2026], [82.9238, 25.205], [82.9367, 25.2069], [82.95, 25.208], [82.9644, 25.2079], [82.9791, 25.2075],
+  [82.993, 25.2079], [83.0047, 25.2104], [83.014, 25.2155], [83.0212, 25.2223], [83.0263, 25.2295], [83.0291, 25.2363],
+  [83.0299, 25.2429], [83.0296, 25.2494], [83.0277, 25.2554], [83.0248, 25.2612], [83.0219, 25.2669], [83.0192, 25.2725],
+  [83.0159, 25.2781], [83.0123, 25.2836], [83.0099, 25.2897], [83.0095, 25.2962], [83.011, 25.3026], [83.0139, 25.308],
+  [83.018, 25.3126], [83.0232, 25.3166], [83.0292, 25.32], [83.0356, 25.3228], [83.0423, 25.3252], [83.0498, 25.3274],
+  [83.0584, 25.3295], [83.0675, 25.3312], [83.0767, 25.3324], [83.086, 25.3327], [83.0952, 25.3328], [83.104, 25.3321],
+  [83.1126, 25.3296], [83.1217, 25.3271], [83.1309, 25.3262], [83.1393, 25.3267],
+];
+
+export const RIVER_LENGTH = pathLength(RIVER_CENTRELINE);
 
 export const riverRouteGeoJSON: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',
-  features: [
-    {
-      type: 'Feature',
-      properties: { name: 'Ganga River - Varanasi Reach', id: 'ganga-vns' },
-      geometry: {
-        type: 'LineString',
-        coordinates: [
-          [81.88, 25.43],[81.92, 25.42],[81.96, 25.41],[82.00, 25.40],
-          [82.04, 25.39],[82.08, 25.38],[82.12, 25.37],[82.16, 25.36],
-          [82.20, 25.355],[82.24, 25.35],[82.28, 25.345],[82.32, 25.34],
-          [82.36, 25.335],[82.40, 25.33],[82.44, 25.325],[82.48, 25.32],
-          [82.52, 25.318],[82.56, 25.315],[82.60, 25.312],[82.64, 25.31],
-          [82.68, 25.308],[82.72, 25.305],[82.76, 25.302],[82.80, 25.30],
-          [82.84, 25.298],[82.88, 25.296],[82.90, 25.295],[82.92, 25.294],
-          [82.94, 25.293],[82.96, 25.292],[82.97, 25.293],[82.98, 25.296],
-          [82.99, 25.30],[83.00, 25.305],[83.01, 25.31],[83.02, 25.312],
-          [83.04, 25.308],[83.06, 25.30],[83.08, 25.295],[83.10, 25.29],
-        ],
-      },
-    },
-  ],
+  features: [{
+    type: 'Feature',
+    properties: { name: 'Ganga centreline, Varanasi', source: 'Traced from OpenStreetMap (ODbL), about 50 to 100 m accuracy' },
+    geometry: { type: 'LineString', coordinates: RIVER_CENTRELINE },
+  }],
 };
 
+export interface SedimentZone {
+  id: string;
+  name: string;
+  /** Distance along the traced centreline, in km from its upstream end. */
+  fromKm: number;
+  toKm: number;
+  halfWidth: number;
+  riskScore: number;
+  accumulationRate: number;
+  severity: 'low' | 'moderate' | 'high' | 'critical';
+  ring: LngLat[];
+}
+
+function corridor(fromKm: number, toKm: number, halfWidth: number): LngLat[] {
+  const steps = 12;
+  const side = (sign: number) => Array.from({ length: steps + 1 }, (_, i) => {
+    const at = pointAlong(RIVER_CENTRELINE, (fromKm + ((toKm - fromKm) * i) / steps) * 1000);
+    return offset(at.point, -at.north * halfWidth * sign, at.east * halfWidth * sign);
+  });
+  return [...side(1), ...side(-1).reverse()];
+}
+
+const zone = (id: string, name: string, fromKm: number, toKm: number, halfWidth: number, riskScore: number, accumulationRate: number, severity: SedimentZone['severity']): SedimentZone =>
+  ({ id, name, fromKm, toKm, halfWidth, riskScore, accumulationRate, severity, ring: corridor(fromKm, toKm, halfWidth) });
+
+/** SAMPLE zones placed along the real centreline. Scores and rates are invented and have no survey behind them. */
 export const sedimentZones: SedimentZone[] = [
-  {
-    id: 'sed-001', name: 'Ramnagar Bend Deposit', riskScore: 78, accumulationRate: 12.5, lastSurvey: '2026-01-10', severity: 'high',
-    coordinates: [[82.98, 25.28],[83.02, 25.28],[83.02, 25.30],[82.98, 25.30]],
-  },
-  {
-    id: 'sed-002', name: 'Assi Confluence Zone', riskScore: 55, accumulationRate: 8.2, lastSurvey: '2026-01-10', severity: 'moderate',
-    coordinates: [[82.97, 25.29],[83.00, 25.29],[83.00, 25.30],[82.97, 25.30]],
-  },
-  {
-    id: 'sed-003', name: 'Rajghat Upstream Bar', riskScore: 42, accumulationRate: 5.1, lastSurvey: '2025-12-20', severity: 'moderate',
-    coordinates: [[82.98, 25.33],[83.01, 25.33],[83.01, 25.35],[82.98, 25.35]],
-  },
-  {
-    id: 'sed-004', name: 'Dashashwamedh Shoal', riskScore: 88, accumulationRate: 15.3, lastSurvey: '2026-01-10', severity: 'critical',
-    coordinates: [[82.96, 25.30],[82.99, 25.30],[82.99, 25.32],[82.96, 25.32]],
-  },
+  zone('sed-001', 'Zone A, upstream of Ramnagar', 13.4, 15.2, 200, 78, 12.5, 'high'),
+  zone('sed-002', 'Zone B, Ramnagar to Assi', 18.2, 19.6, 180, 55, 8.2, 'moderate'),
+  zone('sed-003', 'Zone C, downstream of Rajghat', 25.4, 27.2, 260, 42, 5.1, 'moderate'),
+  zone('sed-004', 'Zone D, city bend', 20.6, 22.2, 150, 88, 15.3, 'critical'),
 ];

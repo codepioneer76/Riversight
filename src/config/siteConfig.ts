@@ -1,20 +1,33 @@
 export const siteConfig = {
   name: 'RIVERSIGHT',
   description: 'River monitoring, GIS and river-engineering research platform. All monitoring data is simulated.',
-  version: '2.0.0-alpha.2',
+  version: '2.0.0-alpha.3',
   attribution: 'Student research project. Not endorsed by, or operated for, any institution or government body.',
 };
 
+/** Set NEXT_PUBLIC_CARTO_KEY to offer CARTO's styles too. They have required a (free) key since September 2026. */
+const cartoKey = process.env.NEXT_PUBLIC_CARTO_KEY;
+
+export interface BasemapProvider { id: string; label: string; url: string | null; attribution: string; maxZoom: number }
+
+export const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+/**
+ * OpenStreetMap's own tile service needs no key. Its policy asks for visible
+ * attribution, normal browser caching and no bulk or offline download, and offers
+ * no guarantee of service: https://operations.osmfoundation.org/policies/tiles/
+ */
+export const BASEMAPS: BasemapProvider[] = [
+  { id: 'osm', label: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_CREDIT, maxZoom: 19 },
+  ...(cartoKey ? [{ id: 'carto', label: 'CARTO Voyager', url: `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${encodeURIComponent(cartoKey)}`, attribution: `${OSM_CREDIT} &copy; <a href="https://carto.com/attributions">CARTO</a>`, maxZoom: 20 }] : []),
+  { id: 'grid', label: 'Coordinate grid (works offline)', url: null, attribution: '', maxZoom: 19 },
+];
+
 export const mapConfig = {
-  defaultCenter: [25.3176, 82.9739] as [number, number], // Varanasi
+  defaultCenter: [25.273, 83.02] as [number, number], // Ganga at Varanasi
   defaultZoom: 12,
-  minZoom: 6,
-  maxZoom: 18,
-  tileUrl: {
-    dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  },
-  tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+  minZoom: 5,
+  maxZoom: 19,
 };
 
 /** Every route that exists. Do not list planned routes here. */

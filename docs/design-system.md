@@ -20,6 +20,13 @@ RIVERSIGHT should look like a river surveyor's instrument, not a dashboard templ
 5. Motion only answers an action or shows loading. All motion stops when reduced motion is requested.
 6. No logo or name may imply endorsement by an institution or government body.
 
+## Layout
+
+- `Workspace` gives each page its title, data statement and toolbar. `Pane` and `PaneGrid` dock its parts edge to edge, with
+  one-pixel rules and no gaps. Cards (`Panel`) remain only in the older sample pages.
+- Details of whatever is selected go in the `Inspector`, not in the workspace. It stacks below the page on small screens.
+- From 1024 px up, the window does not scroll; panes do.
+
 ## Colour tokens
 
 | Role | Tailwind name | Dark | Light |
@@ -49,11 +56,15 @@ RIVERSIGHT should look like a river surveyor's instrument, not a dashboard templ
 Every text token has at least 4.5:1 contrast on every surface, checked by `tokens.test.ts`. The series colours passed a
 colour-vision-deficiency check in both themes. Three is the tested limit; validate again before adding a fourth.
 
+Water depth uses `depth-1` to `depth-6`, one hue from light to dark, and `land` for dry ground. A test checks that each
+step is darker than the one before.
+
 ## Themes
 
 Dark is the default. Light and "match system" are also offered, and the choice is saved in the browser. A short script in
-`<head>` sets the theme before the first paint. Charts and map overlays use the tokens directly; only the base map tiles
-change address. Use `useTheme()` only where CSS cannot do the job.
+`<head>` sets the theme before the first paint. Charts and map overlays use the tokens directly; OpenStreetMap has
+one light style, which a CSS filter darkens. The 3D view reads the tokens again when the theme changes. Use `useTheme()`
+only where CSS cannot do the job.
 
 ## Type
 

@@ -9,7 +9,7 @@ import { depthBands, summariseSection } from '@/lib/bathymetry';
 import { extrapolateLinear } from '@/lib/extrapolate';
 import { formatDuration } from '@/lib/formatters';
 import { findEvents, findPulses, pressureBand, trailingMean } from '@/lib/pressure/analysis';
-import { search } from '@/lib/search';
+import { searchCommands } from '@/workspace/commands';
 import { evaluateMetric, evaluateThreshold } from '@/lib/thresholds/evaluate';
 
 const T0 = 1_798_000_000_000;
@@ -84,9 +84,10 @@ describe('small helpers', () => {
   });
   it('names durations from the data', () => expect([58_000, 1_800_000, 172_800_000].map(formatDuration)).toEqual(['58 seconds', '30 minutes', '48 hours']));
   it('finds trends with a dead band', () => expect([computeTrend([10, 10, 10.05]), computeTrend([10, 11, 12]), computeTrend([12, 11, 10])]).toEqual(['stable', 'rising', 'falling']));
-  it('searches pages, stations and metrics', () => {
-    expect(search('rajghat')[0]).toMatchObject({ kind: 'Station', href: '/telemetry?station=STN-004' });
-    expect(search('river train')[0].href).toBe('/river-training');
-    expect(search('  ')).toEqual([]);
+  it('finds workspaces, stations and measures from the command palette', () => {
+    expect(searchCommands('rajghat')[0]).toMatchObject({ group: 'Station', action: { type: 'station', id: 'STN-004' } });
+    expect(searchCommands('river train')[0].action).toEqual({ type: 'go', path: '/river-training' });
+    expect(searchCommands('least available')[0].action).toEqual({ type: 'go', path: '/depth' });
+    expect(searchCommands('zzzz')).toEqual([]);
   });
 });

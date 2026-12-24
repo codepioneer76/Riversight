@@ -4,7 +4,6 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import TimeSeriesChart from '@/components/charts/TimeSeriesChart';
 import { AXIS_LINE, AXIS_TICK, GRID, SERIES, TOOLTIP } from '@/components/charts/theme';
 import Panel from '@/components/ui/Panel';
-import { ProvenanceNote } from '@/components/ui/Provenance';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import ToggleGroup from '@/components/ui/ToggleGroup';
@@ -23,7 +22,6 @@ export default function AnalyticsDashboard() {
   const hydrated = useHydrated();
   return (
     <div className="space-y-5">
-      <ProvenanceNote kind="simulated">All values come from fixed formulas, so they are reproducible. They describe no real season, station or year.</ProvenanceNote>
       <div className="grid min-h-[17.5rem] grid-cols-1 gap-5 lg:grid-cols-2">
         {hydrated && <Trend id="level" title="Water level" base={5.2} variation={1.5} />}
         {hydrated && <Trend id="lad" title="LAD" base={3.5} variation={0.8} />}

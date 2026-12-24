@@ -14,13 +14,13 @@ export function computeTrend(values: number[]): Trend {
   return diff > 0 ? 'rising' : 'falling';
 }
 
+const useStore = () => useSyncExternalStore(telemetryStore.subscribe, telemetryStore.getSnapshot, telemetryStore.getServerSnapshot);
+const NONE: TelemetryReading[] = [];
+
 export function useTelemetry(stationId: string) {
-  const state = useSyncExternalStore(telemetryStore.subscribe, telemetryStore.getSnapshot, telemetryStore.getServerSnapshot);
-  const history: TelemetryReading[] = state.history[stationId] ?? [];
-  return {
-    current: history.length > 0 ? history[history.length - 1] : null,
-    history,
-    isLive: state.isLive,
-    setIsLive: telemetryStore.setLive,
-  };
+  const { history: all, ...rest } = useStore();
+  const history = all[stationId] ?? NONE;
+  return { ...rest, all, history, current: history.length > 0 ? history[history.length - 1] : null, setIsLive: telemetryStore.setLive };
 }
+
+export const useTelemetryState = useStore;

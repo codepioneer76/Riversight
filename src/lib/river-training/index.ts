@@ -7,3 +7,4 @@ export * from './types';
 export * from './units';
 export * from './validation';
 export * from './verification';
+export * from './compare';
