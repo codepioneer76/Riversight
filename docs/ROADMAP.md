@@ -57,7 +57,6 @@ Read this first in every session. Update it before every session ends.
 | Scenarios stored in the browser | No database exists or has been specified |
 | Unsupported metrics removed, not relabelled | A made-up accuracy figure has no honest label |
 | Simulation is a function of station and time | Reproducible, and matches between server and browser |
-
 | Dark theme by default, with light and system options | "Dark-first" in section 7.2 |
 | Tailwind's default palette switched off | Makes scattered colours impossible rather than discouraged |
 | Fonts served by the application | No outside request, and no change of font if Google Fonts is unreachable |
