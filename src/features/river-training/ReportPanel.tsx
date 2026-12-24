@@ -16,7 +16,7 @@ interface ReportPanelProps {
 export default function ReportPanel({ scenario, method, result, verification }: ReportPanelProps) {
   // Dated from the last edit, so the same scenario always gives the same report.
   const text = useMemo(
-    () => buildReport({ scenario, methodology: method, result, verification, dataChangedAt: scenario.updatedAt, appVersion: siteConfig.version }),
+    () => buildReport({ scenario, methodology: method, result, verification, dataChangedAt: scenario.updatedAt, appVersion: siteConfig.version, attribution: siteConfig.attribution }),
     [scenario, method, result, verification],
   );
   return (
@@ -25,7 +25,7 @@ export default function ReportPanel({ scenario, method, result, verification }: 
         <Button variant="primary" onClick={() => downloadText(fileName(scenario.name, 'md'), text, 'text/markdown')}><Download size={16} aria-hidden />Download as Markdown</Button>
         <Button onClick={() => window.print()}><Printer size={16} aria-hidden />Print</Button>
       </div>
-      <pre tabIndex={0} aria-label="Report preview" className="print-area max-h-[32rem] overflow-auto rounded-lg border border-border-glass bg-bg-primary/60 p-5 text-sm leading-relaxed whitespace-pre-wrap text-text-primary">{text}</pre>
+      <pre tabIndex={0} aria-label="Report preview" className="print-area type-equation max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-control border border-line bg-canvas p-5 text-ink">{text}</pre>
     </div>
   );
 }

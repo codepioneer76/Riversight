@@ -34,12 +34,14 @@ describe('scenario files', () => {
 });
 
 describe('report', () => {
-  const common = { scenario, dataChangedAt: scenario.updatedAt, appVersion: 'test' };
+  const common = { scenario, dataChangedAt: scenario.updatedAt, appVersion: 'test', attribution: 'Student research project.' };
   it('says plainly that nothing was calculated or verified', () => {
     const text = buildReport({ ...common, methodology: RIVER_TRAINING_METHODOLOGY, result: runCalculation(RIVER_TRAINING_METHODOLOGY, {}), verification: [] });
     expect(text).toContain('Not performed. The reference methodology has not been supplied.');
     expect(text).toContain('No published examples have been entered.');
     expect(text).toContain('not an approved river design');
+    expect(text.startsWith('**RIVERSIGHT** research report')).toBe(true);
+    expect(text.trimEnd().endsWith('Student research project.')).toBe(true);
     expect(text).toContain('Test \\| reach');
     expect(text).toContain('Survey &lt;b>1&lt;/b>');
   });

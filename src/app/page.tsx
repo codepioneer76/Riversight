@@ -1,9 +1,9 @@
 'use client';
 import DashboardShell from '@/components/layout/DashboardShell';
-import Notice from '@/components/ui/Notice';
 import PageHeader from '@/components/ui/PageHeader';
-import OverviewPanel from '@/features/dashboard/OverviewPanel';
-import QuickStats from '@/features/dashboard/QuickStats';
+import { ProvenanceNote } from '@/components/ui/Provenance';
+import OverviewStrip from '@/features/dashboard/OverviewStrip';
+import ReadingsTable from '@/features/dashboard/ReadingsTable';
 import RiverMap from '@/features/gis/RiverMap';
 import LADMonitor from '@/features/lad/LADMonitor';
 import HotspotPanel from '@/features/sediment/HotspotPanel';
@@ -16,20 +16,19 @@ export default function DashboardPage() {
 
   return (
     <DashboardShell>
-      <div className="space-y-8">
-        <PageHeader title="Dashboard" description="Overview of the demonstration network, with readings for Varanasi Ghats Station." />
-        <Notice>
-          Every reading, station attribute, alert and sediment zone on this page is simulated. Status colours use
-          demonstration limits with no authoritative source. Do not use them for navigation or engineering decisions.
-        </Notice>
-        <OverviewPanel current={current} />
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-text-primary">Simulated readings</h2>
-          <QuickStats history={history} />
-        </section>
-        <RiverMap height="380px" />
-        <LADMonitor history={history} />
-        <HotspotPanel />
+      <div className="space-y-5">
+        <PageHeader title="Dashboard" description="The demonstration network, with readings for Varanasi Ghats Station." />
+        <ProvenanceNote kind="simulated">
+          Every reading, station, alert and sediment zone here is a demonstration. Status limits have no authoritative
+          source, so do not use them for navigation or engineering decisions.
+        </ProvenanceNote>
+        <OverviewStrip current={current} />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <RiverMap className="xl:col-span-7" height="420px" />
+          <div className="xl:col-span-5"><ReadingsTable history={history} /></div>
+          <div className="xl:col-span-7"><LADMonitor history={history} /></div>
+          <div className="xl:col-span-5"><HotspotPanel /></div>
+        </div>
       </div>
     </DashboardShell>
   );

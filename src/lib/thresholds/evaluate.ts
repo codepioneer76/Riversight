@@ -19,7 +19,3 @@ export function evaluateThreshold(value: number, t: DemoThreshold): ThresholdSta
 export function evaluateMetric(metric: ThresholdMetric, value: number): ThresholdState {
   return evaluateThreshold(value, DEMO_THRESHOLDS[metric]);
 }
-
-export function toBadgeStatus(state: ThresholdState): 'online' | 'warning' | 'critical' | 'offline' {
-  return state === 'normal' ? 'online' : state === 'unknown' ? 'offline' : state;
-}

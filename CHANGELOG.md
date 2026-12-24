@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0.0-alpha.2 (24 December 2026)
+
+Specification sections 7.1 to 7.5: design system.
+
+### Added
+
+- Dark, light and system themes, saved and applied before the first paint
+- Semantic colour tokens for both themes, with contrast tests
+- Original symbol, wordmark, browser icons, loading mark, "page not found" page and report branding
+- Fifteen type roles in IBM Plex Sans, served by the application
+- Staff gauge depth display, and labels for simulated and unverified content
+
+### Changed
+
+- Telemetry is a set of strips on one time axis, with linked tooltips
+- Dashboard readings, sediment zones and sample predictions are tables; summary figures share one strip
+- Single-series charts use one colour. Area fills appear only on axes that start at zero
+- Footer states the version and that no institution endorses the project
+
+### Removed
+
+- Glass panels, glows, gradient background, pulsing dots, count-up numbers and entrance animations
+- Google Fonts requests
+
 ## 2.0.0-alpha.1 (24 December 2026)
 
 Baseline: commit `6869e9e`, tagged `baseline-phase0`. Numbers in brackets refer to section 6 of the Phase 0 audit.

@@ -1,36 +1,38 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, FlaskConical, Menu } from 'lucide-react';
+import { Bell, Menu } from 'lucide-react';
+import { ProvenanceTag } from '@/components/ui/Provenance';
+import ThemeControl from '@/theme/ThemeControl';
 import SearchBox from './SearchBox';
 
+const ICON_BUTTON = 'grid size-9 place-items-center rounded-control text-ink-2 hover:bg-interactive hover:text-ink';
+
 export default function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
-  const [now, setNow] = useState<Date | null>(null);
-
-  useEffect(() => {
-    const interval = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
-    <header className="sticky top-0 z-30 h-16 shrink-0 flex items-center gap-3 md:gap-5 px-4 md:px-8 bg-bg-secondary/80 backdrop-blur-xl border-b border-border-glass">
-      <button type="button" aria-label="Open menu" onClick={onOpenMenu} className="lg:hidden p-2 -ml-2 rounded-lg text-text-secondary hover:text-text-primary">
-        <Menu size={20} />
-      </button>
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-chrome px-4 md:gap-5 md:px-8">
+      <button type="button" aria-label="Open menu" onClick={onOpenMenu} className={`${ICON_BUTTON} -ml-2 shrink-0 lg:hidden`}><Menu size={19} /></button>
       <SearchBox />
-      <div className="ml-auto flex items-center gap-4 shrink-0">
-        <span className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300">
-          <FlaskConical size={13} aria-hidden /> Simulated data
-        </span>
-        {now && (
-          <time className="hidden xl:block text-xs font-mono text-text-secondary" dateTime={now.toISOString()}>
-            {now.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
-          </time>
-        )}
-        <Link href="/alerts" aria-label="Alerts" className="p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-white/[0.05]">
-          <Bell size={18} />
-        </Link>
+      <div className="ml-auto flex shrink-0 items-center gap-4">
+        <ProvenanceTag kind="simulated" className="hidden md:inline-flex">Simulated data</ProvenanceTag>
+        <Clock />
+        <ThemeControl name="theme-header" className="hidden lg:inline-flex" />
+        <Link href="/alerts" aria-label="Alerts" className={ICON_BUTTON}><Bell size={18} /></Link>
       </div>
     </header>
+  );
+}
+
+function Clock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  // The space is reserved so the header does not shift when the time appears.
+  return (
+    <time className="type-meta hidden w-32 text-right text-ink-2 xl:block" dateTime={now?.toISOString()}>
+      {now?.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
+    </time>
   );
 }

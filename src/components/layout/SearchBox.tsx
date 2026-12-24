@@ -43,7 +43,7 @@ export default function SearchBox() {
 
   return (
     <div className="relative w-full max-w-md">
-      <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+      <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
       <input
         ref={input}
         role="combobox"
@@ -57,21 +57,21 @@ export default function SearchBox() {
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
         placeholder="Search"
-        className="w-full h-10 pl-9 pr-16 rounded-lg bg-bg-tertiary/50 border border-border-glass text-sm text-text-primary placeholder:text-text-tertiary"
+        className="type-td h-9 w-full rounded-control border border-line-strong/60 bg-canvas pl-9 pr-16 text-ink placeholder:text-ink-muted"
       />
-      <kbd className="hidden md:block absolute right-3 top-1/2 -translate-y-1/2 text-xs text-text-tertiary">Ctrl K</kbd>
+      <kbd className="hidden md:block absolute right-3 top-1/2 -translate-y-1/2 type-caption text-ink-muted">Ctrl K</kbd>
       {showing && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-12 rounded-lg border border-border-glass bg-bg-secondary shadow-xl py-1 max-h-80 overflow-y-auto">
-          {results.length === 0 && <li className="px-3 py-2 text-sm text-text-tertiary">Nothing found</li>}
+        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-11 rounded-panel border border-line-strong/60 bg-raised shadow-pop py-1 max-h-80 overflow-y-auto">
+          {results.length === 0 && <li className="type-td px-3 py-2 text-ink-muted">Nothing found</li>}
           {results.map((r, i) => (
             <li
               key={r.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); go(r); }}
               onMouseEnter={() => setActive(i)}
-              className={cn('flex justify-between gap-3 px-3 py-2 text-sm cursor-pointer', i === active && 'bg-white/[0.06]')}
+              className={cn('flex justify-between gap-3 type-td px-3 py-2 cursor-pointer', i === active && 'bg-interactive')}
             >
-              <span className="truncate text-text-primary">{r.label}</span>
-              <span className="shrink-0 text-text-tertiary">{r.kind}</span>
+              <span className="truncate text-ink">{r.label}</span>
+              <span className="shrink-0 text-ink-muted">{r.kind}</span>
             </li>
           ))}
         </ul>

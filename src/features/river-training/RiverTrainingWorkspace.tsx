@@ -1,7 +1,8 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
-import GlassCard from '@/components/ui/GlassCard';
-import Notice from '@/components/ui/Notice';
+import Loading from '@/components/brand/Loading';
+import Panel from '@/components/ui/Panel';
+import { ProvenanceNote } from '@/components/ui/Provenance';
 import Tabs from '@/components/ui/Tabs';
 import { useHydrated } from '@/hooks/useHydrated';
 import { REFERENCE_CASES, RIVER_TRAINING_METHODOLOGY as method, runCalculation, verifyCase } from '@/lib/river-training';
@@ -19,27 +20,27 @@ const verification = REFERENCE_CASES.map((c) => verifyCase(method, c));
 
 export default function RiverTrainingWorkspace() {
   // Scenarios live in browser storage, which the server cannot see.
-  return useHydrated() ? <Workspace /> : <div className="h-96" aria-busy="true" />;
+  return useHydrated() ? <Workspace /> : <Loading label="Loading scenarios" />;
 }
 
 function Workspace() {
   const { scenarios, activeId, problem } = useSyncExternalStore(scenarioStore.subscribe, scenarioStore.getSnapshot, scenarioStore.getServerSnapshot);
   const [tab, setTab] = useState('data');
   const scenario = scenarios.find((s) => s.id === activeId) ?? null;
-  const needScenario = <p className="text-text-secondary">Create a scenario above to start.</p>;
+  const needScenario = <p className="type-body text-ink-2">Create a scenario above to start.</p>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {method.status === 'awaiting-reference' && (
-        <Notice>
-          <strong className="text-text-primary">Awaiting the reference methodology.</strong> No design can be calculated yet. You
+        <ProvenanceNote kind="unverified">
+          Awaiting the reference methodology. No design can be calculated yet. You
           can record site data with its sources, and check that the calculation engine works. No equations or
           coefficients have been assumed.
-        </Notice>
+        </ProvenanceNote>
       )}
-      {problem && <p role="alert" className="text-sm text-red-300">{problem}</p>}
+      {problem && <p role="alert" className="type-warning text-crit">{problem}</p>}
       <ScenarioBar scenarios={scenarios} active={scenario} />
-      <GlassCard padding="lg" hover={false} animate={false}>
+      <Panel flush>
         <Tabs
           label="River training workspace" active={tab} onChange={setTab}
           tabs={[
@@ -51,7 +52,7 @@ function Workspace() {
             { id: 'engine', label: 'Engine check', content: <EngineCheck /> },
           ]}
         />
-      </GlassCard>
+      </Panel>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # RIVERSIGHT
 
-River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.1.
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.2.
 
 **All monitoring data is simulated.** There is no sensor link, database or trained model. The River Training Works
 module is infrastructure only: its reference methodology has not been supplied, so it cannot calculate a design.
@@ -30,12 +30,14 @@ npm run dev        # http://localhost:3000
 | `src/lib/` | Other pure functions: thresholds, bathymetry, pressure, API helpers |
 | `src/data/` | Simulated and sample data |
 | `src/hooks/telemetryStore.ts` | The one place to connect a real telemetry source |
+| `src/theme/`, `src/app/globals.css` | Themes and design tokens |
 | `src/config/demoThresholds.ts` | The one place status limits are defined |
 
 ## Documents
 
 - [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work.**
 - [CHANGELOG.md](CHANGELOG.md): what changed since the original project
+- [design-system.md](docs/design-system.md): colours, type, themes and brand
 - [thresholds.md](docs/thresholds.md): unresolved limits
 - [river-training-module.md](docs/river-training-module.md): how to add the methodology
 

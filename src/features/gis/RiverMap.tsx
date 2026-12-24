@@ -1,38 +1,27 @@
 'use client';
 import dynamic from 'next/dynamic';
-import GlassCard from '@/components/ui/GlassCard';
-import { Map as MapIcon, Loader2 } from 'lucide-react';
+import Loading from '@/components/brand/Loading';
+import Panel from '@/components/ui/Panel';
 
-const MapContent = dynamic(() => import('./MapContent'), {
-  ssr: false,
-  loading: () => (
-    <div className="h-[400px] rounded-xl bg-bg-secondary flex items-center justify-center">
-      <div className="flex items-center gap-2 text-text-secondary">
-        <Loader2 size={16} className="animate-spin" />
-        <span className="text-sm">Loading GIS Map...</span>
-      </div>
-    </div>
-  ),
-});
+const MapContent = dynamic(() => import('./MapContent'), { ssr: false, loading: () => <Loading label="Loading map" className="h-full" /> });
 
-interface RiverMapProps {
-  className?: string;
-  height?: string;
-}
+const KEY = [
+  { label: 'Station', swatch: 'size-2.5 rounded-full bg-ok' },
+  { label: 'In maintenance', swatch: 'size-2.5 rounded-full bg-warn' },
+  { label: 'River line', swatch: 'h-0.5 w-4 bg-series-1' },
+  { label: 'Sediment zone: critical', swatch: 'size-3 border-2 border-crit' },
+  { label: 'High', swatch: 'size-3 border-2 border-warn' },
+  { label: 'Moderate', swatch: 'size-3 border-2 border-info' },
+];
 
-export default function RiverMap({ className, height = '400px' }: RiverMapProps) {
+export default function RiverMap({ className, height = '400px' }: { className?: string; height?: string }) {
   return (
-    <GlassCard className={className} padding="lg" hover={false}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-        <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
-          <MapIcon size={16} className="text-accent-cyan" />
-          River map
-        </h2>
-        <span className="text-sm text-text-secondary">Illustrative overlays. The river line does not follow the real channel.</span>
-      </div>
-      <div style={{ height }} className="relative z-0 rounded-xl overflow-hidden border border-border-glass">
-        <MapContent />
-      </div>
-    </GlassCard>
+    <Panel flush className={className} title="River map" description="Illustrative overlays. The river line does not follow the real channel." bodyClassName="flex flex-col">
+      {/* A stacking context of its own keeps Leaflet's layers below menus. */}
+      <div style={{ minHeight: height }} className="relative z-0 flex-1"><div className="absolute inset-0"><MapContent /></div></div>
+      <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-2.5 text-ink-2">
+        {KEY.map((k) => <li key={k.label} className="flex items-center gap-2"><span aria-hidden className={k.swatch} />{k.label}</li>)}
+      </ul>
+    </Panel>
   );
 }

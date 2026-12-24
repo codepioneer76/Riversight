@@ -1,26 +1,26 @@
-import type { Metadata } from "next";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import '@fontsource-variable/ibm-plex-sans/standard.css';
+import '@fontsource-variable/ibm-plex-sans/standard-italic.css';
+import './globals.css';
+import { siteConfig } from '@/config/siteConfig';
+import { THEME_SCRIPT } from '@/theme/theme';
 
 export const metadata: Metadata = {
-  title: "RIVERSIGHT",
-  description: "River monitoring, GIS and river-engineering research platform. All monitoring data is simulated.",
-  keywords: "river monitoring, IoT, telemetry, GIS, hydrology, LAD, sediment, bathymetry, predictive analytics",
+  title: siteConfig.name,
+  description: siteConfig.description,
+  applicationName: siteConfig.name,
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { colorScheme: 'dark light' };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="h-full antialiased" data-scroll-behavior="smooth">
+    // The script sets data-theme before React starts, so the attribute may differ from the server's.
+    <html lang="en" data-theme="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full">
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

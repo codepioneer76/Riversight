@@ -19,11 +19,8 @@ export interface TelemetryReading {
 export interface SensorMetric {
   key: ThresholdMetric;
   label: string;
+  shortLabel: string;
   unit: string;
-  icon: string;
-  color: string;
-  min: number;
-  max: number;
   decimals: number;
 }
 

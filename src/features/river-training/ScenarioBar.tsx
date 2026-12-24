@@ -44,7 +44,7 @@ export default function ScenarioBar({ scenarios, active }: { scenarios: Scenario
           </>
         ) : <Button variant="danger" onClick={() => setConfirming(active.id)}><Trash2 size={16} aria-hidden />Delete</Button>)}
       </div>
-      {message && <p role="alert" className="text-sm text-red-300">{message}</p>}
+      {message && <p role="alert" className="type-warning text-crit">{message}</p>}
     </div>
   );
 }

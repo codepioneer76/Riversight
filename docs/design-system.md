@@ -1,0 +1,86 @@
+# RIVERSIGHT design system
+
+Built from specification sections 7.1 to 7.5. Later parts of section 7, and all of section 8, have not been received.
+
+## Idea
+
+RIVERSIGHT should look like a river surveyor's instrument, not a dashboard template.
+
+- **The staff gauge** is the signature. It is the graduated board used to read river level. It appears in the symbol, the
+  loading mark and the depth display, and nowhere else.
+- **Diagonal hatching** marks provisional work on engineering drawings. Here it marks simulated data and unverified results.
+- **Strips and tables** come before cards. Related figures share one ruled panel; telemetry shares one time axis.
+
+## Rules
+
+1. Colours are defined only in `src/app/globals.css`. Tailwind's own palette is off, and `tokens.test.ts` fails if a colour is written elsewhere.
+2. State is shown by icon and words, never colour alone.
+3. Chart colours identify series. Status colours are never used for series.
+4. An area is filled only when its axis starts at zero.
+5. Motion only answers an action or shows loading. All motion stops when reduced motion is requested.
+6. No logo or name may imply endorsement by an institution or government body.
+
+## Colour tokens
+
+| Role | Tailwind name | Dark | Light |
+|---|---|---|---|
+| Primary background | `canvas` | #0a1420 | #eaeff3 |
+| Secondary background | `chrome` | #0d1a29 | #f7f9fb |
+| Panel | `surface` | #112132 | #ffffff |
+| Elevated surface | `raised` | #182c41 | #ffffff |
+| Interactive surface | `interactive` | #1d344c | #e3eaf0 |
+| Primary text | `ink` | #e9f0f6 | #0f2133 |
+| Secondary text | `ink-2` | #b0c1d0 | #3f566b |
+| Muted text | `ink-muted` | #8ea3b6 | #546b80 |
+| Border | `line` | #21374d | #d3dde6 |
+| Control border | `line-strong` | #6e8ca7 | #6b8296 |
+| Focus ring | `focus` | #7fdcea | #0a6779 |
+| Primary accent | `accent` | #4cc3d4 | #0a6779 |
+| Secondary accent | `accent-2` | #54b8a2 | #0c6b5e |
+| Success | `ok` | #58c08f | #17694a |
+| Warning | `warn` | #e3a83f | #855000 |
+| Critical | `crit` | #f2817a | #ae2a22 |
+| Informational | `info` | #79b2f2 | #1d5ba6 |
+| Unavailable | `unavailable` | #93a6b7 | #54687a |
+| Simulated data | `simulated` | #b3abf0 | #564aa8 |
+| Unverified result | `unverified` | #e39cc6 | #963c74 |
+| Chart series | `series-1` to `series-3` | #2aa5b8, #d18a2c, #8b7fe0 | #0081a0, #b86a10, #6a5bc4 |
+
+Every text token has at least 4.5:1 contrast on every surface, checked by `tokens.test.ts`. The series colours passed a
+colour-vision-deficiency check in both themes. Three is the tested limit; validate again before adding a fourth.
+
+## Themes
+
+Dark is the default. Light and "match system" are also offered, and the choice is saved in the browser. A short script in
+`<head>` sets the theme before the first paint. Charts and map overlays use the tokens directly; only the base map tiles
+change address. Use `useTheme()` only where CSS cannot do the job.
+
+## Type
+
+IBM Plex Sans (SIL Open Font License) at two widths, served from the application itself. Its figures are tabular.
+
+| Role | Class | Used for |
+|---|---|---|
+| Application title | `type-app` | Wordmark |
+| Workspace title | `type-workspace` | Page heading |
+| Section heading | `type-section` | Section within a panel |
+| Panel heading | `type-panel` | Panel title |
+| Metric label | `type-metric` | Name of a value |
+| Scientific value | `type-value`, `type-value-lg` | The value |
+| Measurement unit | `type-unit` | Unit after a value |
+| Metadata | `type-meta` | Times, states, controls |
+| Table heading, table value | `type-th`, `type-td` | Tables |
+| Caption | `type-caption` | Notes under content |
+| Source reference | `type-source` | Citations |
+| Warning message | `type-warning` | Problems |
+| Body text, equation | `type-body`, `type-equation` | Added to the specified list |
+
+## Brand files
+
+| File | Use |
+|---|---|
+| `src/components/brand/Symbol.tsx` | Symbol in the interface |
+| `src/components/brand/Wordmark.tsx` | Symbol with name |
+| `src/components/brand/Loading.tsx` | Loading mark |
+| `src/app/icon.svg`, `favicon.ico`, `apple-icon.png` | Browser and device icons |
+| `siteConfig.attribution` | Footer and report attribution |

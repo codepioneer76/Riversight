@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { SelectField, TextArea, TextField } from '@/components/ui/Field';
+import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { LIMITS, UNITS, dimensionOf, parseDatum, type DatumDraft, type Dimension, type Scenario, type Unit } from '@/lib/river-training';
 import { scenarioStore } from './scenarioStore';
 
@@ -31,7 +32,7 @@ export default function SiteDataPanel({ scenario }: { scenario: Scenario }) {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <ScenarioName key={scenario.name} name={scenario.name} onSave={(name) => set({ name })} />
         <TextField label="River" maxLength={LIMITS.shortText} value={scenario.river} onChange={(e) => set({ river: e.target.value })} />
@@ -39,8 +40,8 @@ export default function SiteDataPanel({ scenario }: { scenario: Scenario }) {
       </div>
 
       <section>
-        <h2 className="font-semibold text-text-primary">Site data</h2>
-        <p className="text-sm text-text-secondary mt-1 mb-4 max-w-3xl">Record measured or published values with their source. The method will say which ones it needs once it is supplied.</p>
+        <h2 className="type-section text-ink">Site data</h2>
+        <p className="type-body mb-4 mt-1 max-w-[75ch] text-ink-2">Record measured or published values with their source. The method will say which ones it needs once it is supplied.</p>
 
         <form onSubmit={add} noValidate className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_2fr_auto] gap-4 items-start">
           <TextField label="Name" value={draft.name} onChange={edit('name')} error={errors.name} />
@@ -52,30 +53,24 @@ export default function SiteDataPanel({ scenario }: { scenario: Scenario }) {
             ))}
           </SelectField>
           <TextField label="Source" value={draft.source} onChange={edit('source')} error={errors.source} />
-          <Button type="submit" variant="primary" className="xl:mt-[26px]">Add value</Button>
+          <Button type="submit" variant="primary" className="xl:mt-6">Add value</Button>
         </form>
 
         {scenario.data.length > 0 && (
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="text-text-tertiary"><tr className="border-b border-border-glass">
-                {['Name', 'Value', 'Unit', 'Source'].map((h) => <th key={h} scope="col" className="py-2 pr-6 font-medium">{h}</th>)}
-                <th scope="col"><span className="sr-only">Remove</span></th>
-              </tr></thead>
-              <tbody>
-                {scenario.data.map((d) => (
-                  <tr key={d.id} className="border-b border-border-subtle">
-                    <th scope="row" className="py-2 pr-6 font-normal text-text-primary">{d.name}</th>
-                    <td className="pr-6 font-mono text-text-primary">{d.value}</td>
-                    <td className="pr-6 text-text-secondary">{unitLabel(d.unit)}</td>
-                    <td className="pr-6 text-text-secondary">{d.source}</td>
-                    <td className="text-right">
-                      <button type="button" aria-label={`Remove ${d.name}`} onClick={() => set({ data: scenario.data.filter((x) => x.id !== d.id) })} className="p-2.5 rounded-lg text-text-secondary hover:text-red-300"><Trash2 size={16} /></button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-5">
+            <Table caption="Site data" columns={[{ label: 'Name' }, { label: 'Value', numeric: true }, { label: 'Unit' }, { label: 'Source' }, { label: 'Remove', hidden: true }]}>
+              {scenario.data.map((d) => (
+                <tr key={d.id}>
+                  <RowHead>{d.name}</RowHead>
+                  <Cell numeric className="pr-2">{d.value}</Cell>
+                  <Cell className="type-unit">{unitLabel(d.unit)}</Cell>
+                  <Cell className="type-source">{d.source}</Cell>
+                  <Cell className="py-0 text-right">
+                    <button type="button" aria-label={`Remove ${d.name}`} onClick={() => set({ data: scenario.data.filter((x) => x.id !== d.id) })} className="grid size-9 place-items-center rounded-control text-ink-2 hover:bg-crit/10 hover:text-crit"><Trash2 size={15} /></button>
+                  </Cell>
+                </tr>
+              ))}
+            </Table>
           </div>
         )}
       </section>

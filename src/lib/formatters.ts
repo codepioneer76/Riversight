@@ -30,14 +30,6 @@ export function formatRelativeTime(timestamp: number): string {
   return `${days}d ago`;
 }
 
-export function getRiskColor(score: number): string {
-  if (score >= 80) return '#ef4444';
-  if (score >= 60) return '#f59e0b';
-  if (score >= 40) return '#eab308';
-  if (score >= 20) return '#22c55e';
-  return '#10b981';
-}
-
 /** Length of a period in the largest sensible unit, so labels follow the data. */
 export function formatDuration(ms: number): string {
   const s = Math.round(ms / 1000);

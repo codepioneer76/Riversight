@@ -17,12 +17,13 @@ export interface ReportInput {
   verification: CaseReport[];
   dataChangedAt: string;
   appVersion: string;
+  attribution: string;
 }
 
 /** Plain Markdown. States what was not done as clearly as what was. */
-export function buildReport({ scenario: s, methodology: m, result, verification, dataChangedAt, appVersion }: ReportInput): string {
+export function buildReport({ scenario: s, methodology: m, result, verification, dataChangedAt, appVersion, attribution }: ReportInput): string {
   const out: string[] = [
-    `# ${cell(s.name)}`, DISCLAIMER, '## Record',
+    '**RIVERSIGHT** research report', `# ${cell(s.name)}`, DISCLAIMER, '## Record',
     table(['Item', 'Value'], [
       ['River', s.river || 'Not entered'], ['Reach', s.reach || 'Not entered'], ['Data last changed', dataChangedAt], ['RIVERSIGHT version', appVersion],
       ['Method', `${m.title}, version ${m.version}`], ['Method status', m.status],
@@ -51,5 +52,6 @@ export function buildReport({ scenario: s, methodology: m, result, verification,
     out.push(`${n.passed} passed, ${n.failed} failed, ${n.notRun} not run.`, table(['Example', 'Source', 'Outcome', 'Message'], verification.map((v) => [v.title, cite(v.source), v.outcome, v.message ?? ''])));
   }
   if (s.notes.trim()) out.push('## Notes', s.notes.trim().replace(/</g, '&lt;'));
+  out.push('---', attribution);
   return out.join('\n\n') + '\n';
 }
