@@ -1,19 +1,16 @@
-import { NextResponse } from 'next/server';
-import { generateTelemetryReading, generateHistoricalData } from '@/data/mockTelemetry';
-import { mockStations } from '@/data/mockStations';
+import { generateHistoricalData, generateTelemetryReading } from '@/data/mockTelemetry';
+import { CHART_MAX_POINTS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
+import { handle, ok } from '@/lib/api/http';
+import { MAX_HISTORY_POINTS, readChoice, readInteger, readStation } from '@/lib/api/params';
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const stationId = searchParams.get('stationId') || 'STN-001';
-  const mode = searchParams.get('mode') || 'latest';
+export function GET(request: Request) {
+  return handle(() => {
+    const params = new URL(request.url).searchParams;
+    const stationId = readStation(params)?.id ?? 'STN-001';
+    const mode = readChoice(params, 'mode', ['latest', 'historical'] as const, 'latest');
+    if (mode === 'latest') return ok({ stationId, data: generateTelemetryReading(stationId) });
 
-  if (mode === 'historical') {
-    const points = parseInt(searchParams.get('points') || '30');
-    const data = generateHistoricalData(stationId, points);
-    return NextResponse.json({ success: true, stationId, data });
-  }
-
-  // Latest reading
-  const reading = generateTelemetryReading(stationId);
-  return NextResponse.json({ success: true, stationId, data: reading });
+    const points = readInteger(params, 'points', { default: CHART_MAX_POINTS, min: 1, max: MAX_HISTORY_POINTS });
+    return ok({ stationId, count: points, intervalMs: TELEMETRY_UPDATE_INTERVAL, data: generateHistoricalData(stationId, points) });
+  });
 }

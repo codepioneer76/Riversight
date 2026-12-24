@@ -1,134 +1,106 @@
 'use client';
-import { useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import {
   LayoutDashboard, Activity, Map, Layers, Brain, BarChart3, Bell,
-  ChevronLeft, ChevronRight, Radio, Droplets, Gauge
+  ChevronLeft, ChevronRight, Droplets, FlaskConical, Gauge, Waypoints,
 } from 'lucide-react';
 
 const iconMap: Record<string, React.ElementType> = {
-  LayoutDashboard, Activity, Map, Layers, Brain, BarChart3, Bell, Gauge,
+  LayoutDashboard, Activity, Map, Layers, Brain, BarChart3, Bell, Gauge, Waypoints,
 };
+
+const SECTIONS = [
+  { key: 'monitoring', label: 'Monitoring' },
+  { key: 'engineering', label: 'Engineering' },
+  { key: 'analysis', label: 'Analysis' },
+  { key: 'system', label: 'System' },
+];
 
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  /** Small screens only: whether the drawer is showing. */
+  open: boolean;
+  onClose: () => void;
 }
 
-export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
+export default function Sidebar({ collapsed, onToggle, open, onClose }: SidebarProps) {
   const pathname = usePathname();
+  // Collapsing applies to large screens; the drawer always shows labels.
+  const label = cn(collapsed && 'lg:sr-only');
 
-  const sections = [
-    { key: 'monitoring', label: 'MONITORING' },
-    { key: 'analysis', label: 'ANALYSIS' },
-    { key: 'system', label: 'SYSTEM' },
-  ];
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   return (
-    <aside className={cn(
-      'sticky top-0 h-screen z-40 flex flex-col flex-shrink-0',
-      'bg-bg-secondary/80 backdrop-blur-xl border-r border-border-glass',
-      'transition-[width] duration-300 ease-in-out will-change-[width]',
-      collapsed ? 'w-[72px]' : 'w-[240px]'
-    )}>
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-4 h-16 border-b border-border-glass">
-        <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-accent-cyan to-accent-blue flex items-center justify-center flex-shrink-0 shadow-lg shadow-accent-cyan/20">
-          <Droplets size={20} className="text-white relative z-10" />
-          {/* Subtle under-glow */}
-          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-3 rounded-full bg-accent-cyan/20 blur-md" />
+    <>
+      {open && <button type="button" aria-label="Close menu" onClick={onClose} className="fixed inset-0 z-40 bg-black/60 lg:hidden" />}
+      <aside className={cn(
+        'fixed inset-y-0 left-0 z-50 w-[260px] flex-col bg-bg-secondary border-r border-border-glass',
+        'lg:sticky lg:top-0 lg:z-40 lg:flex lg:h-screen lg:shrink-0 lg:bg-bg-secondary/80 lg:backdrop-blur-xl lg:transition-[width] lg:duration-300',
+        open ? 'flex' : 'hidden',
+        collapsed ? 'lg:w-[72px]' : 'lg:w-[240px]',
+      )}>
+        <div className="flex items-center gap-3 px-4 h-16 shrink-0 border-b border-border-glass">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent-cyan to-accent-blue flex items-center justify-center shrink-0">
+            <Droplets size={20} className="text-white" aria-hidden />
+          </div>
+          <span className={cn('text-sm font-bold tracking-wider text-text-primary', label)}>RIVERSIGHT</span>
         </div>
-        {!collapsed && (
-          <div className="overflow-hidden">
-            <h1 className="text-sm font-bold tracking-wider text-text-primary">RIVERSIGHT</h1>
-            <p className="text-[9px] text-text-tertiary tracking-widest uppercase">River Intelligence</p>
-          </div>
-        )}
-      </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 py-12 px-3.5 overflow-y-auto flex flex-col justify-start gap-11">
-        {sections.map((section, sectionIndex) => (
-          <div key={section.key} className="flex flex-col">
-            {/* Section separator (between sections, not before first) */}
-            {sectionIndex > 0 && !collapsed && (
-              <div className="h-px bg-border-glass/50 mx-3.5 -mt-5 mb-5" />
-            )}
-            {!collapsed && (
-              <p className="px-3.5 mb-4 text-[10px] font-bold tracking-[0.22em] text-text-tertiary uppercase opacity-80">
-                {section.label}
-              </p>
-            )}
-            {/* Collapsed separator dot */}
-            {sectionIndex > 0 && collapsed && (
-              <div className="flex justify-center -mt-5 mb-5">
-                <div className="w-1 h-1 rounded-full bg-border-glass" />
-              </div>
-            )}
-            {NAVIGATION_ITEMS.filter(item => item.section === section.key).map((item) => {
-              const Icon = iconMap[item.icon] || LayoutDashboard;
-              const isActive = pathname === item.path;
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  className={cn(
-                    'flex items-center gap-3.5 px-3.5 py-3.5 rounded-xl mb-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group relative border border-transparent',
-                    isActive
-                      ? 'bg-accent-cyan/10 text-accent-cyan border-accent-cyan/15 shadow-[0_0_12px_rgba(6,182,212,0.05),inset_0_1px_1px_rgba(6,182,212,0.15)]'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04] hover:border-white/[0.02] hover:shadow-[0_4px_12px_rgba(0,0,0,0.1)]'
-                  )}
-                >
-                  {/* Active indicator — taller with gradient fill */}
-                  {isActive && (
-                    <div
-                      className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full shadow-[0_0_8px_rgba(6,182,212,0.5)]"
-                      style={{ background: 'linear-gradient(to bottom, #22d3ee, #06b6d4)' }}
-                    />
-                  )}
-                  <Icon size={18} className={cn('flex-shrink-0 transition-transform duration-300 group-hover:scale-105', isActive && 'drop-shadow-[0_0_6px_rgba(6,182,212,0.5)]')} />
-                  {!collapsed && <span className="text-sm font-medium tracking-wide">{item.label}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
+        <nav aria-label="Main" className="flex-1 py-5 px-3 overflow-y-auto flex flex-col gap-5">
+          {SECTIONS.map((section) => (
+            <div key={section.key}>
+              <p className={cn('px-3 mb-1.5 text-xs font-medium text-text-tertiary', label)}>{section.label}</p>
+              <ul className="space-y-0.5">
+                {NAVIGATION_ITEMS.filter((i) => i.section === section.key).map((item) => {
+                  const Icon = iconMap[item.icon];
+                  const active = pathname === item.path;
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        href={item.path}
+                        onClick={onClose}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
+                          active ? 'bg-accent-cyan/10 text-accent-cyan' : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.05]',
+                        )}
+                      >
+                        <Icon size={18} className="shrink-0" aria-hidden />
+                        <span className={cn('text-sm font-medium', label)}>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
 
-      {/* System status footer */}
-      <div className="px-5 py-4 border-t border-border-glass bg-bg-secondary/40 backdrop-blur-md">
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-accent-emerald animate-status-pulse"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-accent-emerald"></span>
-          </div>
-          <Radio size={13} className="text-accent-emerald/80 flex-shrink-0" />
-          {!collapsed && (
-            <span className="text-[10px] text-text-tertiary font-mono tracking-wider uppercase font-semibold">
-              System Online
-            </span>
-          )}
+        <div className="px-5 py-4 border-t border-border-glass flex items-center gap-2.5 text-amber-400" title="All monitoring data is simulated">
+          <FlaskConical size={16} className="shrink-0" aria-hidden />
+          <span className={cn('text-xs text-text-secondary', label)}>Simulated data</span>
         </div>
-      </div>
 
-      {/* Collapse toggle */}
-      <button
-        onClick={onToggle}
-        className={cn(
-          'absolute -right-3.5 top-20 w-7 h-7 rounded-full flex items-center justify-center z-50',
-          'bg-bg-secondary border border-border-glass',
-          'text-text-secondary hover:text-text-primary',
-          'shadow-lg shadow-black/30',
-          'transition-all duration-200 ease-out',
-          'hover:scale-110 hover:bg-bg-tertiary hover:border-border-glass/80',
-          'active:scale-95'
-        )}
-      >
-        {collapsed ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
-      </button>
-    </aside>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="hidden lg:flex absolute -right-3.5 top-[50px] w-7 h-7 rounded-full items-center justify-center bg-bg-secondary border border-border-glass text-text-secondary hover:text-text-primary"
+        >
+          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </button>
+      </aside>
+    </>
   );
 }

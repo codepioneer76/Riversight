@@ -5,7 +5,6 @@ import 'leaflet/dist/leaflet.css';
 import { mapConfig } from '@/config/siteConfig';
 import { mockStations } from '@/data/mockStations';
 import { riverRouteGeoJSON, sedimentZones } from '@/data/riverGeoJSON';
-import StatusBadge from '@/components/ui/StatusBadge';
 
 // Custom station marker icon
 function createStationIcon(status: string) {
@@ -31,7 +30,7 @@ function getSeverityColor(severity: string) {
 
 export default function MapContent() {
   return (
-    <MapContainer center={mapConfig.defaultCenter} zoom={mapConfig.defaultZoom} style={{ height: '100%', width: '100%' }} zoomControl={true}>
+    <MapContainer center={mapConfig.defaultCenter} zoom={mapConfig.defaultZoom} minZoom={mapConfig.minZoom} maxZoom={mapConfig.maxZoom} style={{ height: '100%', width: '100%' }} zoomControl={true}>
       <TileLayer url={mapConfig.tileUrl} attribution={mapConfig.tileAttribution} />
 
       {/* River route overlay */}
@@ -57,9 +56,9 @@ export default function MapContent() {
             <Popup>
               <div className="min-w-[180px]">
                 <p className="font-semibold text-sm mb-1">{zone.name}</p>
-                <p className="text-xs mb-1">Risk Score: <strong>{zone.riskScore}</strong>/100</p>
-                <p className="text-xs mb-1">Accumulation: {zone.accumulationRate} mm/yr</p>
-                <p className="text-xs text-gray-400">Last Survey: {zone.lastSurvey}</p>
+                <p className="text-xs mb-1">Sample score: <strong>{zone.riskScore}</strong>/100</p>
+                <p className="text-xs mb-1">Sample accumulation: {zone.accumulationRate} mm/yr</p>
+                <p className="text-xs text-gray-400">No survey behind this zone</p>
               </div>
             </Popup>
           </Polygon>
@@ -72,13 +71,13 @@ export default function MapContent() {
           <Popup>
             <div className="min-w-[200px]">
               <p className="font-bold text-sm">{station.name}</p>
-              <p className="text-xs text-gray-400 mb-2">{station.code} • River km {station.riverKm}</p>
+              <p className="text-xs text-gray-400 mb-2">{station.code}, demonstration station</p>
               <div className="flex items-center gap-2 mb-2">
                 <span className={`inline-block w-2 h-2 rounded-full ${station.status === 'active' ? 'bg-green-400' : 'bg-amber-400'}`} />
                 <span className="text-xs capitalize">{station.status}</span>
               </div>
-              <p className="text-xs">Sensors: {station.sensors.length} active</p>
-              <p className="text-xs text-gray-400">Elev: {station.elevation}m ASL</p>
+              <p className="text-xs">Sensors: {station.sensors.length} simulated</p>
+              <p className="text-xs text-gray-400">Elevation: {station.elevation} m (unsourced)</p>
             </div>
           </Popup>
         </Marker>

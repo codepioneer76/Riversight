@@ -1,114 +1,59 @@
-import { Alert, AlertType, AlertSeverity } from '@/types/alert';
-import { generateId } from '@/lib/formatters';
+/** SAMPLE alerts for demonstrating the alert centre. They are not derived from readings. */
+import type { Alert, AlertSeverity, AlertStats, AlertType } from '@/types/alert';
+import { DEMO_THRESHOLDS as T } from '@/config/demoThresholds';
+import { findStation } from '@/data/mockStations';
 
-const alertTemplates: Array<{
+interface AlertSeed {
   type: AlertType;
   severity: AlertSeverity;
+  stationId: string;
   title: string;
   message: string;
-  unit: string;
-}> = [
-  {
-    type: 'low_lad',
-    severity: 'critical',
-    title: 'Critical Navigation Hazard',
-    message: 'CRITICAL HAZARD: Varanasi Reach depth is below safe threshold (1.2m). Deep draft transport suspended.',
-    unit: 'm',
-  },
-  {
-    type: 'low_lad',
-    severity: 'warning',
-    title: 'Navigation Caution',
-    message: 'Navigation caution: Channel depth at Varanasi Reach is shallow (1.9m). High draft vessels advise caution.',
-    unit: 'm',
-  },
-  {
-    type: 'high_sediment',
-    severity: 'warning',
-    title: 'High Sediment Load',
-    message: 'Sediment concentration exceeds safe levels. Potential for channel obstruction.',
-    unit: 'mg/L',
-  },
-  {
-    type: 'abnormal_discharge',
-    severity: 'warning',
-    title: 'Abnormal Discharge Rate',
-    message: 'River discharge rate is significantly above normal levels. Monitor for flood conditions.',
-    unit: 'm³/s',
-  },
-  {
-    type: 'telemetry_failure',
-    severity: 'critical',
-    title: 'Telemetry Communication Loss',
-    message: 'Station has stopped transmitting data. Check MQTT connectivity and sensor hardware.',
-    unit: '',
-  },
-  {
-    type: 'flood_warning',
-    severity: 'critical',
-    title: 'Flood Warning Issued',
-    message: 'Water level approaching danger mark. Evacuation advisory may be required.',
-    unit: 'm',
-  },
-  {
-    type: 'water_quality',
-    severity: 'warning',
-    title: 'Water Quality Degradation',
-    message: 'Dissolved oxygen levels have dropped below acceptable limits.',
-    unit: 'mg/L',
-  },
-  {
-    type: 'anomaly_detected',
-    severity: 'info',
-    title: 'Anomaly Detected',
-    message: 'ML model detected unusual pattern in sensor readings. Review recommended.',
-    unit: '',
-  },
-];
-
-const stationNames = [
-  { id: 'STN-001', name: 'Varanasi Ghats Station' },
-  { id: 'STN-002', name: 'Ramnagar Bridge Station' },
-  { id: 'STN-003', name: 'Assi Ghat Station' },
-  { id: 'STN-004', name: 'Rajghat Station' },
-  { id: 'STN-005', name: 'Chunar Fort Station' },
-];
-
-export function generateMockAlerts(count: number = 8): Alert[] {
-  const alerts: Alert[] = [];
-  const now = Date.now();
-
-  for (let i = 0; i < count; i++) {
-    const template = alertTemplates[i % alertTemplates.length];
-    const station = stationNames[i % stationNames.length];
-    const hoursAgo = Math.floor(Math.random() * 24);
-
-    alerts.push({
-      id: generateId(),
-      stationId: station.id,
-      stationName: station.name,
-      type: template.type,
-      severity: template.severity,
-      title: template.title,
-      message: template.message,
-      value: Math.random() * 100,
-      threshold: 50 + Math.random() * 50,
-      unit: template.unit,
-      timestamp: now - (hoursAgo * 3600000),
-      acknowledged: i > 3,
-      resolved: i > 5,
-      resolvedAt: i > 5 ? now - (hoursAgo * 1800000) : undefined,
-    });
-  }
-
-  return alerts.sort((a, b) => b.timestamp - a.timestamp);
+  value?: number;
+  threshold?: number;
+  unit?: string;
+  hoursAgo: number;
+  acknowledged?: boolean;
+  resolved?: boolean;
 }
 
-export const mockAlertStats = {
-  total: 24,
-  critical: 5,
-  warning: 12,
-  info: 7,
-  unacknowledged: 8,
-  resolvedToday: 6,
-};
+const seeds: AlertSeed[] = [
+  { type: 'low_lad', severity: 'critical', stationId: 'STN-001', title: 'Depth below critical limit', message: 'Sample LAD reading is below the demonstration critical limit.', value: 1.2, threshold: T.lad.critical, unit: 'm', hoursAgo: 1 },
+  { type: 'telemetry_failure', severity: 'critical', stationId: 'STN-006', title: 'Station not reporting', message: 'Sample alert for a station that has stopped sending data.', hoursAgo: 2 },
+  { type: 'low_lad', severity: 'warning', stationId: 'STN-002', title: 'Depth below warning limit', message: 'Sample LAD reading is below the demonstration warning limit.', value: 1.9, threshold: T.lad.warning, unit: 'm', hoursAgo: 3 },
+  { type: 'high_sediment', severity: 'warning', stationId: 'STN-003', title: 'High sediment concentration', message: 'Sample concentration is above the demonstration warning limit.', value: 640, threshold: T.sedimentConcentration.warning, unit: 'mg/L', hoursAgo: 5 },
+  { type: 'abnormal_discharge', severity: 'warning', stationId: 'STN-004', title: 'High discharge', message: 'Sample discharge is above the demonstration warning limit.', value: 3620, threshold: T.discharge.warning, unit: 'm³/s', hoursAgo: 8, acknowledged: true },
+  { type: 'flood_warning', severity: 'critical', stationId: 'STN-005', title: 'Water level above critical limit', message: 'Sample water level is above the demonstration critical limit.', value: 12.3, threshold: T.waterLevel.critical, unit: 'm', hoursAgo: 12, acknowledged: true },
+  { type: 'water_quality', severity: 'warning', stationId: 'STN-001', title: 'Low dissolved oxygen', message: 'Sample alert. No dissolved-oxygen limit is configured.', value: 4.1, unit: 'mg/L', hoursAgo: 16, acknowledged: true, resolved: true },
+  { type: 'anomaly_detected', severity: 'info', stationId: 'STN-002', title: 'Unusual reading pattern', message: 'Sample alert. No anomaly detector is running.', hoursAgo: 21, acknowledged: true, resolved: true },
+];
+
+export function getSampleAlerts(now: number): Alert[] {
+  return seeds.map((s, i) => ({
+    id: `alert-${String(i + 1).padStart(3, '0')}`,
+    stationId: s.stationId,
+    stationName: findStation(s.stationId)?.name ?? s.stationId,
+    type: s.type,
+    severity: s.severity,
+    title: s.title,
+    message: s.message,
+    value: s.value ?? null,
+    threshold: s.threshold ?? null,
+    unit: s.unit ?? '',
+    timestamp: now - s.hoursAgo * 3_600_000,
+    acknowledged: s.acknowledged ?? false,
+    resolved: s.resolved ?? false,
+  }));
+}
+
+export function summariseAlerts(alerts: Alert[]): AlertStats {
+  const count = (f: (a: Alert) => boolean) => alerts.filter(f).length;
+  return {
+    total: alerts.length,
+    critical: count((a) => a.severity === 'critical'),
+    warning: count((a) => a.severity === 'warning'),
+    info: count((a) => a.severity === 'info'),
+    unacknowledged: count((a) => !a.acknowledged),
+    resolved: count((a) => a.resolved),
+  };
+}

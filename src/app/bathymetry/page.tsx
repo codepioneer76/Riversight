@@ -1,23 +1,16 @@
-'use client';
-import DashboardShell from '@/components/layout/DashboardShell';
-import DepthProfile from '@/features/bathymetry/DepthProfile';
 import { Layers } from 'lucide-react';
+import DashboardShell from '@/components/layout/DashboardShell';
+import PageHeader from '@/components/ui/PageHeader';
+import DepthProfile from '@/features/bathymetry/DepthProfile';
 
-export default function BathymetryPage() {
+export const metadata = { title: 'Bathymetry | RIVERSIGHT' };
+
+export default function Page() {
   return (
     <DashboardShell>
       <div className="space-y-6">
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-            <Layers size={20} className="text-accent-blue" />
-            Bathymetry Analysis
-          </h1>
-          <p className="text-xs text-text-tertiary mt-0.5">River depth profiles, cross-section analysis, and historical comparison</p>
-        </div>
-
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '100ms', animationFillMode: 'forwards' }}>
-          <DepthProfile />
-        </div>
+        <PageHeader icon={<Layers size={22} className="text-accent-cyan" aria-hidden />} title="Bathymetry" description="Sample cross-sections, with geometry calculated from the plotted points." />
+        <DepthProfile />
       </div>
     </DashboardShell>
   );

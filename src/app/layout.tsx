@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RIVERSIGHT — Intelligent River Monitoring Platform",
-  description: "IoT-Enabled Intelligent River Monitoring, Telemetry, GIS & Predictive Analytics Platform for Government Research",
+  title: "RIVERSIGHT",
+  description: "River monitoring, GIS and river-engineering research platform. All monitoring data is simulated.",
   keywords: "river monitoring, IoT, telemetry, GIS, hydrology, LAD, sediment, bathymetry, predictive analytics",
 };
 

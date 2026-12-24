@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import GlassCard from './GlassCard';
 import { formatNumber } from '@/lib/formatters';
@@ -53,6 +53,8 @@ export default function MetricCard({
     return () => cancelAnimationFrame(animationRef.current);
   }, [value]);
 
+  // SVG ids must not contain spaces, so they cannot be built from the label.
+  const svgId = useId().replace(/[^\w-]/g, '');
   const Icon = iconMap[icon] || Activity;
   const TrendIcon = trend === 'rising' ? TrendingUp : trend === 'falling' ? TrendingDown : Minus;
   const statusColors: Record<string, string> = {
@@ -69,13 +71,13 @@ export default function MetricCard({
           <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: `${color}15` }}>
             <Icon size={16} style={{ color }} />
           </div>
-          <span className="metric-label">{label}</span>
+          <span className="text-sm text-text-secondary">{label}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: statusColors[status] }} />
-          <TrendIcon size={14} className={cn(
-            trend === 'rising' && 'text-accent-emerald',
-            trend === 'falling' && 'text-accent-red',
+          <div role="img" aria-label={`Status: ${status}`} className="w-2 h-2 rounded-full" style={{ backgroundColor: statusColors[status] }} />
+          <TrendIcon size={14} aria-label={trend} className={cn(
+            trend === 'rising' && 'text-accent-cyan',
+            trend === 'falling' && 'text-accent-cyan',
             trend === 'stable' && 'text-text-secondary'
           )} />
         </div>
@@ -91,11 +93,11 @@ export default function MetricCard({
         <div className="mt-3 h-8 w-full">
           <svg viewBox={`0 0 ${sparklineData.length * 8} 30`} className="w-full h-full" preserveAspectRatio="none">
             <defs>
-              <linearGradient id={`grad-${label}`} x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={`grad-${svgId}`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={color} stopOpacity={0.3} />
                 <stop offset="100%" stopColor={color} stopOpacity={0} />
               </linearGradient>
-              <filter id={`glow-${label}`} x="-20%" y="-20%" width="140%" height="140%">
+              <filter id={`glow-${svgId}`} x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur stdDeviation="2" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
@@ -112,7 +114,7 @@ export default function MetricCard({
                 const pts = sparklineData.map((v, i) => `${i * 8},${30 - ((v - min) / range) * 28}`);
                 return `M0,30 L${pts.join(' L')} L${(sparklineData.length - 1) * 8},30 Z`;
               })()}
-              fill={`url(#grad-${label})`}
+              fill={`url(#grad-${svgId})`}
             />
             {/* Line */}
             <polyline
@@ -127,7 +129,7 @@ export default function MetricCard({
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              filter={`url(#glow-${label})`}
+              filter={`url(#glow-${svgId})`}
             />
           </svg>
         </div>

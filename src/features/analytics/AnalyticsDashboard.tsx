@@ -1,136 +1,99 @@
 'use client';
+import { useMemo, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import GlassCard from '@/components/ui/GlassCard';
+import Notice from '@/components/ui/Notice';
 import TimeSeriesChart from '@/components/charts/TimeSeriesChart';
-import { BarChart3, TrendingUp, Calendar, Activity } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line } from 'recharts';
+import { AXIS_TICK, GRID_STROKE, TOOLTIP_STYLE } from '@/components/charts/theme';
+import { MONTHLY_PARAMETERS, monthlySeries, type MonthlyParameter } from '@/data/mockAnalytics';
+import { mockStations } from '@/data/mockStations';
 import { generateTimeSeriesData } from '@/data/mockTelemetry';
-import { useMemo } from 'react';
+import { useHydrated } from '@/hooks/useHydrated';
+import { cn } from '@/lib/cn';
+import { SENSOR_METRICS } from '@/lib/constants';
+import { formatDuration } from '@/lib/formatters';
 
-// Generate monthly data for seasonal analysis
-function generateMonthlyData() {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return months.map((month) => {
-    const isMonsoon = ['Jun', 'Jul', 'Aug', 'Sep'].includes(month);
-    const isWinter = ['Dec', 'Jan', 'Feb'].includes(month);
-    return {
-      month,
-      waterLevel: isMonsoon ? 7 + Math.random() * 4 : isWinter ? 3 + Math.random() * 2 : 4 + Math.random() * 3,
-      discharge: isMonsoon ? 3000 + Math.random() * 2000 : isWinter ? 500 + Math.random() * 500 : 1000 + Math.random() * 1000,
-      sediment: isMonsoon ? 500 + Math.random() * 400 : isWinter ? 100 + Math.random() * 100 : 200 + Math.random() * 200,
-      lad: isMonsoon ? 4 + Math.random() * 2 : isWinter ? 2 + Math.random() * 1.5 : 3 + Math.random() * 1.5,
-    };
-  });
-}
-
-function generateStationPerf() {
-  return [
-    { station: 'VNS-GHT', uptime: 99.2, quality: 97.8, coverage: 100 },
-    { station: 'RNG-BRG', uptime: 98.5, quality: 95.4, coverage: 95 },
-    { station: 'ASI-GHT', uptime: 96.1, quality: 93.2, coverage: 85 },
-    { station: 'RJG-STN', uptime: 97.8, quality: 96.1, coverage: 92 },
-    { station: 'CHN-FRT', uptime: 94.3, quality: 91.0, coverage: 88 },
-    { station: 'ALH-SNG', uptime: 78.5, quality: 82.3, coverage: 72 },
-  ];
-}
+const HOUR = 3_600_000;
+const POINTS = 49; // 48 intervals, so the span is exactly 48 hours
 
 export default function AnalyticsDashboard() {
-  const monthlyData = useMemo(() => generateMonthlyData(), []);
-  const stationPerf = useMemo(() => generateStationPerf(), []);
-  const historicalWL = useMemo(() => generateTimeSeriesData(5.2, 1.5, 50, 3600000), []);
-  const historicalLAD = useMemo(() => generateTimeSeriesData(3.5, 0.8, 50, 3600000), []);
-
-  const tooltipStyle = {
-    background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)',
-    borderRadius: '8px', fontSize: '11px', color: '#f1f5f9', fontFamily: 'JetBrains Mono',
-  };
-
+  const hydrated = useHydrated();
   return (
-    <div className="space-y-4">
-      {/* Historical Trends */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <GlassCard padding="md" hover={false}>
-          <h4 className="text-xs font-semibold text-text-primary mb-3 flex items-center gap-2">
-            <TrendingUp size={14} className="text-accent-blue" />
-            Water Level — 48h Trend
-          </h4>
-          <TimeSeriesChart data={historicalWL} color="#3b82f6" gradientId="hist-wl" height={200} />
-        </GlassCard>
-
-        <GlassCard padding="md" hover={false}>
-          <h4 className="text-xs font-semibold text-text-primary mb-3 flex items-center gap-2">
-            <TrendingUp size={14} className="text-accent-cyan" />
-            LAD — 48h Trend
-          </h4>
-          <TimeSeriesChart data={historicalLAD} color="#06b6d4" gradientId="hist-lad" height={200} />
-        </GlassCard>
+    <div className="space-y-6">
+      <Notice>All values come from fixed formulas, so they are reproducible. They describe no real season, station or year.</Notice>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-72">
+        {hydrated && <Trend id="level" title="Water level" unit="m" base={5.2} variation={1.5} color="#3b82f6" />}
+        {hydrated && <Trend id="lad" title="LAD" unit="m" base={3.5} variation={0.8} color="#06b6d4" />}
       </div>
-
-      {/* Seasonal Analysis */}
-      <GlassCard padding="md" hover={false}>
-        <h4 className="text-xs font-semibold text-text-primary mb-3 flex items-center gap-2">
-          <Calendar size={14} className="text-accent-purple" />
-          Seasonal Analysis — Monthly Parameters
-        </h4>
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={monthlyData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-            <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Legend wrapperStyle={{ fontSize: '11px', color: '#94a3b8' }} />
-            <Bar dataKey="waterLevel" name="Water Level (m)" fill="#3b82f6" radius={[3, 3, 0, 0]} opacity={0.8} />
-            <Bar dataKey="lad" name="LAD (m)" fill="#06b6d4" radius={[3, 3, 0, 0]} opacity={0.8} />
-          </BarChart>
-        </ResponsiveContainer>
-      </GlassCard>
-
-      {/* Station Performance */}
-      <GlassCard padding="md" hover={false}>
-        <h4 className="text-xs font-semibold text-text-primary mb-3 flex items-center gap-2">
-          <Activity size={14} className="text-accent-emerald" />
-          Station Performance Metrics
-        </h4>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-border-glass">
-                <th className="text-[10px] text-text-muted uppercase tracking-wider font-semibold py-2 px-3">Station</th>
-                <th className="text-[10px] text-text-muted uppercase tracking-wider font-semibold py-2 px-3">Uptime</th>
-                <th className="text-[10px] text-text-muted uppercase tracking-wider font-semibold py-2 px-3">Data Quality</th>
-                <th className="text-[10px] text-text-muted uppercase tracking-wider font-semibold py-2 px-3">Coverage</th>
-                <th className="text-[10px] text-text-muted uppercase tracking-wider font-semibold py-2 px-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stationPerf.map((s) => (
-                <tr key={s.station} className="border-b border-border-subtle hover:bg-white/[0.02] transition-colors">
-                  <td className="py-2.5 px-3 text-xs font-mono font-semibold text-text-primary">{s.station}</td>
-                  <td className="py-2.5 px-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 h-1.5 rounded-full bg-white/[0.05] overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${s.uptime}%`, backgroundColor: s.uptime > 95 ? '#10b981' : s.uptime > 85 ? '#f59e0b' : '#ef4444' }} />
-                      </div>
-                      <span className="text-xs font-mono text-text-secondary">{s.uptime}%</span>
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className="text-xs font-mono text-text-secondary">{s.quality}%</span>
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className="text-xs font-mono text-text-secondary">{s.coverage}%</span>
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className={`inline-flex items-center gap-1 text-[10px] font-medium ${s.uptime > 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${s.uptime > 90 ? 'bg-emerald-400' : 'bg-amber-400'} animate-pulse`} />
-                      {s.uptime > 90 ? 'Healthy' : 'Degraded'}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </GlassCard>
+      <Seasonal />
+      <Coverage />
     </div>
+  );
+}
+
+function Trend({ id, title, unit, base, variation, color }: { id: string; title: string; unit: string; base: number; variation: number; color: string }) {
+  const [now] = useState(() => Date.now());
+  const data = useMemo(() => generateTimeSeriesData(id, base, variation, POINTS, HOUR, now), [id, base, variation, now]);
+  return (
+    <GlassCard hover={false}>
+      <h2 className="font-semibold text-text-primary mb-3">{title}, last {formatDuration(data[data.length - 1].timestamp - data[0].timestamp)}</h2>
+      <TimeSeriesChart data={data} color={color} height={210} unit={unit} name={title} />
+    </GlassCard>
+  );
+}
+
+function Seasonal() {
+  const [parameter, setParameter] = useState<MonthlyParameter>('waterLevel');
+  const p = MONTHLY_PARAMETERS[parameter];
+  return (
+    <GlassCard hover={false}>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <h2 className="font-semibold text-text-primary">Sample monthly pattern: {p.label.toLowerCase().replace('lad', 'LAD')} ({p.unit})</h2>
+        <div role="group" aria-label="Parameter" className="flex flex-wrap gap-2">
+          {(Object.keys(MONTHLY_PARAMETERS) as MonthlyParameter[]).map((k) => (
+            <button key={k} type="button" aria-pressed={k === parameter} onClick={() => setParameter(k)}
+              className={cn('h-9 px-3 rounded-lg border text-sm', k === parameter ? 'border-accent-cyan/40 bg-accent-cyan/10 text-accent-cyan' : 'border-border-glass text-text-secondary hover:text-text-primary')}>
+              {MONTHLY_PARAMETERS[k].label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <ResponsiveContainer width="100%" height={280}>
+        <BarChart data={monthlySeries(parameter)} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+          <CartesianGrid stroke={GRID_STROKE} vertical={false} />
+          <XAxis dataKey="month" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+          <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={48} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'rgba(255,255,255,0.03)' }} formatter={(v) => [`${Number(v).toFixed(p.decimals)} ${p.unit}`, p.label]} />
+          <Bar dataKey="value" fill={p.color} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
+    </GlassCard>
+  );
+}
+
+function Coverage() {
+  return (
+    <GlassCard hover={false}>
+      <h2 className="font-semibold text-text-primary">Simulated sensors by station</h2>
+      <p className="text-sm text-text-secondary mt-1 mb-4">Uptime and data quality are not shown because no real transmission is measured.</p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-text-tertiary"><tr className="border-b border-border-glass">
+            <th scope="col" className="py-2 pr-6 font-medium">Station</th>
+            <th scope="col" className="py-2 pr-6 font-medium">Status</th>
+            <th scope="col" className="py-2 font-medium">Sensors</th>
+          </tr></thead>
+          <tbody>
+            {mockStations.map((s) => (
+              <tr key={s.id} className="border-b border-border-subtle">
+                <th scope="row" className="py-2.5 pr-6 font-normal text-text-primary whitespace-nowrap">{s.name}</th>
+                <td className="pr-6 capitalize text-text-secondary">{s.status}</td>
+                <td className="font-mono text-text-primary">{s.sensors.length} of {SENSOR_METRICS.length}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </GlassCard>
   );
 }

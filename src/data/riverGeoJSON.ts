@@ -1,6 +1,9 @@
-import { SedimentZone, HeatmapPoint } from '@/types/gis';
+/**
+ * ILLUSTRATIVE geometry only. The line does not follow the real channel (one
+ * station lies about 18 km from it) and must not be used for engineering.
+ */
+import type { SedimentZone } from '@/types/gis';
 
-// Ganga River route near Varanasi (simplified polyline)
 export const riverRouteGeoJSON: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',
   features: [
@@ -43,19 +46,4 @@ export const sedimentZones: SedimentZone[] = [
     id: 'sed-004', name: 'Dashashwamedh Shoal', riskScore: 88, accumulationRate: 15.3, lastSurvey: '2026-01-10', severity: 'critical',
     coordinates: [[82.96, 25.30],[82.99, 25.30],[82.99, 25.32],[82.96, 25.32]],
   },
-];
-
-export const heatmapPoints: HeatmapPoint[] = [
-  { lat: 25.30, lng: 82.97, intensity: 0.9 },
-  { lat: 25.31, lng: 82.98, intensity: 0.7 },
-  { lat: 25.29, lng: 82.99, intensity: 0.85 },
-  { lat: 25.32, lng: 82.97, intensity: 0.5 },
-  { lat: 25.285, lng: 83.01, intensity: 0.95 },
-  { lat: 25.295, lng: 82.985, intensity: 0.6 },
-  { lat: 25.335, lng: 82.99, intensity: 0.45 },
-  { lat: 25.305, lng: 82.975, intensity: 0.75 },
-  { lat: 25.31, lng: 83.005, intensity: 0.55 },
-  { lat: 25.325, lng: 82.995, intensity: 0.35 },
-  { lat: 25.28, lng: 83.005, intensity: 0.8 },
-  { lat: 25.34, lng: 82.985, intensity: 0.3 },
 ];

@@ -23,14 +23,14 @@ interface RiverMapProps {
 export default function RiverMap({ className, height = '400px' }: RiverMapProps) {
   return (
     <GlassCard className={className} padding="lg" hover={false}>
-      <div className="flex items-center justify-between mb-5">
-        <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
           <MapIcon size={16} className="text-accent-cyan" />
-          Live GIS River Map
-        </h3>
-        <span className="text-[10px] text-text-tertiary">OpenStreetMap • Varanasi Reach</span>
+          River map
+        </h2>
+        <span className="text-sm text-text-secondary">Illustrative overlays. The river line does not follow the real channel.</span>
       </div>
-      <div style={{ height }} className="rounded-xl overflow-hidden border border-border-glass">
+      <div style={{ height }} className="relative z-0 rounded-xl overflow-hidden border border-border-glass">
         <MapContent />
       </div>
     </GlassCard>

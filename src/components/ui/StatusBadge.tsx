@@ -29,7 +29,7 @@ export default function StatusBadge({ status, label, size = 'sm', pulse = true }
       'inline-flex items-center gap-1.5 rounded-full font-medium border backdrop-blur-sm',
       'transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]',
       style.bg, style.text, style.border,
-      size === 'sm' ? 'px-2.5 py-0.5 text-[10px]' : 'px-3 py-1 text-xs'
+      size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-xs'
     )}>
       <span className="relative flex items-center justify-center">
         {pulse && <span className={cn('absolute rounded-full animate-status-pulse', style.dot, size === 'sm' ? 'w-1.5 h-1.5' : 'w-2 h-2')} />}

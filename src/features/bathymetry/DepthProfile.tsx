@@ -1,113 +1,114 @@
 'use client';
-import GlassCard from '@/components/ui/GlassCard';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
-import { Layers, ArrowLeftRight } from 'lucide-react';
-import { mockBathymetryProfiles, depthContours } from '@/data/mockBathymetry';
 import { useState } from 'react';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import GlassCard from '@/components/ui/GlassCard';
+import Notice from '@/components/ui/Notice';
+import { AXIS_TICK, GRID_STROKE, TOOLTIP_STYLE } from '@/components/charts/theme';
+import { mockBathymetryProfiles } from '@/data/mockBathymetry';
+import { findStation } from '@/data/mockStations';
+import { depthBands } from '@/lib/bathymetry';
+import { cn } from '@/lib/cn';
+import { formatNumber } from '@/lib/formatters';
+import type { BathymetryProfile } from '@/types/bathymetry';
+
+const COLORS = ['#3b82f6', '#f59e0b', '#10b981'];
+const stationIds = [...new Set(mockBathymetryProfiles.map((p) => p.stationId))];
+const sectionsOf = (stationId: string) => mockBathymetryProfiles.filter((p) => p.stationId === stationId);
 
 export default function DepthProfile() {
-  const [selectedStation, setSelectedStation] = useState('STN-001');
+  const [stationId, setStationId] = useState(stationIds[0]);
+  const [shownIds, setShownIds] = useState<string[]>([sectionsOf(stationIds[0])[0].id]);
+  const sections = sectionsOf(stationId);
+  const shown = sections.filter((s) => shownIds.includes(s.id));
 
-  const profiles = mockBathymetryProfiles.filter(p => p.stationId === selectedStation);
-  const latestProfile = profiles[0];
-
-  if (!latestProfile) return null;
-
-  const chartData = latestProfile.crossSection.map((pt) => ({
-    distance: pt.distance,
-    depth: -pt.depth, // negative for display (depth below surface)
-    elevation: pt.elevation,
-  }));
+  const chooseStation = (id: string) => {
+    setStationId(id);
+    setShownIds([sectionsOf(id)[0].id]);
+  };
+  const toggle = (id: string) =>
+    setShownIds((ids) => (ids.includes(id) ? (ids.length > 1 ? ids.filter((x) => x !== id) : ids) : [...ids, id]));
 
   return (
-    <GlassCard padding="lg" hover={false}>
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
-          <Layers size={16} className="text-accent-blue" />
-          Bathymetry — Cross Section Profile
-        </h3>
-        <div className="flex items-center gap-2">
-          <select
-            value={selectedStation}
-            onChange={(e) => setSelectedStation(e.target.value)}
-            className="text-xs bg-white/[0.03] border border-border-glass rounded-lg px-3 py-1.5 text-text-primary focus:outline-none focus:border-accent-cyan/30"
-          >
-            <option value="STN-001">Varanasi Ghats</option>
-            <option value="STN-002">Ramnagar Bridge</option>
-          </select>
-          <span className="text-[10px] text-text-tertiary">Survey: {latestProfile.surveyDate}</span>
+    <div className="space-y-6">
+      <Notice>These sections come from a formula, not a survey. The dates only identify each sample, and the datum is undefined.</Notice>
+      <GlassCard padding="lg" hover={false}>
+        <div className="flex flex-wrap items-center gap-4 mb-6">
+          <label className="flex items-center gap-2 text-sm text-text-secondary">
+            Station
+            <select value={stationId} onChange={(e) => chooseStation(e.target.value)} className="h-10 rounded-lg bg-bg-tertiary border border-border-glass px-3 text-text-primary">
+              {stationIds.map((id) => <option key={id} value={id}>{findStation(id)?.name ?? id}</option>)}
+            </select>
+          </label>
+          <div role="group" aria-label="Sections to show" className="flex flex-wrap gap-2">
+            {sections.map((s) => {
+              const on = shownIds.includes(s.id);
+              return (
+                <button key={s.id} type="button" aria-pressed={on} onClick={() => toggle(s.id)}
+                  className={cn('h-10 px-3 rounded-lg border text-sm', on ? 'border-accent-cyan/40 bg-accent-cyan/10 text-accent-cyan' : 'border-border-glass text-text-secondary hover:text-text-primary')}>
+                  Sample {s.surveyDate}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      {/* Depth profile chart */}
-      <ResponsiveContainer width="100%" height={260}>
-        <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id="depthGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.1} />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.4} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-          <XAxis
-            dataKey="distance"
-            label={{ value: 'Distance from Left Bank (m)', position: 'insideBottom', offset: -2, style: { fontSize: 10, fill: '#64748b' } }}
-            tick={{ fontSize: 10, fill: '#64748b' }}
-            stroke="rgba(255,255,255,0.1)"
-            axisLine={false}
-          />
-          <YAxis
-            label={{ value: 'Depth (m)', angle: -90, position: 'insideLeft', offset: 15, style: { fontSize: 10, fill: '#64748b' } }}
-            tick={{ fontSize: 10, fill: '#64748b' }}
-            stroke="rgba(255,255,255,0.1)"
-            axisLine={false}
-            domain={['auto', 0]}
-          />
-          <Tooltip
-            contentStyle={{
-              background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '8px', fontSize: '12px', color: '#f1f5f9', fontFamily: 'JetBrains Mono',
-            }}
-            formatter={(value) => [`${Math.abs(Number(value)).toFixed(2)} m`, 'Depth']}
-          />
-          <Area type="monotone" dataKey="depth" stroke="#3b82f6" strokeWidth={2} fill="url(#depthGrad)" isAnimationActive={false} />
-        </AreaChart>
-      </ResponsiveContainer>
+        <ResponsiveContainer width="100%" height={320}>
+          <LineChart margin={{ top: 10, right: 16, left: 8, bottom: 24 }}>
+            <CartesianGrid stroke={GRID_STROKE} />
+            <XAxis type="number" dataKey="distance" domain={[0, 'dataMax']} allowDuplicatedCategory={false} tick={AXIS_TICK}
+              label={{ value: 'Distance from left bank (m)', position: 'insideBottom', offset: -14, fill: '#8b9ab0', fontSize: 12 }} />
+            <YAxis reversed domain={[0, 'auto']} tick={AXIS_TICK} width={52}
+              label={{ value: 'Depth (m)', angle: -90, position: 'insideLeft', fill: '#8b9ab0', fontSize: 12 }} />
+            <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(d) => `${d} m from left bank`} formatter={(v, n) => [`${Number(v).toFixed(2)} m`, n]} />
+            <Legend verticalAlign="top" height={32} wrapperStyle={{ fontSize: 12 }} />
+            {shown.map((s) => (
+              <Line key={s.id} data={s.crossSection} dataKey="depth" name={`Sample ${s.surveyDate}`} type="linear" dot={false}
+                stroke={COLORS[sections.indexOf(s) % COLORS.length]} strokeWidth={2} isAnimationActive={false} />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-4 gap-3 mt-4">
-        <StatBox label="Min Depth" value={`${latestProfile.minDepth} m`} />
-        <StatBox label="Max Depth" value={`${latestProfile.maxDepth} m`} />
-        <StatBox label="Avg Depth" value={`${latestProfile.avgDepth} m`} />
-        <StatBox label="Channel Width" value={`${latestProfile.channelWidth} m`} />
-      </div>
+        <SectionTable sections={shown} />
+      </GlassCard>
 
-      {/* Depth contour distribution */}
-      <div className="mt-4">
-        <p className="text-xs text-text-secondary font-medium mb-2 flex items-center gap-1.5">
-          <ArrowLeftRight size={12} /> Depth Distribution
-        </p>
-        <div className="flex items-end gap-1 h-16">
-          {depthContours.map((c) => (
-            <div key={c.depth} className="flex-1 flex flex-col items-center gap-1">
-              <div
-                className="w-full rounded-t-sm transition-all"
-                style={{ height: `${c.percentage * 2}px`, backgroundColor: c.color, opacity: 0.7 }}
-              />
-              <span className="text-[8px] font-mono text-text-muted">{c.depth}m</span>
-            </div>
+      <GlassCard padding="lg" hover={false}>
+        <h2 className="text-lg font-semibold text-text-primary">Share of channel width by depth</h2>
+        <p className="text-sm text-text-secondary mt-1 mb-5">Sample {shown[0].surveyDate}, in 1 m bands.</p>
+        <ul className="space-y-2">
+          {depthBands(shown[0].crossSection).map((b) => (
+            <li key={b.from} className="grid grid-cols-[4.5rem_1fr_3.5rem] items-center gap-3 text-sm text-text-secondary">
+              <span>{b.from} to {b.to} m</span>
+              <span className="h-3 rounded bg-white/[0.05] overflow-hidden"><span className="block h-full bg-accent-blue" style={{ width: `${b.percentage}%` }} /></span>
+              <span className="font-mono text-right">{formatNumber(b.percentage, 1)}%</span>
+            </li>
           ))}
-        </div>
-      </div>
-    </GlassCard>
+        </ul>
+      </GlassCard>
+    </div>
   );
 }
 
-function StatBox({ label, value }: { label: string; value: string }) {
+function SectionTable({ sections }: { sections: BathymetryProfile[] }) {
   return (
-    <div className="p-2.5 rounded-lg bg-white/[0.02] border border-border-subtle text-center">
-      <p className="text-[9px] text-text-muted uppercase tracking-wider">{label}</p>
-      <p className="text-sm font-mono font-semibold text-text-primary mt-0.5">{value}</p>
+    <div className="mt-6 overflow-x-auto">
+      <table className="w-full text-sm text-left">
+        <thead className="text-text-tertiary">
+          <tr className="border-b border-border-glass">
+            {['Section', 'Width (m)', 'Maximum depth (m)', 'Mean depth (m)', 'Flow area (m²)'].map((h) => <th key={h} scope="col" className="py-2 pr-6 font-medium whitespace-nowrap">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody className="font-mono text-text-primary">
+          {sections.map((s) => (
+            <tr key={s.id} className="border-b border-border-subtle">
+              <th scope="row" className="py-2.5 pr-6 font-sans font-normal whitespace-nowrap">Sample {s.surveyDate}</th>
+              <td className="pr-6">{formatNumber(s.channelWidth, 0)}</td>
+              <td className="pr-6">{formatNumber(s.maxDepth, 2)}</td>
+              <td className="pr-6">{formatNumber(s.avgDepth, 2)}</td>
+              <td>{formatNumber(s.flowArea, 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

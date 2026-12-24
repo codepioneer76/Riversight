@@ -1,41 +1,42 @@
-<<<<<<< HEAD
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RIVERSIGHT
 
-## Getting Started
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.1.
 
-First, run the development server:
+**All monitoring data is simulated.** There is no sensor link, database or trained model. The River Training Works
+module is infrastructure only: its reference methodology has not been supplied, so it cannot calculate a design.
+
+## Run it
+
+Needs Node.js 20.9 or later.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | Purpose |
+|---|---|
+| `npm run check` | Type check, lint and tests |
+| `npm run build` | Production build |
+| `npm test` | Tests only |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things are
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | Contents |
+|---|---|
+| `src/app/` | Pages and API routes |
+| `src/features/` | One folder per feature |
+| `src/lib/river-training/` | Calculation engine, with no React or simulated data |
+| `src/lib/` | Other pure functions: thresholds, bathymetry, pressure, API helpers |
+| `src/data/` | Simulated and sample data |
+| `src/hooks/telemetryStore.ts` | The one place to connect a real telemetry source |
+| `src/config/demoThresholds.ts` | The one place status limits are defined |
 
-## Learn More
+## Documents
 
-To learn more about Next.js, take a look at the following resources:
+- [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work.**
+- [CHANGELOG.md](CHANGELOG.md): what changed since the original project
+- [thresholds.md](docs/thresholds.md): unresolved limits
+- [river-training-module.md](docs/river-training-module.md): how to add the methodology
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-=======
-# Riversight
-RIVERSIGHT is an IoT-enabled intelligent river monitoring platform for real-time telemetry, GIS mapping, bathymetric insights, predictive analytics, and hydrological monitoring through an interactive dashboard with alerts and AI-driven intelligence.
->>>>>>> 5a1c7c88a53cba7c6a5fe22b809cf2e8990b09ff
+`RIVERSIGHT_Project_Report.pdf` and `generate_report.mjs` describe the original version and are out of date.

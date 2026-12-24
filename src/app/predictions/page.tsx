@@ -1,23 +1,16 @@
-'use client';
-import DashboardShell from '@/components/layout/DashboardShell';
-import PredictionCards from '@/features/predictions/PredictionCards';
 import { Brain } from 'lucide-react';
+import DashboardShell from '@/components/layout/DashboardShell';
+import PageHeader from '@/components/ui/PageHeader';
+import PredictionCards from '@/features/predictions/PredictionCards';
 
-export default function PredictionsPage() {
+export const metadata = { title: 'Sample predictions | RIVERSIGHT' };
+
+export default function Page() {
   return (
     <DashboardShell>
       <div className="space-y-6">
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-            <Brain size={20} className="text-accent-purple" />
-            ML Predictions
-          </h1>
-          <p className="text-xs text-text-tertiary mt-0.5">Machine learning model forecasts, anomaly detection, and dredging recommendations</p>
-        </div>
-
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '100ms', animationFillMode: 'forwards' }}>
-          <PredictionCards />
-        </div>
+        <PageHeader icon={<Brain size={22} className="text-accent-cyan" aria-hidden />} title="Sample predictions" description="Layouts for future model output. No model is connected." />
+        <PredictionCards />
       </div>
     </DashboardShell>
   );

@@ -1,4 +1,5 @@
-import { Station } from '@/types/station';
+/** DEMONSTRATION stations. Attributes are hand-entered and unsourced. */
+import type { Station } from '@/types/station';
 
 export const mockStations: Station[] = [
   {
@@ -11,11 +12,10 @@ export const mockStations: Station[] = [
     riverKm: 1485,
     type: 'primary',
     status: 'active',
-    sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentLoad', 'rainfall', 'flowVelocity'],
-    lastUpdate: Date.now(),
+    sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentConcentration', 'rainfall', 'flowVelocity'],
     installDate: '2024-03-15',
     elevation: 68.5,
-    description: 'Primary monitoring station at Varanasi Ghats with full sensor suite',
+    description: 'Demonstration station at Varanasi Ghats with all simulated sensors',
   },
   {
     id: 'STN-002',
@@ -27,11 +27,10 @@ export const mockStations: Station[] = [
     riverKm: 1490,
     type: 'primary',
     status: 'active',
-    sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentLoad', 'flowVelocity'],
-    lastUpdate: Date.now(),
+    sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentConcentration', 'flowVelocity'],
     installDate: '2024-04-10',
     elevation: 66.2,
-    description: 'Monitoring station near Ramnagar Bridge for cross-section analysis',
+    description: 'Demonstration station near Ramnagar Bridge',
   },
   {
     id: 'STN-003',
@@ -43,11 +42,10 @@ export const mockStations: Station[] = [
     riverKm: 1487,
     type: 'secondary',
     status: 'active',
-    sensors: ['waterLevel', 'lad', 'turbidity', 'sedimentLoad', 'rainfall'],
-    lastUpdate: Date.now(),
+    sensors: ['waterLevel', 'lad', 'turbidity', 'sedimentConcentration', 'rainfall'],
     installDate: '2024-06-01',
     elevation: 67.8,
-    description: 'Secondary station at Assi Ghat confluence monitoring',
+    description: 'Demonstration station at Assi Ghat',
   },
   {
     id: 'STN-004',
@@ -60,10 +58,9 @@ export const mockStations: Station[] = [
     type: 'secondary',
     status: 'active',
     sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'flowVelocity'],
-    lastUpdate: Date.now(),
     installDate: '2024-05-20',
     elevation: 69.1,
-    description: 'Station near Rajghat Bridge for upstream monitoring',
+    description: 'Demonstration station near Rajghat Bridge',
   },
   {
     id: 'STN-005',
@@ -75,11 +72,10 @@ export const mockStations: Station[] = [
     riverKm: 1510,
     type: 'reference',
     status: 'active',
-    sensors: ['waterLevel', 'lad', 'discharge', 'sedimentLoad', 'rainfall'],
-    lastUpdate: Date.now(),
+    sensors: ['waterLevel', 'lad', 'discharge', 'sedimentConcentration', 'rainfall'],
     installDate: '2024-07-15',
     elevation: 64.3,
-    description: 'Reference station downstream at Chunar for comparative analysis',
+    description: 'Demonstration station at Chunar',
   },
   {
     id: 'STN-006',
@@ -91,10 +87,11 @@ export const mockStations: Station[] = [
     riverKm: 1440,
     type: 'primary',
     status: 'maintenance',
-    sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentLoad', 'rainfall', 'flowVelocity'],
-    lastUpdate: Date.now() - 3600000,
+    sensors: ['waterLevel', 'lad', 'discharge', 'turbidity', 'sedimentConcentration', 'rainfall', 'flowVelocity'],
     installDate: '2024-02-01',
     elevation: 72.5,
-    description: 'Primary station at Triveni Sangam confluence point',
+    description: 'Demonstration station at Triveni Sangam, shown as under maintenance',
   },
 ];
+
+export const findStation = (id: string): Station | undefined => mockStations.find((s) => s.id === id);

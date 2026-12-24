@@ -7,16 +7,17 @@ interface GaugeChartProps {
   unit: string;
   color?: string;
   size?: number;
+  decimals?: number;
   thresholds?: { warning: number; critical: number };
   /** When true, LOWER values are worse (e.g., LAD depth). Default false = higher values are worse. */
   invertThresholds?: boolean;
 }
 
 export default function GaugeChart({
-  value, max, label, unit, color = '#06b6d4', size = 160,
+  value, max, label, unit, color = '#06b6d4', size = 160, decimals = 1,
   thresholds, invertThresholds = false,
 }: GaugeChartProps) {
-  const percentage = Math.min((value / max) * 100, 100);
+  const percentage = Math.max(0, Math.min((value / max) * 100, 100));
   const strokeWidth = 10;
   const radius = (size - strokeWidth) / 2;
   const circumference = Math.PI * radius; // semicircle
@@ -55,7 +56,7 @@ export default function GaugeChart({
 
   return (
     <div className="flex flex-col items-center">
-      <svg width={size} height={size / 2 + 20} viewBox={`0 0 ${size} ${size / 2 + 20}`}>
+      <svg role="img" aria-label={`${label}: ${value.toFixed(decimals)} ${unit}`} width={size} height={size / 2 + 20} viewBox={`0 0 ${size} ${size / 2 + 20}`}>
         {/* Background arc segments */}
         {!hasThresholdSegments ? (
           <path
@@ -147,14 +148,14 @@ export default function GaugeChart({
           }}
         />
         {/* Value text */}
-        <text x={size / 2} y={size / 2 - 5} textAnchor="middle" fill="#f1f5f9" fontSize="22" fontFamily="JetBrains Mono" fontWeight="600">
-          {value.toFixed(1)}
+        <text x={size / 2} y={size / 2 - 5} textAnchor="middle" fill="#f1f5f9" fontSize="22" fontFamily="var(--font-sans)" fontWeight="600">
+          {value.toFixed(decimals)}
         </text>
-        <text x={size / 2} y={size / 2 + 14} textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="JetBrains Mono">
+        <text x={size / 2} y={size / 2 + 14} textAnchor="middle" fill="#94a3b8" fontSize="11" fontFamily="var(--font-sans)">
           {unit}
         </text>
       </svg>
-      <p className="text-xs text-text-secondary mt-1 font-medium">{label}</p>
+      <p className="text-xs text-text-secondary mt-1">{label}</p>
     </div>
   );
 }

@@ -1,10 +1,6 @@
-import { NextResponse } from 'next/server';
-import { mockPredictions, mockModelEndpoints } from '@/data/mockPredictions';
+import { samplePredictions } from '@/data/mockPredictions';
+import { handle, ok } from '@/lib/api/http';
 
-export async function GET() {
-  return NextResponse.json({
-    success: true,
-    models: mockModelEndpoints,
-    predictions: mockPredictions,
-  });
+export function GET() {
+  return handle(() => ok({ modelsConnected: 0, count: samplePredictions.length, predictions: samplePredictions }));
 }

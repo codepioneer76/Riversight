@@ -1,76 +1,55 @@
 'use client';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import GlassCard from '@/components/ui/GlassCard';
 import TimeSeriesChart from '@/components/charts/TimeSeriesChart';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { Activity, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { formatNumber, formatTimestamp } from '@/lib/formatters';
-import { TelemetryReading } from '@/types/telemetry';
+import { DEMO_THRESHOLDS } from '@/config/demoThresholds';
+import { computeTrend } from '@/hooks/useTelemetry';
 import { SENSOR_METRICS } from '@/lib/constants';
+import { formatNumber, formatTimestamp } from '@/lib/formatters';
+import { evaluateMetric, toBadgeStatus } from '@/lib/thresholds/evaluate';
+import type { Station } from '@/types/station';
+import type { TelemetryReading } from '@/types/telemetry';
 
-interface TelemetryGridProps {
-  currentReading: TelemetryReading | null;
-  history: TelemetryReading[];
-}
+const TREND_ICONS = { rising: TrendingUp, falling: TrendingDown, stable: Minus };
 
-export default function TelemetryGrid({ currentReading, history }: TelemetryGridProps) {
-  if (!currentReading) return null;
+export default function TelemetryGrid({ station, history }: { station: Station; history: TelemetryReading[] }) {
+  if (history.length === 0) return null;
+  const metrics = SENSOR_METRICS.filter((m) => station.sensors.includes(m.key));
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      {SENSOR_METRICS.map((metric, index) => {
-        const value = currentReading[metric.key] as number;
-        const chartData = history.map((r) => ({
-          timestamp: r.timestamp,
-          value: r[metric.key] as number,
-        }));
-        const isLAD = metric.key === 'lad';
-        const isWarning = isLAD ? value <= metric.warningThreshold : value >= metric.warningThreshold;
-        const isCritical = isLAD ? value <= metric.criticalThreshold : value >= metric.criticalThreshold;
-        const status = isCritical ? 'critical' as const : isWarning ? 'warning' as const : 'online' as const;
-
-        // Determine trend
-        const recent = chartData.slice(-5);
-        let trend: 'rising' | 'falling' | 'stable' = 'stable';
-        if (recent.length >= 2) {
-          const diff = recent[recent.length - 1].value - recent[0].value;
-          if (Math.abs(diff) > 0.01 * recent[0].value) trend = diff > 0 ? 'rising' : 'falling';
-        }
-        const TrendIcon = trend === 'rising' ? TrendingUp : trend === 'falling' ? TrendingDown : Minus;
+      {metrics.map((metric) => {
+        const values = history.map((r) => r[metric.key]);
+        const value = values[values.length - 1];
+        const state = evaluateMetric(metric.key, value);
+        const trend = computeTrend(values);
+        const TrendIcon = TREND_ICONS[trend];
+        const limit = DEMO_THRESHOLDS[metric.key];
+        const side = limit.direction === 'low-is-worse' ? 'below' : 'from';
 
         return (
-          <div key={metric.key} className="animate-slide-up opacity-0" style={{ animationDelay: `${index * 80}ms`, animationFillMode: 'forwards' }}>
-          <GlassCard padding="md">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: metric.color }} />
-                <span className="text-xs font-semibold text-text-primary">{metric.label}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <TrendIcon size={12} className={trend === 'rising' ? 'text-emerald-400' : trend === 'falling' ? 'text-red-400' : 'text-slate-400'} />
-                <StatusBadge status={status} />
+          <GlassCard key={metric.key} hover={false}>
+            <div id={metric.key} className="scroll-mt-24 flex items-start justify-between gap-3 mb-3">
+              <h2 className="text-sm font-medium text-text-primary">{metric.label}</h2>
+              <div className="flex items-center gap-2 shrink-0">
+                <TrendIcon size={14} aria-label={trend} className="text-text-secondary" />
+                <StatusBadge status={toBadgeStatus(state)} label={state === 'normal' ? 'Normal' : undefined} pulse={false} />
               </div>
             </div>
-
-            <div className="flex items-baseline gap-1.5 mb-3">
+            <p className="flex items-baseline gap-1.5 mb-3">
               <span className="metric-value text-3xl" style={{ color: metric.color }}>{formatNumber(value, metric.decimals)}</span>
-              <span className="text-sm text-text-secondary font-mono">{metric.unit}</span>
-            </div>
-
+              <span className="text-sm text-text-secondary">{metric.unit}</span>
+            </p>
             <TimeSeriesChart
-              data={chartData}
-              color={metric.color}
-              gradientId={`telem-${metric.key}`}
-              height={120}
-              showAxis={true}
-              animated={false}
+              data={history.map((r) => ({ timestamp: r.timestamp, value: r[metric.key] }))}
+              color={metric.color} height={140} unit={metric.unit} name={metric.label} decimals={metric.decimals}
             />
-
-            <div className="flex justify-between mt-2 text-[10px] text-text-muted font-mono">
-              <span>Updated: {formatTimestamp(currentReading.timestamp)}</span>
-              <span>Warn: {metric.warningThreshold} | Crit: {metric.criticalThreshold}</span>
+            <div className="flex flex-wrap justify-between gap-x-4 mt-2 text-xs text-text-tertiary">
+              <span>Updated {formatTimestamp(history[history.length - 1].timestamp)}</span>
+              <span>Demo limits: warning {side} {limit.warning}, critical {side} {limit.critical}</span>
             </div>
           </GlassCard>
-          </div>
         );
       })}
     </div>

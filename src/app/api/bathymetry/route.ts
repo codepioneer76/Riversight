@@ -1,18 +1,11 @@
-import { NextResponse } from 'next/server';
-import { mockBathymetryProfiles, depthContours } from '@/data/mockBathymetry';
+import { mockBathymetryProfiles } from '@/data/mockBathymetry';
+import { handle, ok } from '@/lib/api/http';
+import { readStation } from '@/lib/api/params';
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const stationId = searchParams.get('stationId');
-
-  const profiles = stationId
-    ? mockBathymetryProfiles.filter(p => p.stationId === stationId)
-    : mockBathymetryProfiles;
-
-  return NextResponse.json({
-    success: true,
-    count: profiles.length,
-    contours: depthContours,
-    data: profiles,
+export function GET(request: Request) {
+  return handle(() => {
+    const station = readStation(new URL(request.url).searchParams);
+    const data = mockBathymetryProfiles.filter((p) => !station || p.stationId === station.id);
+    return ok({ count: data.length, data });
   });
 }

@@ -24,8 +24,8 @@
 
   --color-text-primary: #f1f5f9;
   --color-text-secondary: #94a3b8;
-  --color-text-tertiary: #64748b;
-  --color-text-muted: #475569;
+  --color-text-tertiary: #8b9ab0;
+  --color-text-muted: #7f8ea5;
 
   --color-border-glass: rgba(255, 255, 255, 0.08);
   --color-border-subtle: rgba(255, 255, 255, 0.04);
@@ -45,11 +45,9 @@
 /* BASE STYLES                                  */
 /* ============================================ */
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+/* Do not add an unlayered `* { margin: 0; padding: 0 }` reset. Unlayered rules beat
+   Tailwind's layered utilities and cancel every p-*, m-* and space-* class.
+   Tailwind's own preflight already provides the reset. */
 
 /* Respect reduced motion preferences globally */
 @media (prefers-reduced-motion: reduce) {
@@ -62,6 +60,7 @@
 }
 
 html {
+  color-scheme: dark;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -452,11 +451,6 @@ body {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
-/* Premium search input padding enforcement */
-.search-input-premium {
-  padding-left: 72px !important;
-  padding-right: 72px !important;
-}
 
 /* ============================================ */
 /* COUNT-UP NUMBER ANIMATION                     */
@@ -532,4 +526,15 @@ body {
   background-size: 200% 100%;
   animation: card-shine 0.8s ease-out;
   pointer-events: none;
+}
+
+/* ============================================ */
+/* PRINT: report view only                       */
+/* ============================================ */
+
+@media print {
+  body { background: #fff; color: #000; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; color: #000 !important; }
+  .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; max-height: none !important; overflow: visible !important; border: 0 !important; background: #fff !important; }
 }

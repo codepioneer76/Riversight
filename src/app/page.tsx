@@ -1,5 +1,7 @@
 'use client';
 import DashboardShell from '@/components/layout/DashboardShell';
+import Notice from '@/components/ui/Notice';
+import PageHeader from '@/components/ui/PageHeader';
 import OverviewPanel from '@/features/dashboard/OverviewPanel';
 import QuickStats from '@/features/dashboard/QuickStats';
 import RiverMap from '@/features/gis/RiverMap';
@@ -7,59 +9,27 @@ import LADMonitor from '@/features/lad/LADMonitor';
 import HotspotPanel from '@/features/sediment/HotspotPanel';
 import { useTelemetry } from '@/hooks/useTelemetry';
 
-export default function DashboardPage() {
-  const { healthScore, stations, getPrimaryStation, getSparklineData, getTrend } = useTelemetry();
+const STATION_ID = 'STN-001';
 
-  const primaryData = getPrimaryStation();
-  const activeStations = stations.filter(s => s.status === 'active').length;
+export default function DashboardPage() {
+  const { current, history } = useTelemetry(STATION_ID);
 
   return (
     <DashboardShell>
-      <div className="space-y-10 md:space-y-12">
-        {/* Page title */}
-        <div className="mb-2 animate-slide-up opacity-0" style={{ animationDelay: '0ms', animationFillMode: 'forwards' }}>
-          <h1 className="text-2xl font-bold text-text-primary" style={{ letterSpacing: '-0.02em' }}>Dashboard</h1>
-          <p className="text-xs text-text-tertiary/80 mt-1">Real-time river system intelligence overview</p>
-        </div>
-
-        {/* Overview Panel — 4 separated cards + system metrics row */}
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '80ms', animationFillMode: 'forwards' }}>
-          <OverviewPanel
-            healthScore={healthScore}
-            activeStations={activeStations}
-            totalStations={stations.length}
-            alertCount={5}
-            currentLAD={primaryData?.current?.lad || 3.5}
-          />
-        </div>
-
-        {/* Live Sensor Readings — 4-column grid */}
-        <div className="space-y-4 animate-slide-up opacity-0" style={{ animationDelay: '160ms', animationFillMode: 'forwards' }}>
-          <h2 className="text-sm font-semibold text-text-primary">Live Sensor Readings</h2>
-          <QuickStats
-            currentReading={primaryData?.current || null}
-            getSparkline={(key) => getSparklineData('STN-001', key)}
-            getTrend={(key) => getTrend('STN-001', key)}
-          />
-        </div>
-
-        {/* GIS Map — full width */}
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '240ms', animationFillMode: 'forwards' }}>
-          <RiverMap height="380px" />
-        </div>
-
-        {/* LAD Monitor — full width */}
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '320ms', animationFillMode: 'forwards' }}>
-          <LADMonitor
-            currentReading={primaryData?.current || null}
-            history={primaryData?.history || []}
-          />
-        </div>
-
-        {/* Sediment Hotspot — full width */}
-        <div className="animate-slide-up opacity-0" style={{ animationDelay: '400ms', animationFillMode: 'forwards' }}>
-          <HotspotPanel />
-        </div>
+      <div className="space-y-8">
+        <PageHeader title="Dashboard" description="Overview of the demonstration network, with readings for Varanasi Ghats Station." />
+        <Notice>
+          Every reading, station attribute, alert and sediment zone on this page is simulated. Status colours use
+          demonstration limits with no authoritative source. Do not use them for navigation or engineering decisions.
+        </Notice>
+        <OverviewPanel current={current} />
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold text-text-primary">Simulated readings</h2>
+          <QuickStats history={history} />
+        </section>
+        <RiverMap height="380px" />
+        <LADMonitor history={history} />
+        <HotspotPanel />
       </div>
     </DashboardShell>
   );
