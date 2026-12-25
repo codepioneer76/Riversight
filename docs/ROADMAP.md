@@ -80,8 +80,8 @@ Pressure analysis, rebuilt from the first version's replay page, is the twenty-f
 
 ## Major completion drive (25 December 2026)
 
-The directive was cut off in section 11, after "Support incident notes". Sections 1 to 11 as received are built; the state of each
-item is in [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Whatever followed is pending, not cancelled.
+The directive was cut off in section 11, after "Support incident notes". Of the 181 items received, 178 are built and
+three in part; see [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Whatever followed is pending, not cancelled.
 
 ## Open items
 
@@ -136,7 +136,7 @@ item is in [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Wha
 
 ### 25 December 2026, completion drive
 
-Imported data now reaches every workspace, and the open items of the checklist that do not depend on others were closed; see
+Imported data now reaches every workspace, and most of the open checklist items that do not depend on others were closed; see
 [CHANGELOG.md](../CHANGELOG.md) for alpha.5. Type check, lint, 302 tests, the
 production build and `npm audit` pass, and 46 browser tests in Chromium: every page live, on the record and on imported data; both themes
 against the WCAG 2.2 A and AA rules that a program can judge; no sideways scrolling at 390, 768, 1280 and 1920 px. A file of 49,999 rows
