@@ -1,0 +1,55 @@
+# How RIVERSIGHT calculates
+
+Every method here is general arithmetic, statistics or a published formula. None is a river training design method.
+
+## Data
+
+| Rule | Where |
+|---|---|
+| A view shows simulated readings or imported ones, never both | `src/lib/series/archive.ts` |
+| Demonstration limits judge simulated readings only. Imported readings are judged only by rules you write; without one they show "No rule" | `src/lib/rules/rules.ts` |
+| Missing readings stay missing. Nothing is filled in, and lines break at a gap | `archive.ts` |
+| A gap is a break longer than twice the usual step, which is the middle gap between readings | `archive.ts` |
+| A column joins the shared views only when its measure and unit are stated. Conversion factors are exact | `src/lib/series/metricUnits.ts` |
+| Times need a stated zone, either in the file or chosen on import. Day-first and month-first dates are confirmed by you | `src/lib/datasets/timeSeries.ts` |
+| Statistics use every reading in the range. Charts may draw fewer points, but every point drawn is a real reading | `archive.ts`, `prepare.ts` |
+| Limits on one file: 8 MB and 50,000 rows for tables; 2 MB, 5,000 features and 100,000 points for GeoJSON | `csv.ts`, `geojson.ts` |
+
+Settings, imports and results are kept in this browser only. Clearing the browser's site data deletes them, so download a backup.
+
+## Maps
+
+| Quantity | Method | Limit |
+|---|---|---|
+| Distance | Vincenty's inverse formula on WGS 84 (Survey Review 23, 1975) | Falls back to a sphere for places almost opposite each other |
+| Area | Equal-area sphere of WGS 84 (Snyder, USGS Professional Paper 1395, equations 3-11 to 3-13) | Sides are straight on an equal-area map. The difference is small for sides under 50 km |
+| Moving a point | The ellipsoid's radii at that latitude | A few kilometres |
+
+These are distances over the ellipsoid, not over the ground. Accuracy is that of the drawing: the river line is good to 50 to 100 m.
+
+## History and forecasts
+
+- **Exceedance** uses rank ÷ (n + 1), the Weibull plotting position.
+- **Hourly, daily, weekly and monthly values** follow the times of the readings, and state the share of expected readings present.
+- **Delay between stations** is the shift with the highest correlation. It shows that two series move together, not why.
+- **Data checks** flag repeated values, sudden jumps and gaps. They change nothing. Leaving flagged readings out is your choice.
+- **Forecast methods:** no change, last cycle, straight line, damped trend (Holt), autoregression on changes. Constants may be chosen
+  on the earlier part of the range. Error is measured on the later part only, and each forecast sees only values before it.
+- No forecast uses river physics, and there is no trained model. **They are not flood or navigation warnings.**
+
+## River analysis
+
+| Quantity | Method | Limit |
+|---|---|---|
+| Section area, width and perimeter | Plane geometry between surveyed points | Nothing is known between points |
+| Discharge in the rating curve | Manning's equation, FHWA HDS-4 (2001), eq. 17 | Uniform flow, one roughness for the whole section |
+| Comparison with gaugings | Calculated minus measured at the same water level | Needs the elevation of the gauge zero |
+| Suspended load | Concentration × discharge, summed by the trapezoidal rule | Nothing is added across a gap. Assumes the sample stands for the whole section |
+| Grain sizes | Linear interpolation on the logarithm of size | Never outside the measured range |
+| Change between surveys | Areas gained and lost at sections with the same chainage, then the trapezoidal rule | Both surveys need the same height reference |
+| Pressure pulses | Runs above a baseline you choose | Describes the series. No pipe, wave or pump model |
+
+## Scenarios
+
+A scenario rescales the drawn curves of the synthetic record. "Which setting matters most" lowers and raises one setting at a time
+and recalculates. It says how the drawing responds, not how a river would.

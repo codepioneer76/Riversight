@@ -1,6 +1,11 @@
 # Status limits
 
-No limit in RIVERSIGHT has a cited source. All are demonstration values carried over from the original project, defined
+States come from alert rules. There are two kinds:
+
+- **Demonstration rules**, listed below. They judge simulated readings only and cannot be edited.
+- **Your rules**, written in Alerts and incidents. Each one must say where its limit comes from. Only these judge imported readings.
+
+No demonstration limit has a cited source. All are demonstration values carried over from the original project, defined
 once in `src/config/demoThresholds.ts`.
 
 | Metric | Warning | Critical | Worse when |
@@ -22,5 +27,5 @@ A reading equal to a "high" limit has reached it. A LAD equal to a limit still s
 | LAD | Warning was 2.0 m on metric cards, 2.5 m in three other places | 2.5 m, the majority value |
 | Discharge | Critical was 4000 m³/s on cards; an unused setting listed flood at 4500 m³/s | 4000 m³/s, the only value ever applied |
 
-These need an authoritative source, for example from the professor. The pipeline pressure limits in
-`src/lib/pressure/analysis.ts` (7, 20, 50 and 80 m of head) also have no source.
+These need an authoritative source, for example from the professor. The limits shown with the
+invented pressure sketch (20, 50 and 80 m of head) have no source either. An imported series starts with none.

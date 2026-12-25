@@ -9,13 +9,15 @@ export const LAYERS = { stations: 'Stations', values: 'Station values', river: '
 export type LayerId = keyof typeof LAYERS;
 export interface LayerState { visible: boolean; opacity: number }
 export interface Drawing { id: string; name: string; kind: 'point' | 'line' | 'area'; coordinates: LngLat[]; notes: string; color: LayerColor }
-export interface MapPreferences { basemap: string; basemapOpacity: number; layers: Record<LayerId, LayerState>; drawings: Drawing[] }
+/** The middle and zoom of the map. */
+export interface MapPlace { at: LngLat; zoom: number }
+export interface MapPreferences { /** Where GIS studio was left. Null shows the whole river. */ view: MapPlace | null; basemap: string; basemapOpacity: number; layers: Record<LayerId, LayerState>; drawings: Drawing[] }
 
 export const MAX_DRAWINGS = 200;
 /** Points in one drawing. */
 export const MAX_VERTICES = 2000;
 const on = { visible: true, opacity: 1 };
-const INITIAL: MapPreferences = { basemap: 'osm', basemapOpacity: 1, layers: { stations: on, values: on, river: on, zones: on, drawings: on, grid: { visible: false, opacity: 1 } }, drawings: [] };
+const INITIAL: MapPreferences = { view: null, basemap: 'osm', basemapOpacity: 1, layers: { stations: on, values: on, river: on, zones: on, drawings: on, grid: { visible: false, opacity: 1 } }, drawings: [] };
 
 const record = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
 const unit = (x: unknown, d: number) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);
@@ -30,8 +32,9 @@ function readDrawing(x: unknown): Drawing | null {
 }
 
 export function readMapPreferences(x: unknown): MapPreferences {
-  const r = record(x), layers = record(r.layers);
+  const r = record(x), layers = record(r.layers), view = record(r.view);
   return {
+    view: isPoint(view.at) && typeof view.zoom === 'number' && view.zoom >= 0 && view.zoom <= 22 ? { at: view.at, zoom: view.zoom } : null,
     basemap: BASEMAPS.some((b) => b.id === r.basemap) ? (r.basemap as string) : INITIAL.basemap,
     basemapOpacity: unit(r.basemapOpacity, 1),
     layers: Object.fromEntries((Object.keys(LAYERS) as LayerId[]).map((id) => {
@@ -51,4 +54,6 @@ export function useMapPreferences() {
     setLayer: (id: LayerId, change: Partial<LayerState>) => store.set((p) => ({ ...p, layers: { ...p.layers, [id]: { ...p.layers[id], ...change } } })),
   };
 }
+export const savedView = () => store.getSnapshot().view;
+export const saveView = (view: MapPlace | null) => store.set((p) => ({ ...p, view }));
 export const allDrawings = () => store.getSnapshot().drawings;

@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { CircleMarker, MapContainer, Marker, Pane, Polygon, Polyline, ScaleControl, Tooltip, useMapEvents } from 'react-leaflet';
@@ -11,7 +11,7 @@ import type { ThresholdState } from '@/lib/thresholds/evaluate';
 import type { Station } from '@/types/station';
 import { BaseLayer, FitToPane } from './BaseLayer';
 import ImportedLayers from './ImportedLayers';
-import { useMapPreferences } from './mapStore';
+import { savedView, saveView, useMapPreferences } from './mapStore';
 import ShapeEditor, { type ShapeEdit } from './ShapeEditor';
 
 export type MapSelection = { type: 'station' | 'zone' | 'drawing'; id: string } | { type: 'place'; at: LngLat } | { type: 'feature'; layerId: string; index: number };
@@ -28,6 +28,8 @@ interface MapViewProps {
   draft?: { kind: 'line' | 'area'; points: LngLat[]; onPoint: (p: LngLat) => void } | null;
   /** A drawing whose points are being moved. It replaces the saved one on the map. */
   editing?: (ShapeEdit & { id: string }) | null;
+  /** Opens where the map was left, and remembers where it is moved to. */
+  keepPlace?: boolean;
   children?: ReactNode;
 }
 
@@ -51,17 +53,21 @@ const stationIcon = (state: ThresholdState, selected: boolean) => {
   });
 };
 
-export default function MapView({ stations, states, labels, selection, onSelect, imported = NONE, draft, editing, children }: MapViewProps) {
+const WHOLE: L.FitBoundsOptions = { paddingTopLeft: [12, 52], paddingBottomRight: [12, 30] };
+
+export default function MapView({ stations, states, labels, selection, onSelect, imported = NONE, draft, editing, keepPlace = false, children }: MapViewProps) {
   const { basemap, basemapOpacity, layers, drawings } = useMapPreferences();
   const drawing = Boolean(draft);
   const selected = (type: string, id: string) => selection?.type === type && 'id' in selection && selection.id === id;
   const click = (s: MapSelection) => ({ click: (e: L.LeafletMouseEvent) => { if (draft) draft.onPoint([e.latlng.lng, e.latlng.lat]); else onSelect(s); L.DomEvent.stopPropagation(e); } });
-  const bounds = useMemo(() => L.latLngBounds(RIVER_CENTRELINE.map(ll)), []);
+  // Read once: the map keeps its own place from then on.
+  const [start] = useState(() => { const v = keepPlace ? savedView() : null; return v ? { center: ll(v.at), zoom: v.zoom } : { bounds: L.latLngBounds(RIVER_CENTRELINE.map(ll)), boundsOptions: WHOLE }; });
 
   return (
-    <MapContainer bounds={bounds} boundsOptions={{ paddingTopLeft: [12, 52], paddingBottomRight: [12, 30] }} minZoom={mapConfig.minZoom} maxZoom={mapConfig.maxZoom} zoomSnap={0.5} doubleClickZoom={false} style={{ height: '100%', width: '100%' }}>
+    <MapContainer {...start} minZoom={mapConfig.minZoom} maxZoom={mapConfig.maxZoom} zoomSnap={0.5} doubleClickZoom={false} style={{ height: '100%', width: '100%' }}>
       <BaseLayer id={basemap} opacity={basemapOpacity} grid={layers.grid} />
       <FitToPane />
+      {keepPlace && <KeepPlace />}
       <Clicks onClick={(p) => (draft ? draft.onPoint(p) : onSelect({ type: 'place', at: p }))} drawing={drawing} />
       <ScaleControl position="bottomright" imperial={false} />
       {layers.river.visible && (
@@ -117,4 +123,9 @@ function CursorReadout() {
       {formatLatLng(at)}{near.away < 3000 && `, river km ${(near.along / 1000).toFixed(1)}`}
     </p>
   );
+}
+
+function KeepPlace() {
+  const map = useMapEvents({ moveend: () => { const c = map.getCenter().wrap(); saveView({ at: [c.lng, c.lat], zoom: map.getZoom() }); } });
+  return null;
 }

@@ -1,4 +1,4 @@
-import { download, expect, file, inspector, main, open, test } from './helpers';
+import { download, expect, file, inspector, main, open, stored, test } from './helpers';
 
 const site = JSON.stringify({ type: 'FeatureCollection', features: [
   { type: 'Feature', properties: { name: 'North bank', kind: 'bank' }, geometry: { type: 'LineString', coordinates: [[83.0, 25.31], [83.05, 25.33]] } },
@@ -68,4 +68,21 @@ test('the chart under the map moves the clock', async ({ page }) => {
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4);
   await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.4);
   await expect(time).not.toHaveText(before);
+});
+
+test('the map opens where it was left, and can show the whole river again', async ({ page }) => {
+  await open(page, '/gis', 'GIS studio');
+  const view = async () => (await stored(page, 'riversight.map.v1'))?.view as { at: [number, number]; zoom: number } | null;
+  await page.getByLabel('Latitude, longitude').fill('25.31, 83.01');
+  await page.getByRole('button', { name: 'Go to this place' }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => (await view())?.at.map((v) => v.toFixed(2)).join()).toBe('83.01,25.31');
+  const left = await view();
+  await page.reload();
+  await expect(page.locator('.leaflet-container')).toBeVisible();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => (await view())!.zoom).toBeGreaterThan(left!.zoom);
+  expect((await view())!.at.map((v) => v.toFixed(3))).toEqual(left!.at.map((v) => v.toFixed(3)));
+  await page.getByRole('button', { name: 'Show the whole river' }).click();
+  await expect.poll(async () => (await view())!.zoom).toBeLessThan(left!.zoom);
 });

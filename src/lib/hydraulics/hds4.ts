@@ -75,7 +75,8 @@ export const CRITICAL_FLOW = method('hds4-critical-flow', 'Critical depth for a 
 
 export const HYDRAULIC_METHODS = [UNIFORM_FLOW, NORMAL_DEPTH, CRITICAL_FLOW];
 
-const READING = 'Values were read from an automatic text extraction of the scanned manual. Check them against the printed page.';
+// Read twice, last on 25 December 2026, both times as text. The pictures of the pages could not be opened, so nobody has yet looked at the page itself.
+const READING = 'Values were read from the text of the manual held by the US National Transportation Library, not by looking at the page. Check them against the printed page.';
 const n = 's/m^(1/3)' as const;
 
 export const HYDRAULIC_CASES: ReferenceCase[] = [

@@ -1,5 +1,57 @@
 # Changelog
 
+## 2.0.0-alpha.5 (25 December 2026)
+
+The completion drive: imported data in every workspace, and gaps from the checklist closed.
+
+### Your own data everywhere
+
+- A third choice beside the live feed and the 90-day record: **Your data**. The Command center, map, telemetry, history, forecasts,
+  alerts, stations and reports then show only imported readings. Simulated and imported readings are never mixed
+- Import CSV, TSV or JSON with a guided form: date format, time zone, unit and measure of each column, repeated times and faulty rows.
+  Your choices are remembered for the next file with the same columns
+- Each dataset keeps its source, nature, history of changes and quality of each column. Compare two datasets with units converted
+- Larger storage (IndexedDB) for datasets, map layers, saved runs and method versions, all included in the backup
+
+### Workspaces
+
+| Workspace | New |
+|---|---|
+| Stations and sensors | Add, edit, archive, restore and delete your own stations; search, filter and compare; link datasets |
+| Alerts and incidents | Write, test and switch your own rules, with severity, station, hold time and the source of the limit; fold repeats |
+| GIS studio | Imported layers are kept, styled, ordered and searched; shapes can be reshaped, renamed, coloured and annotated |
+| Telemetry, history | Choose measures; zoom by dragging; leave out flagged readings; hourly to monthly values with coverage; JSON export |
+| Forecast lab | Imported series, a fifth method, chosen constants, separate training and test parts, export |
+| 3D reach | Point readout, wall selection, saved picture, stated height reference, plan view when 3D cannot run or stops |
+| Bathymetric lab | Change between two surveys, section by section, with volumes |
+| Navigable depth, sediment, hydraulics | Compare two surveys; loads with gaps left out; calculated discharge beside measured ones |
+| Pressure analysis | Rebuilt for any imported series. No limit is assumed |
+| Scenarios | Notes, archive, import, export, and which setting matters most |
+
+### River training works design studio
+
+- Lookup tables and charts, including points read from a picture of a chart. Values outside the printed range are refused
+- Steps with conditions, checks with warnings, expected intermediate results, and automatic ordering of steps
+- Kept versions of a method with a list of differences; saved runs that can be repeated and compared; verification export
+- Cases can take values from datasets, with their source. **The professor's method is still missing, so no design can be calculated**
+
+### Changed
+
+- Distances and areas on the map now use the WGS 84 ellipsoid instead of a sphere
+- Status limits became alert rules. The demonstration values are unchanged and apply to simulated readings only
+- On a phone, the simulated condition is chosen in the menu, because it no longer fits in the top bar
+
+### Quality
+
+- Browser tests are now in the repository (`npm run test:e2e`), with automated accessibility checks of every page in both themes
+- Pages state what they may load (Content-Security-Policy) and send three more protective headers
+- `puppeteer-core` updated: no known advisory remains, in shipped or development packages
+- A GitHub workflow that runs every check. It starts working only once this branch is pushed
+
+### Removed
+
+- The old pressure pages, two unused components and `mockAnalytics.ts`, which nothing used
+
 ## 2.0.0-alpha.4 (25 December 2026)
 
 Second functional wave, from the next-generation product directive.

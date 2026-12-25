@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChartLine, Crosshair, Download, MousePointer2, PenLine, Pentagon, Redo2, Table2, Trash2, Undo2, Upload } from 'lucide-react';
+import { ChartLine, Crosshair, Download, Maximize, MousePointer2, PenLine, Pentagon, Redo2, Table2, Trash2, Undo2, Upload } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useMap } from 'react-leaflet';
 import Button from '@/components/ui/Button';
@@ -34,6 +34,7 @@ const TOOLS: Array<{ id: Tool; label: string; icon: React.ElementType }> = [{ id
 const NAMES = { point: 'Point', line: 'Distance', area: 'Area' } as const;
 /** Where the map should look. `n` grows with each request, so asking for the same place twice works. */
 interface Target { bounds: [number, number, number, number]; n: number }
+const WHOLE_RIVER = [0, 1].flatMap((side) => [0, 1].map((axis) => Math[side ? 'max' : 'min'](...RIVER_CENTRELINE.map((p) => p[axis])))) as Target['bounds'];
 interface Edit { id: string; kind: Drawing['kind']; past: LngLat[][]; at: number; active: number | null }
 
 export default function GisWorkstation() {
@@ -124,6 +125,7 @@ export default function GisWorkstation() {
             {TOOLS.map(({ id, label: name, icon: Icon }) => <button key={id} type="button" aria-pressed={tool === id} title={name} onClick={() => choose(id)} className={cn('type-meta flex h-9 items-center gap-2 px-3 first:rounded-l-control last:rounded-r-control', tool === id ? 'bg-accent font-medium text-on-accent' : 'text-ink-2 hover:bg-interactive hover:text-ink')}><Icon size={15} aria-hidden /><span className="max-2xl:sr-only">{name}</span></button>)}
           </div>
           <form onSubmit={submitPlace} className="flex"><input aria-label="Latitude, longitude" placeholder={edit && edit.active !== null ? `Point ${edit.active + 1}: lat, long` : 'Go to 25.31, 83.01'} value={place} onChange={(e) => setPlace(e.target.value)} className={cn(CONTROL, 'h-9 w-44 rounded-r-none')} /><button type="submit" aria-label={edit && edit.active !== null ? 'Move the chosen point here' : tool === 'select' ? 'Go to this place' : 'Add this point'} className="grid h-9 w-9 place-items-center rounded-r-control border border-l-0 border-line-strong text-ink-2 hover:bg-interactive hover:text-ink"><Crosshair size={16} /></button></form>
+          <Button onClick={() => look(WHOLE_RIVER)} title="Show the whole river" aria-label="Show the whole river"><Maximize size={15} aria-hidden /></Button>
           <Button onClick={() => file.current?.click()}><Upload size={15} aria-hidden />Add GeoJSON</Button>
           <Button onClick={exportAll}><Download size={15} aria-hidden />Export</Button>
           <Button aria-pressed={below === 'table'} onClick={() => setBelow(below === 'table' ? null : 'table')}><Table2 size={15} aria-hidden />Table</Button>
@@ -148,7 +150,7 @@ export default function GisWorkstation() {
               </Table>
             </div>)}>
           <div className="relative isolate min-h-[420px] flex-1 lg:min-h-0">
-            <MapView stations={allStations} states={states} labels={layers.values.visible ? stationLabels(stations, all, metric) : undefined} selection={selection} onSelect={select} imported={own} draft={tool === 'select' ? null : { kind: tool, points, onPoint: addPoint }}
+            <MapView keepPlace stations={allStations} states={states} labels={layers.values.visible ? stationLabels(stations, all, metric) : undefined} selection={selection} onSelect={select} imported={own} draft={tool === 'select' ? null : { kind: tool, points, onPoint: addPoint }}
               editing={edit && shape && { id: edit.id, kind: edit.kind, points: shape, active: edit.active, onChange: reshape, onPick: (active) => setEdit({ ...edit, active }) }}><LookAt target={target} /></MapView>
             {tool !== 'select' && (
               <Bar>

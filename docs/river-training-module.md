@@ -17,7 +17,9 @@ solved example. Do not add any without a source.
 | `compare.ts` | Pairs the site data of two cases |
 | `report.ts` | Markdown report |
 | `registry.ts` | **The methodology and reference cases go here. Both are empty** |
-| `expression.ts` | Reads typed formulas: arithmetic, named functions and brackets only. Checks units |
+| `expression.ts` | Reads typed formulas: arithmetic, named functions, brackets and tables only. Checks units |
+| `lookup.ts` | Tables and charts with one or two entries, linear or logarithmic. Never reads outside the printed range |
+| `runs.ts` | Saved runs: what went in, what came out, and whether a repeat gives the same |
 | `draft.ts` | A method typed into the design studio: checks, conversion to a runnable method, import and export |
 | `selfTest.ts` | Rectangle arithmetic that exercises the engine. Not river engineering |
 
@@ -30,6 +32,9 @@ solved example. Do not add any without a source.
 | Impossible inputs are blocked | `validRange` gives an error |
 | The source's own limits are respected | `applicability` gives a warning that cites the source |
 | Iteration is accountable | A step that does not converge stops the calculation |
+| Tables are not stretched | A value outside a table or chart stops the calculation |
+| Conditions are visible | A step that does not apply is listed as skipped, with its condition |
+| Results can be traced later | A saved run keeps its inputs, method version and a fingerprint of the method |
 | Tolerances are justified | `compare` refuses a tolerance without a reason |
 | "Verified" is never claimed by default | It needs at least one case, with every case run and passed |
 | Precision is kept | Values are rounded only on screen |
@@ -44,7 +49,7 @@ equation uses a value that is not yet known. Units that do not fit are pointed o
 equations are empirical. Practice shows this on a rectangle. Export the method as a file to
 share it for review. A typed-in method is always "under review" and never becomes "approved" in the program.
 
-**Put it in the code**, once it has been reviewed or when it needs lookup tables or charts:
+**Put it in the code**, once it has been reviewed:
 
 1. Claude and ChatGPT each extract equations, tables, limits and examples independently.
 2. Compare the two lists. Settle differences from the original page, then with the professor.
@@ -60,8 +65,9 @@ share it for review. A typed-in method is always "under review" and never become
 
 ## Known limits
 
-- A typed-in method can solve one unknown by bisection and choose between formulas with `if`. It cannot read a lookup table
-  or a chart. Those need code.
-- The engine runs a fixed list of steps. A method that branches (for example, a different formula for a different bed
-  type) may need an addition to the step type. This waits for the methodology.
+- A typed-in method can solve one unknown at a time by bisection, choose between formulas with `if`, skip a step by a condition, and
+  read tables and charts. It cannot solve several unknowns together.
+- A chart read from a picture is only as good as the clicks. The reading error you state is kept with the chart and shown in the trace,
+  but it is not carried through to the result.
+- Whether these features are enough is not known until the methodology arrives.
 - Cases and typed-in methods are stored in one browser. Export them, or download a backup in Settings.

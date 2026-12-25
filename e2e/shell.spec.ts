@@ -105,8 +105,17 @@ test('diagnostics does not pretend that anything is connected', async ({ page })
 test('live conditions raise events that can be acknowledged', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page, '/', /Command Center/);
-  await page.getByLabel('Simulated condition').selectOption('high');
+  await page.getByRole('banner').getByLabel('Simulated condition').selectOption('high');
   await expect(page.locator('footer').getByText(/[1-9]\d* open event/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Acknowledge all' }).click();
   await expect(inspector(page)).toBeVisible();
+});
+
+test('on a phone the simulated condition is chosen in the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/', /Command Center/);
+  await expect(page.getByRole('banner').getByLabel('Simulated condition')).toBeHidden();
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByLabel('Simulated condition').last().selectOption('low');
+  await expect(page.locator('footer').getByText('Low water')).toBeAttached();
 });

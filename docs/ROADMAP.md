@@ -41,41 +41,47 @@ the directive itself was attached.
 | 2 | River Intelligence Command Center | Done |
 | 3 | Interactive scientific visualizations | Done; more can follow |
 | 4 | Workspaces for eleven areas | First version of each |
-| 5 | Workspace architecture | Done, except free rearranging of panes |
+| 5 | Workspace architecture | Done. Command center panels can be rearranged; other workspaces have panes that resize |
 | 6 | Interactive 3D river | Done, on synthetic terrain |
-| 7 | Every control works | Done; 36 interaction checks |
-| 8 | A layout for each workspace | Done; the three sample pages keep the older card layout |
+| 7 | Every control works | Done; checked by the browser tests in `e2e/` |
+| 8 | A layout for each workspace | Done; only the list of sample alerts keeps the older card layout |
 | 9 | River training laboratory | Infrastructure done; **calculations blocked until the methodology arrives** |
 | 10 | Distinctive and feature-rich | For the student to judge |
 
 ## Next-generation directive (25 December 2026): twenty workspaces
 
-"Works" means every control does something real on the data it has. That data is simulated unless the student imports some.
+"Works" means every control does something real on the data it has. That data is simulated unless the student imports some and
+chooses "Your data".
 
 | # | Workspace in the directive | Name in the application | State |
 |---|---|---|---|
 | 1 | River Intelligence Command Center | Command center | Works |
 | 2 | Geospatial Intelligence Studio | GIS studio | Works. Real tiles still need a look on a normal connection |
 | 3 | Interactive 3D River Digital Twin | 3D reach | Works on synthetic terrain or an imported survey. It is not a validated twin |
-| 4 | Telemetry Operations Center | Telemetry | Works |
-| 5 | Station and Sensor Management | Stations and sensors | Works. Stations are demonstrations |
+| 4 | Telemetry Operations Center | Telemetry | Works, with imported series |
+| 5 | Station and Sensor Management | Stations and sensors | Works. Demonstration stations and the student's own. No device is connected |
 | 6 | Bathymetric Laboratory | Bathymetric lab | Works, with imported surveys |
 | 7 | LAD Intelligence | Navigable depth | Works, with imported surveys |
 | 8 | Sediment Intelligence | Sediment | Works, with imported series and sieve analyses |
-| 9 | Hydraulic Engineering Laboratory | Hydraulic lab | Works, from FHWA HDS-4 |
+| 9 | Hydraulic Engineering Laboratory | Hydraulic lab | Works, from FHWA HDS-4, with comparison against imported discharges |
 | 10 | River Training Works Design Studio | Design studio | Tools work; **the professor's method is blocked** |
 | 11 | Numerical Verification Laboratory | Verification | Works; river training has no examples yet |
 | 12 | Scenario Intelligence | Scenarios | Works. It rescales drawn curves; it is not a river model |
 | 13 | Data Intelligence Studio | Data studio | Works |
-| 14 | Predictive Intelligence | Forecast lab | Simple statistics work; **no trained model exists** |
-| 15 | Historical Analytics | Historical analytics | Works on the synthetic record |
-| 16 | Alerts and Incident Management | Alerts and incidents | Works in the browser; nothing is sent to anyone |
+| 14 | Predictive Intelligence | Forecast lab | Simple statistics work on simulated or imported series; **no trained model exists** |
+| 15 | Historical Analytics | Historical analytics | Works, with imported series |
+| 16 | Alerts and Incident Management | Alerts and incidents | Works, with the student's own rules; nothing is sent to anyone |
 | 17 | Scientific Research Workspace | Research library | Works |
 | 18 | Professional Reporting Center | Reports | Works |
 | 19 | System Configuration | Settings | Works |
 | 20 | Integration and Diagnostics Center | Diagnostics | Checks work; **no outside system is connected** |
 
-Pressure replay, a sample from the first version, is kept as a twenty-first page.
+Pressure analysis, rebuilt from the first version's replay page, is the twenty-first.
+
+## Major completion drive (25 December 2026)
+
+The directive was cut off in section 11, after "Support incident notes". Sections 1 to 11 as received are built; the state of each
+item is in [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Whatever followed is pending, not cancelled.
 
 ## Open items
 
@@ -85,17 +91,18 @@ Pressure replay, a sample from the first version, is kept as a twenty-first page
 | Exact attribution wording (names, college, IIT Kharagpur internship) | Student and professor |
 | Authoritative status limits ([thresholds.md](thresholds.md)) | Professor or a cited source |
 | Station elevations, and a surveyed centreline and bed | Real data. The centreline is traced to 50 to 100 m only |
-| HDS-4 example values against the printed manual | Someone with the page open; see the research library |
+| HDS-4 example values against the printed manual | Someone to look at pages 52, 54, 55, 77, 92 and 93. The text was read twice and agrees; the library's page viewer refused access |
 | Uncommitted changes on the student's computer | Student to compare or upload |
-| puppeteer-core upgrade and the outdated PDF report | Decision on whether to keep the script |
-| Automated browser tests in the repository | Later phase; checks so far were run by hand |
+| The outdated PDF report and its script | Decision on whether to replace them |
+| Rest of the completion drive, from section 11 on | Student to send it again |
+| Firefox and Safari | A computer with those browsers. `E2E_BROWSER=firefox npm run test:e2e` runs the same tests |
 
 ## Next steps
 
 1. When the methodology arrives, follow [river-training-module.md](river-training-module.md). It comes before everything else.
 2. Receive specification sections 7.6 to 39 as an attached file, and compare them with what now exists.
-3. Move the browser checks into the repository, so they run with one command.
-4. If real observations arrive, import them in Data studio and let time series drive the history and forecast workspaces. Today those two read only the synthetic record.
+3. Try a real gauge file, a real survey and a real GeoJSON layer. Everything so far was tested with made-up files.
+4. Receive the rest of the completion drive.
 
 ## Decisions
 
@@ -117,11 +124,21 @@ Pressure replay, a sample from the first version, is kept as a twenty-first page
 | Two clocks: a live feed and a 90-day record | A live feed cannot show a flood in a few minutes, and record times must never look like dates |
 | A method can be typed in, not only coded | The methodology can be entered and tested the day it arrives, by the student or the professor |
 | Statistical forecasts, no machine learning | There are no observations to train on. A model trained on drawn curves would only learn the drawing |
-| Limits cannot be edited in Settings | An invented number must not be taken for an official one |
+| Demonstration limits cannot be edited; your own rules must state their source | An invented number must not be taken for an official one |
+| A view is entirely simulated or entirely imported | Mixed readings could be mistaken for observations |
+| Imported readings without a rule show "No rule", never "Normal" | Nothing was compared, so nothing can be called normal |
+| Imported data in IndexedDB, settings in local storage | Local storage holds about 5 MB in most browsers |
+| Script policy allows inline scripts | Next.js needs them for static pages. A stricter policy needs every page rendered on demand |
 | Data stays in the browser, with backup files | No server or account has been specified |
 | Neutral attribution, naming no institution | Section 7.3; the PDF report and the project description name different ones |
 
 ## Session log
+
+### 25 December 2026, completion drive
+
+Imported data now reaches every workspace, and the open items of the checklist that do not depend on others were closed; see
+[CHANGELOG.md](../CHANGELOG.md) for alpha.5. @@RESULTS@@
+Not tested: Firefox, Safari, a screen reader, paper, slow or mobile devices, real gauge, survey or map files, and real map tiles.
 
 ### 25 December 2026, functional wave 2
 

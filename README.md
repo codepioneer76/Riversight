@@ -1,9 +1,10 @@
 # RIVERSIGHT
 
-River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.4.
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.5.
 
-**All monitoring data is simulated.** There is no sensor link, database or trained model. The design studio can enter, run and
-verify a river training method, but the reference methodology has not been supplied, so no design can be calculated.
+**Built-in readings are simulated.** You can import your own, and the two are never mixed. There is no sensor link, server database
+or trained model. The design studio can enter, run and verify a river training method, but the reference methodology has not been
+supplied, so no design can be calculated.
 
 ## Run it
 
@@ -18,7 +19,9 @@ npm run dev        # http://localhost:3000
 |---|---|
 | `npm run check` | Type check, lint and tests |
 | `npm run build` | Production build |
-| `npm test` | Tests only |
+| `npm test` | Tests of calculations, data rules and stores |
+| `npm run coverage` | The same tests, with a report of how much code they reach |
+| `npm run test:e2e` | Tests in a real browser, on the production build. First run `npx playwright install chromium` once |
 
 ## Map
 
@@ -27,6 +30,12 @@ commercial provider before any heavy public use. To offer CARTO as well, copy `.
 If the map cannot load, a coordinate grid replaces it.
 
 ## Your data
+
+1. In Data studio, import a CSV, TSV or JSON file with a time column. State each column's unit, the time zone and the source.
+2. Choose the station it belongs to, or add your own in Stations and sensors.
+3. Choose **Your data** at the top. The map, charts, history, forecasts, alerts and reports now use it.
+
+Imported data has no limits until you write a rule in Alerts and incidents.
 
 Everything you import or write stays in one browser. Settings can download it all as a backup file and restore it elsewhere.
 
@@ -40,20 +49,25 @@ Everything you import or write stays in one browser. Settings can download it al
 | `src/workspace/` | The frame around every page: tabs, sidebar, inspector, command palette |
 | `src/lib/hydraulics/` | Published open-channel methods (FHWA HDS-4) and their examples |
 | `src/lib/reach/`, `section/`, `sediment/`, `geo/`, `events/`, `datasets/` | Tested calculations behind each workspace |
-| `src/lib/` | Other pure functions: thresholds, bathymetry, pressure, API helpers |
+| `src/lib/series/`, `rules/`, `pressure/` | Reading long series, alert rules, pressure pulses |
+| `src/lib/collection.ts` | The browser database (IndexedDB) for datasets, layers, runs and method versions |
 | `src/lib/simulation/record.ts` | The 90-day synthetic record |
 | `src/lib/analysis/`, `report/`, `backup.ts` | Data checks, history, forecasts, reports and backup files |
 | `src/data/` | Simulated and sample data, and the stores that keep the user's work in the browser |
 | `src/hooks/telemetryStore.ts` | The clock, range and readings everything shares. The one place to connect a real telemetry source |
 | `src/theme/`, `src/app/globals.css` | Themes and design tokens |
-| `src/config/demoThresholds.ts` | The one place status limits are defined |
+| `src/config/demoThresholds.ts` | Demonstration limits, for simulated readings only |
+| `e2e/` | Browser tests |
+| `.github/workflows/check.yml` | Runs all checks when code reaches GitHub. It deploys nothing |
 
 ## Documents
 
 - [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work.**
 - [CHANGELOG.md](CHANGELOG.md): what changed since the original project
 - [design-system.md](docs/design-system.md): colours, type, themes and brand
-- [thresholds.md](docs/thresholds.md): unresolved limits
+- [methods.md](docs/methods.md): how every quantity is calculated, with sources and limits
+- [thresholds.md](docs/thresholds.md): demonstration limits and unresolved conflicts
 - [river-training-module.md](docs/river-training-module.md): how to add the methodology
 
-`RIVERSIGHT_Project_Report.pdf` and `generate_report.mjs` describe the original version and are out of date.
+`RIVERSIGHT_Project_Report.pdf` and `generate_report.mjs` describe the original version and are out of date. The script needs
+Node.js 22.12 or later; nothing else does.
