@@ -1,5 +1,6 @@
 /** Shape of recent values only. The figure beside it carries the number. */
-export default function Sparkline({ values, width = 132, height = 28 }: { values: number[]; width?: number; height?: number }) {
+export default function Sparkline({ values: all, width = 132, height = 28 }: { values: number[]; width?: number; height?: number }) {
+  const values = all.filter(Number.isFinite);
   if (values.length < 2) return null;
   const [min, max] = [Math.min(...values), Math.max(...values)];
   const x = (i: number) => (i / (values.length - 1)) * (width - 8) + 2;

@@ -43,5 +43,17 @@ export function openIncident(title: string, severity: Incident['severity'], even
   store.set((l) => [{ id, title: title.slice(0, INCIDENT_LIMITS.title), status: 'open', severity, owner: '', stationId: stations.size === 1 ? [...stations][0] : null, events: events.slice(0, INCIDENT_LIMITS.events), notes: events.length > INCIDENT_LIMITS.events ? [{ id: crypto.randomUUID(), text: `Holds the first ${INCIDENT_LIMITS.events} of the ${events.length} events that were shown.`, at: now }] : [], createdAt: now, updatedAt: now }, ...l]);
   return id;
 }
+/** Adds events that the incident does not hold yet, and says how many were added. */
+export function addToIncident(id: string, events: IncidentEvent[]): number {
+  const i = store.getSnapshot().find((x) => x.id === id);
+  if (!i) return 0;
+  const fresh = events.filter((e) => !i.events.some((x) => x.id === e.id)).slice(0, INCIDENT_LIMITS.events - i.events.length);
+  if (fresh.length === 0) return 0;
+  const at = new Date().toISOString(), all = [...i.events, ...fresh], stations = new Set(all.map((e) => e.stationId));
+  changeIncident(id, { events: all, stationId: stations.size === 1 ? i.stationId : null, notes: [{ id: crypto.randomUUID(), text: `${fresh.length} event${fresh.length === 1 ? '' : 's'} added.`, at }, ...i.notes].slice(0, INCIDENT_LIMITS.notes) });
+  return fresh.length;
+}
+/** One incident as a plain text record. */
+export const incidentText = (i: Incident, station: (id: string) => string) => [i.title, `Status: ${INCIDENT_STATUS[i.status]}. Severity: ${i.severity}. Responsible: ${i.owner || 'nobody yet'}`, `Opened ${i.createdAt}, last changed ${i.updatedAt}`, '', 'Events', ...i.events.map((e) => `${e.time}, ${station(e.stationId)}: ${e.text}`), '', 'Log, newest first', ...i.notes.map((n) => `${n.at}: ${n.text}`), ''].join('\n');
 export const changeIncident = (id: string, change: Partial<Omit<Incident, 'id'>>) => store.set((l) => l.map((i) => (i.id === id ? { ...i, ...change, updatedAt: new Date().toISOString() } : i)));
 export const removeIncident = (id: string) => store.set((l) => l.filter((i) => i.id !== id));

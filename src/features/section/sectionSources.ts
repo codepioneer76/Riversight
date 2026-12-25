@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { DEMO_WATER_SURFACE_ELEVATION, mockBathymetryProfiles } from '@/data/mockBathymetry';
 import { useDatasets } from '@/data/datasetStore';
-import { findStation } from '@/data/mockStations';
+import { findStation } from '@/data/stationStore';
 import { useReachView } from '@/data/reachStore';
 import type { GroundPoint } from '@/lib/section/geometry';
 

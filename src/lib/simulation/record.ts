@@ -16,7 +16,7 @@ export const RECORD_DAYS = 90;
 export const RECORD_END = RECORD_DAYS * DAY;
 
 /** Record times count from the start of the record, so they can never pass for real dates. */
-export const isRecordTime = (t: number) => t < 1e10;
+export const isRecordTime = (t: number) => t >= 0 && t <= RECORD_END;
 
 /** What a scenario may change. 1 and 0 leave the record as drawn. */
 export interface RecordShape { flood: number; sediment: number; lowWater: number; delay: number }

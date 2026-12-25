@@ -2,17 +2,19 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { CircleMarker, GeoJSON, MapContainer, Marker, Polygon, Polyline, ScaleControl, Tooltip, useMapEvents } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Pane, Polygon, Polyline, ScaleControl, Tooltip, useMapEvents } from 'react-leaflet';
 import { OSM_CREDIT, mapConfig } from '@/config/siteConfig';
 import { RIVER_CENTRELINE, sedimentZones } from '@/data/riverGeoJSON';
 import { formatLatLng, nearestOnPath, type LngLat } from '@/lib/geo/geodesy';
+import type { MapLayer } from '@/lib/geo/layers';
 import type { ThresholdState } from '@/lib/thresholds/evaluate';
 import type { Station } from '@/types/station';
 import { BaseLayer, FitToPane } from './BaseLayer';
+import ImportedLayers from './ImportedLayers';
 import { useMapPreferences } from './mapStore';
+import ShapeEditor, { type ShapeEdit } from './ShapeEditor';
 
-export type MapSelection = { type: 'station' | 'zone' | 'drawing'; id: string } | { type: 'place'; at: LngLat } | { type: 'feature'; layer: string; properties: Record<string, unknown> };
-export interface ImportedLayer { id: string; name: string; visible: boolean; data: GeoJSON.FeatureCollection }
+export type MapSelection = { type: 'station' | 'zone' | 'drawing'; id: string } | { type: 'place'; at: LngLat } | { type: 'feature'; layerId: string; index: number };
 
 interface MapViewProps {
   stations: Station[];
@@ -21,12 +23,15 @@ interface MapViewProps {
   labels?: Record<string, string>;
   selection: MapSelection | null;
   onSelect: (s: MapSelection) => void;
-  imported?: ImportedLayer[];
+  imported?: MapLayer[];
   /** While drawing, clicks add points instead of selecting. */
   draft?: { kind: 'line' | 'area'; points: LngLat[]; onPoint: (p: LngLat) => void } | null;
+  /** A drawing whose points are being moved. It replaces the saved one on the map. */
+  editing?: (ShapeEdit & { id: string }) | null;
   children?: ReactNode;
 }
 
+const NONE: MapLayer[] = [];
 const ll = ([lng, lat]: LngLat): [number, number] => [lat, lng];
 export const ZONE_COLOR = { critical: 'var(--rs-crit)', high: 'var(--rs-warn)', moderate: 'var(--rs-info)', low: 'var(--rs-ok)' };
 
@@ -36,6 +41,7 @@ const MARK: Record<ThresholdState, [color: string, shape: string]> = {
   warning: ['warn', '<path d="M14 8.2 19.6 18H8.4Z"/>'],
   critical: ['crit', '<rect x="9.4" y="9.4" width="9.2" height="9.2"/>'],
   unknown: ['unavailable', '<rect x="8.5" y="12.7" width="11" height="2.6"/>'],
+  unset: ['info', '<path d="M14 8.5 19.5 14 14 19.5 8.5 14Z"/>'],
 };
 const stationIcon = (state: ThresholdState, selected: boolean) => {
   const [color, shape] = MARK[state];
@@ -45,7 +51,7 @@ const stationIcon = (state: ThresholdState, selected: boolean) => {
   });
 };
 
-export default function MapView({ stations, states, labels, selection, onSelect, imported = [], draft, children }: MapViewProps) {
+export default function MapView({ stations, states, labels, selection, onSelect, imported = NONE, draft, editing, children }: MapViewProps) {
   const { basemap, basemapOpacity, layers, drawings } = useMapPreferences();
   const drawing = Boolean(draft);
   const selected = (type: string, id: string) => selection?.type === type && 'id' in selection && selection.id === id;
@@ -67,18 +73,16 @@ export default function MapView({ stations, states, labels, selection, onSelect,
       {layers.zones.visible && sedimentZones.map((z) => (
         <Polygon key={z.id} positions={z.ring.map(ll)} eventHandlers={click({ type: 'zone', id: z.id })} pathOptions={{ color: ZONE_COLOR[z.severity], fillColor: ZONE_COLOR[z.severity], weight: selected('zone', z.id) ? 3.5 : 1.75, dashArray: '5 4', fillOpacity: 0.16 * layers.zones.opacity, opacity: layers.zones.opacity }}><Tooltip sticky>{z.name} (sample)</Tooltip></Polygon>
       ))}
-      {imported.filter((i) => i.visible).map((i) => (
-        <GeoJSON key={i.id} data={i.data} style={{ color: 'var(--rs-series-3)', weight: 2.5, fillOpacity: 0.15 }} pointToLayer={(_, at) => L.circleMarker(at, { radius: 6, color: 'var(--rs-series-3)', weight: 2, fillOpacity: 0.3 })}
-          onEachFeature={(f, layer) => { layer.on('click', (e: L.LeafletMouseEvent) => { onSelect({ type: 'feature', layer: i.name, properties: f.properties ?? {} }); L.DomEvent.stopPropagation(e); }); }} />
-      ))}
-      {layers.drawings.visible && drawings.map((d) => {
-        const style = { color: 'var(--rs-series-2)', weight: selected('drawing', d.id) ? 4 : 2.5, opacity: layers.drawings.opacity, fillOpacity: 0.14 * layers.drawings.opacity };
+      {imported.length > 0 && <ImportedLayers layers={imported} selection={selection} onSelect={onSelect} />}
+      <Pane name="drawings" style={{ zIndex: 450 }}>{layers.drawings.visible && drawings.filter((d) => d.id !== editing?.id).map((d) => {
+        const style = { color: `var(--rs-${d.color})`, weight: selected('drawing', d.id) ? 4 : 2.5, opacity: layers.drawings.opacity, fillOpacity: 0.14 * layers.drawings.opacity };
         const events = click({ type: 'drawing', id: d.id });
         const name = <Tooltip sticky>{d.name}</Tooltip>;
         if (d.kind === 'area') return <Polygon key={d.id} positions={d.coordinates.map(ll)} pathOptions={style} eventHandlers={events}>{name}</Polygon>;
         if (d.kind === 'line') return <Polyline key={d.id} positions={d.coordinates.map(ll)} pathOptions={style} eventHandlers={events}>{name}</Polyline>;
         return <CircleMarker key={d.id} center={ll(d.coordinates[0])} radius={7} pathOptions={style} eventHandlers={events}>{name}</CircleMarker>;
-      })}
+      })}</Pane>
+      {editing && <ShapeEditor {...editing} />}
       {layers.stations.visible && stations.map((s) => (
         <Marker key={s.id} position={[s.latitude, s.longitude]} icon={stationIcon(states[s.id] ?? 'unknown', selected('station', s.id))} opacity={layers.stations.opacity} alt={s.name} title={s.name} eventHandlers={click({ type: 'station', id: s.id })}>
           {labels?.[s.id] && <Tooltip key={states[s.id]} permanent direction="right" offset={[13, 0]} className="station-value">{labels[s.id]}</Tooltip>}

@@ -30,7 +30,7 @@ export default function CommandPalette({ onClose, onHelp }: { onClose: () => voi
       case 'station': return void set((p) => ({ ...p, stationId: a.id }));
       case 'condition': return telemetryStore.setCondition(a.id);
       case 'theme': return themeStore.setPreference(a.value);
-      case 'feed': { const t = telemetryStore.getSnapshot(); return t.mode === 'record' ? telemetryStore.setPlaying(!t.playing) : telemetryStore.setLive(!t.isLive); }
+      case 'feed': { const t = telemetryStore.getSnapshot(); return t.mode !== 'live' ? telemetryStore.setPlaying(!t.playing) : telemetryStore.setLive(!t.isLive); }
       case 'mode': return telemetryStore.setMode(a.value);
       case 'seek': telemetryStore.setMode('record'); return telemetryStore.seek(a.at);
       case 'help': return onHelp();

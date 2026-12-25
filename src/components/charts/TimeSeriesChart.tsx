@@ -1,10 +1,12 @@
 'use client';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatDayTime, formatTimestamp } from '@/lib/formatters';
+import { axisLabel, axisTicks } from '@/lib/timeAxis';
 import { AXIS_LINE, AXIS_TICK, GRID, REFERENCE, SERIES, TOOLTIP } from './theme';
 
 interface TimeSeriesChartProps {
-  data: Array<{ timestamp: number; value: number }>;
+  /** Null where there is no reading. */
+  data: Array<{ timestamp: number; value: number | null }>;
   name: string;
   unit: string;
   decimals?: number;
@@ -25,11 +27,12 @@ const DAY = 86_400_000;
 export default function TimeSeriesChart({ data, name, unit, decimals = 2, height = 200, showTime = true, syncId, domain, limits = [], cursor, onPick }: TimeSeriesChartProps) {
   const span = data.length > 1 ? data[data.length - 1].timestamp - data[0].timestamp : 0;
   const format = span >= DAY ? formatDayTime : formatTimestamp;
+  const [from, to] = [data[0]?.timestamp ?? 0, data[data.length - 1]?.timestamp ?? 0];
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} syncId={syncId} style={onPick && { cursor: 'pointer' }} onClick={(s) => { if (onPick && s?.activeLabel !== undefined) onPick(Number(s.activeLabel)); }} margin={{ top: 8, right: span >= DAY ? 48 : 30, left: 0, bottom: 0 }}>
+      <AreaChart data={data} syncId={syncId} style={onPick && { cursor: 'pointer' }} onClick={(s) => { if (onPick && s?.activeLabel !== undefined) onPick(Number(s.activeLabel)); }} margin={{ top: 8, right: 30, left: 0, bottom: 0 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
-        <XAxis dataKey="timestamp" type="number" domain={['dataMin', 'dataMax']} hide={!showTime} tickFormatter={format} minTickGap={48} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
+        <XAxis dataKey="timestamp" type="number" domain={['dataMin', 'dataMax']} hide={!showTime} ticks={span >= DAY ? axisTicks(from, to) : undefined} tickFormatter={span >= DAY ? (t: number) => axisLabel(t, from, to) : format} minTickGap={span >= DAY ? 20 : 48} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
         <YAxis width={52} tickCount={height < 110 ? 3 : 6} domain={domain ?? ['auto', 'auto']} tick={AXIS_TICK} axisLine={false} tickLine={false} />
         <Tooltip {...TOOLTIP} isAnimationActive={false} labelFormatter={(t) => format(Number(t))} formatter={(v) => [`${Number(v).toFixed(decimals)} ${unit}`, name]} />
         {limits.map((l) => (

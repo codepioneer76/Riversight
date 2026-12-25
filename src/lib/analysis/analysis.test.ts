@@ -3,11 +3,13 @@ import { mockStations } from '@/data/mockStations';
 import { readIncident } from '@/data/incidentStore';
 import { BUILT_IN_SCENARIOS, readShape } from '@/data/scenarioStore';
 import { applyChanges, readStationBook } from '@/data/stationStore';
-import { readTimeline, recordEvents } from '@/hooks/telemetryStore';
+import { archiveEvents, readTimeline } from '@/hooks/telemetryStore';
+import { DEMO_BOOK } from '@/lib/rules/rules';
+import { simulatedArchive } from '@/lib/series/archive';
 import { exportTime, formatRecordTime } from '@/lib/formatters';
 import { AS_DRAWN, DAY, HOUR, PLANTED_FAULTS, RECORD_DAYS, STATION_LAG, isRecordTime, recordFor, thin } from '@/lib/simulation/record';
-import { FORECAST_METHODS, autoregress, backtest, fitLine, holt, skill, solve } from './forecast';
-import { episodes, exceedance, groupBy, histogram, lagCorrelation } from './history';
+import { DEFAULTS, FORECAST_METHODS, autoregress, backtest, fitLine, holt, skill, solve } from './forecast';
+import { aggregate, episodes, exceedance, histogram, lagCorrelation } from './history';
 import { QUALITY_DEFAULTS, checkQuality } from './quality';
 
 const series = (v: number[]) => v.map((x, i) => ({ t: i * HOUR, v: x }));
@@ -34,7 +36,7 @@ describe('synthetic record', () => {
     expect(Math.abs(top(24) - top(0) - 24)).toBeLessThanOrEqual(6);
   });
   it('events rise and fall in pairs, and a station in maintenance raises none', () => {
-    const e = recordEvents(mockStations, AS_DRAWN);
+    const e = archiveEvents(simulatedArchive(AS_DRAWN), mockStations, DEMO_BOOK);
     expect(e.length).toBeGreaterThan(50);
     expect(e.some((x) => x.stationId === 'STN-006')).toBe(false);
     expect(e.every((x, i) => i === 0 || x.timestamp >= e[i - 1].timestamp)).toBe(true);
@@ -81,7 +83,7 @@ describe('quality checks', () => {
 describe('history', () => {
   it('exceedance uses rank over n + 1', () => expect(exceedance([1, 3, 2])).toEqual([{ percent: 25, value: 3 }, { percent: 50, value: 2 }, { percent: 75, value: 1 }]));
   it('a histogram counts every value once', () => { const h = histogram([0, 1, 2, 3, 4, 10], 5); expect(h.map((b) => b.count)).toEqual([2, 2, 1, 0, 1]); expect(histogram([5, 5], 3).reduce((a, b) => a + b.count, 0)).toBe(2); });
-  it('groups by day', () => expect(groupBy([{ t: 0, v: 1 }, { t: HOUR, v: 3 }, { t: DAY, v: 9 }], DAY)).toMatchObject([{ t: 0, min: 1, mean: 2, max: 3 }, { t: DAY, mean: 9 }]));
+  it('groups by day, and says how much of each day was read', () => { const g = aggregate([{ t: 0, v: 1 }, { t: HOUR, v: 3 }, { t: DAY, v: 9 }], 'day', HOUR); expect(g).toMatchObject([{ t: 0, min: 1, mean: 2, max: 3, count: 2 }, { t: DAY, mean: 9 }]); expect(g[0].coverage).toBeCloseTo(2 / 24, 9); });
   it('finds a known delay', () => {
     const a = Array.from({ length: 200 }, (_, i) => Math.exp(-(((i - 80) / 12) ** 2)));
     const b = Array.from({ length: 200 }, (_, i) => Math.exp(-(((i - 87) / 12) ** 2)));
@@ -103,21 +105,21 @@ describe('forecasting', () => {
     expect(solve([[1, 1], [2, 2]], [1, 2])).toBeNull();
   });
   it('a trend is followed by every method but "no change"', () => {
-    const at = (id: string) => FORECAST_METHODS.find((m) => m.id === id)!.predict(line, 4)[3];
+    const at = (id: string) => FORECAST_METHODS.find((m) => m.id === id)!.predict(line, { ...DEFAULTS, horizon: 4, window: 48 })[3];
     expect(at('persistence')).toBe(line[79]);
     expect(at('line')).toBeCloseTo(line[79] + 2, 9);
     expect(autoregress(line, 4)[3]).toBeCloseTo(line[79] + 2, 1);
     expect(holt(line, 4)[3]).toBeGreaterThan(line[79] + 0.8);
   });
-  it('a constant stays constant', () => { for (const m of FORECAST_METHODS) for (const v of m.predict(new Array<number>(60).fill(7), 5)) expect(v).toBeCloseTo(7, 9); });
+  it('a constant stays constant', () => { for (const m of FORECAST_METHODS) for (const v of m.predict(new Array<number>(60).fill(7), { ...DEFAULTS, horizon: 5 })) expect(v).toBeCloseTo(7, 9); });
   it('the backtest measures a known error', () => {
-    const b = backtest(FORECAST_METHODS[0], line, { window: 10, horizon: 3, every: 5 });
+    const b = backtest(FORECAST_METHODS[0], line, { config: { ...DEFAULTS, window: 10, horizon: 3 }, every: 5 });
     expect(b.byLead.map((x) => x.mae)).toEqual([0.5, 1, 1.5]);
     expect(skill(0.25, 0.5)).toBe(0.5);
   });
   it('a forecast never sees the future', () => {
     const m = FORECAST_METHODS.find((x) => x.id === 'ar')!, seen: number[] = [];
-    backtest({ ...m, predict: (y, n) => { seen.push(y[y.length - 1]); return m.predict(y, n); } }, line, { window: 24, horizon: 6, every: 10 });
+    backtest({ ...m, predict: (y, c) => { seen.push(y[y.length - 1]); return m.predict(y, c); } }, line, { config: { ...DEFAULTS, window: 24, horizon: 6 }, every: 10 });
     expect(seen).toEqual([24, 34, 44, 54, 64, 74].filter((i) => i + 6 <= 80).map((i) => line[i - 1]));
   });
 });

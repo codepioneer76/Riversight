@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RIVER_CENTRELINE, RIVER_LENGTH, sedimentZones } from '@/data/riverGeoJSON';
 import { importTable, readDataset } from './datasets/dataset';
 import { parseCsv, toCsv } from './datasets/csv';
-import { distance, offset, pointAlong, polygonArea } from './geo/geodesy';
+import { distance, formatDms, offset, pointAlong, polygonArea, sphereDistance } from './geo/geodesy';
 import { HYDRAULIC_CASES, HYDRAULIC_METHODS, UNIFORM_FLOW, sectionDischarge } from './hydraulics/hds4';
 import { analyseNavigation, bestChannel } from './reach/navigation';
 import { REACH_LENGTH, syntheticReach } from './reach/syntheticReach';
@@ -16,7 +16,13 @@ const g = (...p: Array<[number, number]>): GroundPoint[] => p.map(([d, e]) => ({
 
 describe('geodesy', () => {
   it('matches known distances', () => {
-    expect(distance([0, 0], [0, 1])).toBeCloseTo(111_195, 0);
+    // One degree of the meridian from the equator, WGS 84: 110,574.3 to 110,574.4 m.
+    expect(distance([0, 0], [0, 1])).toBeCloseTo(110_574.39, 1);
+    // One degree along the equator is a π/180 of the semi-major axis.
+    expect(distance([10, 0], [11, 0])).toBeCloseTo((6_378_137 * Math.PI) / 180, 3);
+    expect(sphereDistance([0, 0], [0, 1])).toBeCloseTo(111_195, 0);
+    // Almost opposite places, where the formula does not converge, still get an answer.
+    expect(distance([0, 0], [179.7, 0.5]) / 1000).toBeGreaterThan(19_900);
     expect(distance([83, 25], [83, 25])).toBe(0);
     expect(distance([83, 25.3], offset([83, 25.3], 300, 400))).toBeCloseTo(500, 0);
   });
@@ -25,7 +31,10 @@ describe('geodesy', () => {
     const ring = [o, offset(o, 1000, 0), offset(o, 1000, 1000), offset(o, 0, 1000)];
     expect(polygonArea(ring) / 1e6).toBeCloseTo(1, 3);
     expect(polygonArea([...ring, o])).toBeCloseTo(polygonArea(ring), 6);
+    // The whole globe, as eight octants: 510,065,622 km² for WGS 84.
+    expect((8 * polygonArea([[0, 0], [90, 0], [90, 90], [0, 90]])) / 1e12).toBeCloseTo(510.065622, 5);
   });
+  it('writes degrees, minutes and seconds', () => expect(formatDms([83.0125, -25.99999999])).toBe('26° 00′ 00.0″ S, 83° 00′ 45.0″ E'));
   it('keeps the traced river and its zones consistent', () => {
     expect(RIVER_LENGTH / 1000).toBeGreaterThan(34);
     expect(RIVER_LENGTH / 1000).toBeLessThan(37);
@@ -154,7 +163,8 @@ describe('data import', () => {
   });
   it('drops damaged stored data', () => {
     const d = { id: '1', name: 'n', kind: 'gradation', source: 's', columns: ['size', 'finer'], rows: [[0.1, 5], [0.5, 60], [2, 100]], importedAt: 'x' };
-    expect(readDataset(d)).toEqual(d);
+    expect(readDataset(d)).toMatchObject(d);
+    expect(readDataset(d)).toMatchObject({ nature: 'unstated', stationId: null, revision: 1 });
     expect(readDataset({ ...d, rows: [[1]] })).toBeNull();
     expect(readDataset({ ...d, kind: 'toString' })).toBeNull();
   });

@@ -11,8 +11,12 @@ export interface Station {
   status: StationStatus;
   sensors: ThresholdMetric[];
   installDate: string;
-  elevation: number;       // m, unsourced demonstration value
+  elevation: number | null; // m. Unsourced for demonstration stations
   description: string;
+  /** Set for a station the user created. It never has simulated readings. */
+  own?: true;
+  /** Where the position and elevation come from, for the user's stations. */
+  basis?: string;
 }
 
 export type StationType = 'primary' | 'secondary' | 'reference' | 'temporary';

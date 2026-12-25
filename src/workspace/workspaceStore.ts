@@ -1,6 +1,5 @@
 'use client';
 import { useSyncExternalStore } from 'react';
-import { mockStations } from '@/data/mockStations';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { createPersistentStore } from '@/lib/persistentStore';
 
@@ -62,7 +61,7 @@ export function readPreferences(x: unknown): WorkspacePreferences {
   const r = record(x);
   return {
     ...readArrangement(r),
-    stationId: mockStations.some((s) => s.id === r.stationId) ? (r.stationId as string) : INITIAL.stationId,
+    stationId: typeof r.stationId === 'string' && r.stationId.length < 100 ? r.stationId : INITIAL.stationId,
     shortcuts: r.shortcuts !== false,
     home: typeof r.home === 'string' && paths.has(r.home) ? r.home : '/',
     layouts: (Array.isArray(r.layouts) ? r.layouts : []).slice(0, MAX_LAYOUTS).map(record).filter((l) => typeof l.id === 'string' && typeof l.name === 'string' && l.name.trim() !== '')

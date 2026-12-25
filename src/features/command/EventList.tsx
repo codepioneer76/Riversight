@@ -1,7 +1,7 @@
 'use client';
-import { Check } from 'lucide-react';
+import { Check, CircleCheck } from 'lucide-react';
 import { ThresholdStatus } from '@/components/ui/Status';
-import { findStation } from '@/data/mockStations';
+import { findStation } from '@/data/stationStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
@@ -23,9 +23,10 @@ export default function EventList({ events, onSelect, empty }: { events: LimitEv
           <button type="button" onClick={() => onSelect?.(e)} disabled={!onSelect} className="min-w-0 flex-1 text-left disabled:cursor-default">
             <span className="flex items-center justify-between gap-3"><ThresholdStatus state={e.state} /><span className="type-caption text-ink-muted">{formatTimestamp(e.timestamp)}</span></span>
             <span className="type-meta block text-ink">{describeEvent(e)}</span>
-            <span className="type-caption block text-ink-2">{findStation(e.stationId)?.name}</span>
+            <span className="type-caption block text-ink-2">{findStation(e.stationId)?.name}{e.repeats ? `. Again ${e.repeats} time${e.repeats === 1 ? '' : 's'} soon after` : ''}{e.resolved ? '. Resolved' : ''}</span>
           </button>
           {!e.acknowledged && <button type="button" title="Acknowledge" aria-label={`Acknowledge: ${describeEvent(e)}`} onClick={() => telemetryStore.acknowledge([e.id])} className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-control border border-line-strong/60 text-ink-2 hover:bg-interactive hover:text-ink"><Check size={15} /></button>}
+          {e.acknowledged && !e.resolved && e.state !== 'normal' && <button type="button" title="Resolve" aria-label={`Resolve: ${describeEvent(e)}`} onClick={() => telemetryStore.resolve([e.id])} className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-interactive hover:text-ok"><CircleCheck size={15} /></button>}
         </li>
       ))}
     </ul>

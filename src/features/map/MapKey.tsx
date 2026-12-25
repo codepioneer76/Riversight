@@ -2,7 +2,8 @@ const STATIONS = [
   ['Normal', 'var(--rs-ok)', <circle key="a" cx="8" cy="8" r="3.5" />],
   ['Warning', 'var(--rs-warn)', <path key="b" d="M8 3.6 12.4 11.4H3.6Z" />],
   ['Critical', 'var(--rs-crit)', <rect key="c" x="4.5" y="4.5" width="7" height="7" />],
-  ['Not reporting', 'var(--rs-unavailable)', <rect key="d" x="3.5" y="6.8" width="9" height="2.4" />],
+  ['No rule set', 'var(--rs-info)', <path key="e" d="M8 3.8 12.2 8 8 12.2 3.8 8Z" />],
+  ['No reading', 'var(--rs-unavailable)', <rect key="d" x="3.5" y="6.8" width="9" height="2.4" />],
 ] as const;
 
 export default function MapKey() {

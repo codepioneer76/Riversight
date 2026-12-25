@@ -11,6 +11,7 @@ import { readMapPreferences } from '@/features/map/mapStore';
 import { readNote } from '@/features/research/notesStore';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { detectEvents, HOLD_READINGS } from '@/lib/events/detect';
+import { DEMO_BOOK, ruleBook } from '@/lib/rules/rules';
 import { distance, nearestOnPath, parseLatLng, pointAlong } from '@/lib/geo/geodesy';
 import { readGeoJSON } from '@/lib/geo/geojson';
 import { depthClass } from '@/lib/reach/depthScale';
@@ -36,7 +37,7 @@ describe('navigation', () => {
   });
   it('damaged preferences fall back to usable ones', () => {
     expect(readPreferences('x')).toMatchObject({ tabs: ['/'], stationId: 'STN-001', inspectorOpen: true });
-    expect(readPreferences({ tabs: ['/gis', '/gis', '/nowhere', 4], stationId: 'zz', panels: ['map', 'bad'] })).toMatchObject({ tabs: ['/gis'], stationId: 'STN-001', panels: ['map'] });
+    expect(readPreferences({ tabs: ['/gis', '/gis', '/nowhere', 4], stationId: 7, panels: ['map', 'bad'] })).toMatchObject({ tabs: ['/gis'], stationId: 'STN-001', panels: ['map'] });
   });
 });
 
@@ -130,9 +131,10 @@ describe('events', () => {
     expect(detectEvents(station, at(Array<number>(HOLD_READINGS).fill(5)), r.confirmed).events).toMatchObject([{ state: 'normal', previous: 'warning', acknowledged: true }]);
   });
   it('a station that is not reporting is unknown, never normal', () => {
-    expect(stationState(mockStations[5], {}, {})).toBe('unknown');
-    expect(stationState(station, {}, {})).toBe('unknown');
-    expect(stationState(station, { 'STN-001:lad': 'critical', 'STN-001:turbidity': 'warning' }, { 'STN-001': [base] })).toBe('critical');
+    expect(stationState(mockStations[5], {}, {}, DEMO_BOOK)).toBe('unknown');
+    expect(stationState(station, {}, {}, DEMO_BOOK)).toBe('unknown');
+    expect(stationState(station, { 'STN-001:lad': 'critical', 'STN-001:turbidity': 'warning' }, { 'STN-001': [base] }, DEMO_BOOK)).toBe('critical');
+    expect(stationState(station, {}, { 'STN-001': [base] }, ruleBook([]))).toBe('unset');
   });
 });
 

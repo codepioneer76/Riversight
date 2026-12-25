@@ -1,33 +1,39 @@
 import { siteConfig } from '@/config/siteConfig';
-import { DEMO_THRESHOLDS, type ThresholdMetric } from '@/config/demoThresholds';
+import type { ThresholdMetric } from '@/config/demoThresholds';
 import { INCIDENT_STATUS, allIncidents } from '@/data/incidentStore';
-import { findStation } from '@/data/mockStations';
+import { findStation } from '@/data/stationStore';
 import { allDrafts } from '@/data/methodStore';
 import { NOTE_TAGS, allNotes } from '@/features/research/notesStore';
 import { scenarioStore as caseStore } from '@/features/river-training/scenarioStore';
 import { indicators } from '@/features/scenarios/indicators';
 import { describeEvent } from '@/features/command/EventList';
-import { recordEvents } from '@/hooks/telemetryStore';
+import { archiveEvents } from '@/hooks/telemetryStore';
 import { QUALITY_DEFAULTS, checkQuality } from '@/lib/analysis/quality';
 import { SENSOR_METRICS } from '@/lib/constants';
-import { formatRecordTime } from '@/lib/formatters';
+import { NATURES } from '@/lib/datasets/dataset';
+import { formatDuration } from '@/lib/formatters';
 import { HYDRAULIC_CASES, HYDRAULIC_METHODS } from '@/lib/hydraulics/hds4';
 import { analyseNavigation } from '@/lib/reach/navigation';
 import type { Block } from '@/lib/report/document';
 import type { ReachStation } from '@/lib/reach/syntheticReach';
 import { REFERENCE_CASES, compileDraft, summarise as summariseCases, verifyCase, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
-import { HOUR, dayLabel, dayTicks, recordFor, type RecordShape } from '@/lib/simulation/record';
+import { describeLimit, isDemoRule, limitLines, type RuleBook } from '@/lib/rules/rules';
+import { between, coverage, pointsOf, type Archive } from '@/lib/series/archive';
+import { chartRows } from '@/lib/series/prepare';
+import { axisLabel, axisTicks, formatMoment } from '@/lib/timeAxis';
 import { summarise } from '@/lib/stats';
 import type { Station } from '@/types/station';
 import type { RiverScenario } from '@/data/scenarioStore';
 
 export interface ReportContext {
-  stations: Station[]; from: number; to: number; metric: ThresholdMetric; shape: RecordShape; scenarios: RiverScenario[];
+  stations: Station[]; from: number; to: number; metric: ThresholdMetric; archive: Archive; rules: RuleBook; scenarios: RiverScenario[];
   reach: { stations: ReachStation[]; name: string; stage: number; channelWidth: number; draught: number; clearance: number };
 }
 export const SECTIONS = {
+  sources: { label: 'Data sources', detail: 'Datasets behind each station, and their coverage' },
   statistics: { label: 'Station statistics', detail: 'Lowest, mean and highest values in the chosen range' },
   chart: { label: 'Chart of one measure', detail: 'Up to six stations over the chosen range' },
+  rules: { label: 'Alert rules', detail: 'Limits in force and where each comes from' },
   events: { label: 'Limit events', detail: 'Every crossing in the chosen range' },
   incidents: { label: 'Incidents', detail: 'Status, responsible person and log' },
   quality: { label: 'Data checks', detail: 'Stuck values, spikes and gaps' },
@@ -41,28 +47,33 @@ export type SectionId = keyof typeof SECTIONS;
 export const SECTION_IDS = Object.keys(SECTIONS) as SectionId[];
 
 const short = (s: { name: string } | undefined) => s?.name.replace(' Station', '') ?? 'Unknown station';
-const slice = (id: string, c: ReportContext) => recordFor(id, c.shape).slice(c.from / HOUR, c.to / HOUR + 1);
+const slice = (id: string, m: ThresholdMetric, c: ReportContext) => pointsOf(between(c.archive.rows(id), c.from, c.to), m);
 const none = (text: string): Block => ({ type: 'text', text });
 
 const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
+  sources: (c) => c.stations.length === 0 ? [none('No station was chosen.')] : c.archive.kind === 'simulated' ? [none('Every reading comes from a formula in the program. No instrument, survey or gauge record is behind it.')] : [{ type: 'table', caption: 'Datasets', head: ['Station', 'Dataset', 'Source', 'Values are', 'Last reading'], rows: c.stations.flatMap((s) => c.archive.sources(s.id).map((d) => [short(s), d.name, d.source, NATURES[d.nature], formatMoment(d.latest)])) },
+    { type: 'table', caption: 'Readings in the range', head: ['Station', 'Measure', 'Readings', 'Usual step', 'Share present'], numeric: [2, 4], rows: c.stations.flatMap((s) => SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => { const p = slice(s.id, m.key, c), step = c.archive.step(s.id, m.key); return [short(s), m.label, p.length, formatDuration(step), `${Math.round(coverage(p, c.from, c.to, step) * 100)}%`]; })) }],
   statistics: (c) => c.stations.length === 0 ? [none('No station was chosen.')] : c.stations.map((s): Block => ({ type: 'table', caption: s.name, head: ['Measure', 'Unit', 'Lowest', 'Mean', 'Highest'], numeric: [2, 3, 4],
-    rows: s.status !== 'active' ? [['Not reporting', '', '', '', '']] : SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => { const v = summarise(slice(s.id, c).map((r) => r[m.key]))!; return [m.label, m.unit, v.min.toFixed(m.decimals), v.mean.toFixed(m.decimals), v.max.toFixed(m.decimals)]; }) })),
+    rows: s.status !== 'active' ? [['Not reporting', '', '', '', '']] : SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => { const v = summarise(slice(s.id, m.key, c).map((r) => r.v)); return !v ? [m.label, m.unit, 'No readings', '', ''] : [m.label, m.unit, v.min.toFixed(m.decimals), v.mean.toFixed(m.decimals), v.max.toFixed(m.decimals)]; }) })),
   chart: (c) => {
-    const m = SENSOR_METRICS.find((x) => x.key === c.metric)!, every = Math.max(1, Math.round((c.to - c.from) / HOUR / 350));
-    const L = DEMO_THRESHOLDS[c.metric];
-    return [{ type: 'figure', caption: m.label, unit: m.unit, limit: { value: L.warning, label: `Demonstration warning ${L.warning}` }, xLabels: dayTicks(c.from, c.to).map((t): [number, string] => [t, dayLabel(t)]),
-      series: c.stations.filter((s) => s.status === 'active' && s.sensors.includes(c.metric)).slice(0, 6).map((s) => ({ name: short(s), points: slice(s.id, c).filter((_, i) => i % every === 0).map((r): [number, number] => [r.timestamp, r[c.metric]]) })) }];
+    const m = SENSOR_METRICS.find((x) => x.key === c.metric)!, drawn = c.stations.filter((s) => s.status === 'active' && s.sensors.includes(c.metric)).slice(0, 6);
+    // One limit line only when every station drawn is judged by the same one.
+    const lines = drawn.map((s) => limitLines(c.rules.for(s.id, c.metric)).find((l) => l.severity === 'warning')), L = lines.length > 0 && lines.every((l) => l?.label === lines[0]?.label) ? lines[0] : undefined;
+    return [{ type: 'figure', caption: m.label, unit: m.unit, ...(L && { limit: { value: L.value, label: L.label } }), xLabels: axisTicks(c.from, c.to).map((t): [number, string] => [t, axisLabel(t, c.from, c.to)]),
+      series: drawn.map((s) => ({ name: short(s), points: chartRows({ v: slice(s.id, c.metric, c) }, c.archive.step(s.id, c.metric), 350).flatMap((r): Array<[number, number]> => (r.v === null ? [] : [[r.x, r.v]])) })) }];
   },
+  rules: (c) => c.rules.rules.length === 0 ? [none('No rule was in force, so no value was called normal, warning or critical.')] : [{ type: 'table', caption: 'Rules in force', head: ['Rule', 'Measure', 'Met when', 'Severity', 'Basis'], rows: c.rules.rules.map((r) => { const m = SENSOR_METRICS.find((x) => x.key === r.metric)!; return [r.name, m.label, `${describeLimit(r)} ${m.unit}, ${r.hold} in a row`, r.severity, r.basis]; }) }, ...(c.rules.rules.some(isDemoRule) ? [none('Demonstration limits have no source. They must not be used to judge a real river.')] : [])],
   events: (c) => {
-    const list = recordEvents(c.stations, c.shape).filter((e) => e.timestamp >= c.from && e.timestamp <= c.to);
-    return list.length === 0 ? [none('No limit was crossed in this range.')] : [{ type: 'table', caption: `${list.length} events${list.length > 100 ? ', first 100 shown' : ''}`, head: ['Time', 'Station', 'Event'], rows: list.sort((a, b) => a.timestamp - b.timestamp).slice(0, 100).map((e) => [formatRecordTime(e.timestamp), short(findStation(e.stationId)), describeEvent(e)]) }];
+    if (c.rules.rules.length === 0) return [none('No rule was in force, so no event could be found.')];
+    const list = archiveEvents(c.archive, c.stations, c.rules).filter((e) => e.timestamp >= c.from && e.timestamp <= c.to);
+    return list.length === 0 ? [none('No limit was crossed in this range.')] : [{ type: 'table', caption: `${list.length} events${list.length > 100 ? ', first 100 shown' : ''}`, head: ['Time', 'Station', 'Event'], rows: list.sort((a, b) => a.timestamp - b.timestamp).slice(0, 100).map((e) => [formatMoment(e.timestamp), short(findStation(e.stationId)), describeEvent(e)]) }];
   },
   incidents: () => { const list = allIncidents(); return list.length === 0 ? [none('No incident has been opened.')] : [{ type: 'table', caption: 'Incidents', head: ['Title', 'Status', 'Severity', 'Responsible', 'Latest entry'], rows: list.map((i) => [i.title, INCIDENT_STATUS[i.status], i.severity, i.owner || 'Nobody yet', i.notes[0]?.text ?? '']) }]; },
   quality: (c) => {
-    const rows = c.stations.flatMap((s) => SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).flatMap((m) => checkQuality(slice(s.id, c).map((r) => ({ t: r.timestamp, v: r[m.key] })), HOUR, { ...QUALITY_DEFAULTS, zeroIsNormal: m.key === 'rainfall' }).map((f) => [short(s), m.label, formatRecordTime(f.from), f.detail])));
-    return rows.length === 0 ? [none('The checks found nothing unusual.')] : [{ type: 'table', caption: 'Values to look at', head: ['Station', 'Measure', 'From', 'What was found'], rows }, none('Flags only. No reading was changed.')];
+    const rows = c.stations.flatMap((s) => SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).flatMap((m) => checkQuality(slice(s.id, m.key, c), c.archive.step(s.id, m.key), { ...QUALITY_DEFAULTS, zeroIsNormal: m.key === 'rainfall' }).map((f) => [short(s), m.label, formatMoment(f.from), f.detail])));
+    return rows.length === 0 ? [none('The checks found nothing unusual.')] : [{ type: 'table', caption: `Values to look at${rows.length > 200 ? `, first 200 of ${rows.length}` : ''}`, head: ['Station', 'Measure', 'From', 'What was found'], rows: rows.slice(0, 200) }, none('Flags only. No reading was changed.')];
   },
-  scenarios: (c) => { const s = c.stations[0]; if (!s) return [none('No station was chosen.')]; const all = c.scenarios.slice(0, 6), f = all.map((x) => indicators(s.id, x.shape)); return [{ type: 'table', caption: `At ${s.name}, whole 90-day record`, head: ['Indicator', 'Unit', ...all.map((x) => x.name)], numeric: all.map((_, i) => i + 2), rows: f[0].map((x, i) => [x.label, x.unit, ...f.map((g) => g[i].value.toFixed(x.decimals))]) }, none('Scenarios rescale drawn curves. They do not predict what a river would do.')]; },
+  scenarios: (c) => { const s = c.stations.find((x) => !x.own); if (!s) return [none('River scenarios rescale the synthetic record, so they need a demonstration station.')]; const all = c.scenarios.slice(0, 6), f = all.map((x) => indicators(s.id, x.shape)); return [{ type: 'table', caption: `At ${s.name}, whole 90-day synthetic record`, head: ['Indicator', 'Unit', ...all.map((x) => x.name)], numeric: all.map((_, i) => i + 2), rows: f[0].map((x, i) => [x.label, x.unit, ...f.map((g) => g[i].value.toFixed(x.decimals))]) }, none('Scenarios rescale drawn curves. They do not predict what a river would do.')]; },
   depth: (c) => {
     const { stage, channelWidth, draught, clearance } = c.reach, need = draught + clearance;
     const list = analyseNavigation(c.reach.stations, channelWidth, need, stage)?.profile.toSorted((a, b) => a.depth - b.depth);
@@ -80,4 +91,4 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
 export const buildSections = (ids: SectionId[], c: ReportContext): Block[] => ids.flatMap((id): Block[] => [{ type: 'heading', text: SECTIONS[id].label }, ...BUILD[id](c)]);
 
 /** Always at the start, and it cannot be switched off. */
-export const DATA_STATEMENT: Block = { type: 'notice', text: `All river readings in this report are simulated by ${siteConfig.name}. They describe no real river, and the limits are demonstration values. Do not use this report for navigation, flood warning or design.` };
+export const dataStatement = (kind: Archive['kind']): Block => ({ type: 'notice', text: kind === 'imported' ? `The river readings in this report were imported by the user. ${siteConfig.name} has not checked them against any instrument, and the source of each is what the user stated. Limits are the user’s own rules. Do not use this report for navigation, flood warning or design without an independent check.` : `All river readings in this report are simulated by ${siteConfig.name}. They describe no real river, and the limits are demonstration values unless a rule in this report says otherwise. Do not use this report for navigation, flood warning or design.` });

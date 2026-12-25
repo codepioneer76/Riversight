@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nearestStation, surveyReach } from '@/lib/reach/reach';
 import { analyseNavigation } from '@/lib/reach/navigation';
-import { KINDS, importTable, readDataset, type Dataset } from './dataset';
+import { KINDS, importTable, newDataset, readDataset, type Dataset } from './dataset';
 import { filterRows, sortRows } from './query';
 
 const rows = [[1, 5], [2, 3], [3, 9], [4, 3]];
@@ -14,9 +14,15 @@ describe('dataset query', () => {
     expect(sortRows(rows, { column: 1, descending: false }).map((r) => r[0])).toEqual([2, 4, 1, 3]);
     expect(rows[0]).toEqual([1, 5]);
   });
+  it('puts missing values last in both directions, and never lets one pass a filter', () => {
+    const gaps = [[1, NaN], [2, 5], [3, 1]];
+    expect(sortRows(gaps, { column: 1, descending: false }).map((r) => r[0])).toEqual([3, 2, 1]);
+    expect(sortRows(gaps, { column: 1, descending: true }).map((r) => r[0])).toEqual([2, 3, 1]);
+    for (const operator of ['atLeast', 'atMost', 'above', 'below', 'equals', 'not'] as const) expect(filterRows(gaps, [{ column: 1, operator, value: 99 }]).some((r) => Number.isNaN(r[1]))).toBe(false);
+  });
 });
 
-const survey = (csv: string): Dataset => { const r = importTable(csv, 'reach-survey'); if (!r.ok) throw new Error(r.problems[0].message); return { id: 'x', name: 'S', kind: 'reach-survey', source: 'test', columns: r.columns, rows: r.rows, importedAt: '' }; };
+const survey = (csv: string): Dataset => { const r = importTable(csv, 'reach-survey'); if (!r.ok) throw new Error(r.problems[0].message); return newDataset({ id: 'x', name: 'S', kind: 'reach-survey', source: 'test', columns: r.columns, rows: r.rows }); };
 describe('reach survey', () => {
   it('every example in the import form is valid', () => { for (const k of Object.keys(KINDS) as Array<keyof typeof KINDS>) expect(importTable(KINDS[k].example, k).ok).toBe(true); });
   it('becomes a reach with sections in order, at any height reference', () => {

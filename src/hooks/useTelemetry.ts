@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useSyncExternalStore } from 'react';
-import { HOUR, recordFor } from '@/lib/simulation/record';
+import { between } from '@/lib/series/archive';
 import type { TelemetryReading } from '@/types/telemetry';
 import { telemetryStore } from './telemetryStore';
 
@@ -26,9 +26,18 @@ export function useTelemetry(stationId: string) {
 
 export const useTelemetryState = useStore;
 
-/** Readings that charts and statistics cover: the chosen range of the record, or the last minutes of the live feed. */
+/** Readings that charts and statistics cover: the chosen range, or the last minutes of the live feed. */
 export function useRangeReadings(): Record<string, TelemetryReading[]> {
-  const { mode, history, stations, shape, from, to } = useStore();
-  const range = useMemo(() => (mode === 'record' ? Object.fromEntries(stations.filter((s) => s.status === 'active').map((s) => [s.id, recordFor(s.id, shape).slice(from / HOUR, to / HOUR + 1)])) : null), [mode, stations, shape, from, to]);
+  const { mode, history, stations, archive, from, to } = useStore();
+  const range = useMemo(() => (mode === 'live' ? null : Object.fromEntries(stations.filter((s) => s.status === 'active').map((s) => [s.id, between(archive.rows(s.id), from, to)]))), [mode, stations, archive, from, to]);
   return range ?? history;
+}
+
+/** What the readings on screen are, for the heading of a workspace. */
+export function useDataLabel(simulated: string): { kind: 'simulated' | 'imported'; text: string } {
+  const { mode, stations, archive } = useStore();
+  if (mode !== 'data') return { kind: 'simulated', text: simulated };
+  const sources = stations.flatMap((s) => archive.sources(s.id)), natures = new Set(sources.map((s) => s.nature));
+  const said = natures.size === 1 ? { observed: 'stated by you to be observations', model: 'stated by you to be model output', simulated: 'simulated, as you stated', unstated: 'with nothing stated about how they were made' }[sources[0].nature] : 'of more than one kind; see each station';
+  return { kind: 'imported', text: `${stations.length} station${stations.length === 1 ? '' : 's'}, ${sources.length} dataset${sources.length === 1 ? '' : 's'}, ${said}. Not checked by RIVERSIGHT.` };
 }

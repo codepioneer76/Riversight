@@ -1,10 +1,11 @@
+/** `lines` are row numbers as a spreadsheet shows them, counting the header as 1. */
 export interface CsvTable { header: string[]; rows: string[][] }
 
-export const CSV_LIMITS = { bytes: 2_000_000, rows: 5000, columns: 30 } as const;
+export const CSV_LIMITS = { bytes: 8_000_000, rows: 50_000, columns: 30 } as const;
 
 /** Reads comma-, semicolon- or tab-separated text with quoted fields (RFC 4180). */
 export function parseCsv(text: string): { ok: true; table: CsvTable } | { ok: false; error: string } {
-  if (text.length > CSV_LIMITS.bytes) return { ok: false, error: 'The file is larger than 2 MB.' };
+  if (text.length > CSV_LIMITS.bytes) return { ok: false, error: 'The file is larger than 8 MB.' };
   const src = text.replace(/^\uFEFF/, '');
   const first = src.slice(0, src.search(/\r?\n|$/));
   const delimiter = [',', ';', '\t'].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
@@ -35,7 +36,8 @@ export function parseCsv(text: string): { ok: true; table: CsvTable } | { ok: fa
 /** Quotes where needed, and stops spreadsheets from running text as a formula. */
 export function toCsv(header: string[], rows: Array<Array<string | number>>): string {
   const cell = (v: string | number) => {
-    if (typeof v === 'number') return String(v);
+    // A missing reading is a blank cell, which every spreadsheet understands.
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
     const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };

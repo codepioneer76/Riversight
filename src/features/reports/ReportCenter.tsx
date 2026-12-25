@@ -16,24 +16,25 @@ import { useRiverScenarios } from '@/data/scenarioStore';
 import { useNotes } from '@/features/research/notesStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useHydrated } from '@/hooks/useHydrated';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { downloadText, fileName } from '@/lib/download';
-import { formatRecordTime } from '@/lib/formatters';
 import { toHtml, toMarkdown, type ReportDocument } from '@/lib/report/document';
+import { formatSpan, zoneName } from '@/lib/timeAxis';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
-import { DATA_STATEMENT, SECTIONS, SECTION_IDS, buildSections, type SectionId } from './sections';
+import { SECTIONS, SECTION_IDS, buildSections, dataStatement, type SectionId } from './sections';
 
-const DATA = { kind: 'simulated', text: 'Reports are built from the 90-day synthetic record and your own work in this browser.' } as const;
+const TEXT = 'Reports are built from the 90-day synthetic record and your own work in this browser.';
 
 export default function ReportCenter() {
-  return useHydrated() ? <Center /> : <Workspace title="Reports" data={DATA}><Loading label="Building report" /></Workspace>;
+  return useHydrated() ? <Center /> : <Workspace title="Reports" data={{ kind: 'simulated', text: TEXT }}><Loading label="Building report" /></Workspace>;
 }
 
 function Center() {
   const { title, author, remarks, sections, stationIds, change } = useReportSetup();
-  const { stations, from, to, metric, shape, scenarioId, mode } = useTelemetryState();
+  const { stations, from, to, metric, archive, rules, scenarioId, mode } = useTelemetryState();
+  const label = useDataLabel(TEXT);
   const scenarios = useRiverScenarios();
   const { reach, stage, channelWidth, draught, clearance } = useReachView();
   // The report reads these when it is built, so it must be built again when they change.
@@ -48,17 +49,17 @@ function Center() {
     const picked = sections.filter((s): s is SectionId => Object.hasOwn(SECTIONS, s));
     return {
       title: title.trim() || 'Untitled report', author: author.trim(),
-      details: [['Range', `${formatRecordTime(from)} to ${formatRecordTime(to)} of the synthetic record`], ['Scenario', scenario], ['Produced by', `${siteConfig.name} ${siteConfig.version}`], ['Attribution', siteConfig.attribution]],
-      blocks: [DATA_STATEMENT, ...(remarks.trim() ? [{ type: 'heading' as const, text: 'Remarks' }, { type: 'text' as const, text: remarks.trim() }] : []),
-        ...buildSections(picked, { stations: stations.filter((s) => stationIds.includes(s.id)), from, to, metric, shape, scenarios, reach: { stations: reach.stations, name: reach.name, stage, channelWidth, draught, clearance } })],
+      details: [...(archive.kind === 'imported' ? [['Range', `${formatSpan(from, to)}, ${zoneName()}`], ['Data', 'Imported by the user']] : [['Range', `${formatSpan(from, to)} of the synthetic record`], ['Scenario', scenario]]) as Array<[string, string]>, ['Produced by', `${siteConfig.name} ${siteConfig.version}`], ['Attribution', siteConfig.attribution]],
+      blocks: [dataStatement(archive.kind), ...(remarks.trim() ? [{ type: 'heading' as const, text: 'Remarks' }, { type: 'text' as const, text: remarks.trim() }] : []),
+        ...buildSections(picked, { stations: stations.filter((s) => stationIds.includes(s.id)), from, to, metric, archive, rules, scenarios, reach: { stations: reach.stations, name: reach.name, stage, channelWidth, draught, clearance } })],
     };
-  }, [title, author, remarks, sections, stationIds, stations, from, to, metric, shape, scenarios, scenario, reach, stage, channelWidth, draught, clearance, incidents, notes, drafts, datasets]);
+  }, [title, author, remarks, sections, stationIds, stations, from, to, metric, archive, rules, scenarios, scenario, reach, stage, channelWidth, draught, clearance, incidents, notes, drafts, datasets]);
   const html = useMemo(() => toHtml(doc), [doc]);
 
   const toggle = (id: SectionId) => change({ sections: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] });
   const move = (i: number, by: number) => { const l = [...ids]; [l[i], l[i + by]] = [l[i + by], l[i]]; change({ sections: l }); };
   return (
-    <Workspace fill title="Reports" data={DATA}
+    <Workspace fill title="Reports" data={label}
       toolbar={<>
         <Button variant="primary" onClick={() => downloadText(fileName(title, 'html'), html, 'text/html')}><Download size={15} aria-hidden />Download HTML</Button>
         <Button onClick={() => downloadText(fileName(title, 'md'), toMarkdown(doc), 'text/markdown')}>Download Markdown</Button>
@@ -86,7 +87,7 @@ function Center() {
         after={<iframe ref={frame} title="Report preview" sandbox="allow-same-origin allow-modals" srcDoc={html} className="min-h-[70dvh] w-full flex-1 border-0 lg:min-h-0" />} />
       <Inspector title="This report" subtitle={title}>
         <InspectorSection><PropertyList items={[['Sections', ids.length], ['Stations', chosen.length], ['Range', `${Math.round((to - from) / 86_400_000)}`, 'days'], ['HTML size', (html.length / 1024).toFixed(0), 'KB']]} /></InspectorSection>
-        <InspectorSection title="Always included"><p className="type-caption text-ink-2">The statement that readings are simulated comes first in every report and cannot be removed. The preview is the same page that is downloaded and printed.</p></InspectorSection>
+        <InspectorSection title="Always included"><p className="type-caption text-ink-2">The statement of where the readings come from comes first in every report and cannot be removed. The preview is the same page that is downloaded and printed.</p></InspectorSection>
         <InspectorSection title="Engineering reports"><p className="type-caption text-ink-2">A single case, with its inputs, calculation trace and verification, is exported from the design studio.</p></InspectorSection>
       </Inspector>
     </Workspace>

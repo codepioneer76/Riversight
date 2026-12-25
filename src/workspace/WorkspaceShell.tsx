@@ -6,7 +6,7 @@ import { telemetryStore } from '@/hooks/telemetryStore';
 import { useTelemetryState } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
-import { HOUR, RECORD_END } from '@/lib/simulation/record';
+import { HOUR } from '@/lib/simulation/record';
 import CommandPalette from './CommandPalette';
 import { InspectorSlot } from './Inspector';
 import { GO_KEYS, isTyping } from './shortcuts';
@@ -47,16 +47,16 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       const { shortcuts, tabs, sidebarCollapsed, inspectorOpen } = workspaceStore.getSnapshot();
       if (!shortcuts || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       const key = e.key.toLowerCase(), t = telemetryStore.getSnapshot();
-      const seek = (h: number) => { if (t.mode === 'record') telemetryStore.seek(Math.min(RECORD_END, Math.max(0, t.cursor + h * HOUR))); };
+      const seek = (h: number) => { if (t.mode !== 'live') telemetryStore.seek(t.cursor + h * HOUR); };
       const tab = (d: number) => router.push(tabs[(Math.max(0, tabs.indexOf(pathname)) + d + tabs.length) % tabs.length]);
       if (Date.now() - going < 1200) { going = 0; const to = GO_KEYS[key]; if (to) { e.preventDefault(); router.push(to); } return; }
       const run: Record<string, () => void> = {
         g: () => { going = Date.now(); }, '/': () => setPaletteOpen(true), '?': () => setHelpOpen(true), '[': () => tab(-1), ']': () => tab(1),
         b: () => workspaceStore.set((p) => ({ ...p, sidebarCollapsed: !sidebarCollapsed })), i: () => workspaceStore.set((p) => ({ ...p, inspectorOpen: !inspectorOpen })),
-        r: () => telemetryStore.setMode(t.mode === 'live' ? 'record' : 'live'), ',': () => seek(-1), '.': () => seek(1), '<': () => seek(-24), '>': () => seek(24),
+        r: () => telemetryStore.setMode(t.mode === 'live' ? 'record' : t.mode === 'record' && t.hasData ? 'data' : 'live'), ',': () => seek(-1), '.': () => seek(1), '<': () => seek(-24), '>': () => seek(24),
       };
       // Space must keep pressing whatever button has focus.
-      if (key === ' ') { if (t.mode === 'record' && !(e.target as HTMLElement).closest('button, a, [role=slider], [role=tab], summary')) { e.preventDefault(); telemetryStore.setPlaying(!t.playing); } return; }
+      if (key === ' ') { if (t.mode !== 'live' && !(e.target as HTMLElement).closest('button, a, [role=slider], [role=tab], summary')) { e.preventDefault(); telemetryStore.setPlaying(!t.playing); } return; }
       if (Object.hasOwn(run, key)) { e.preventDefault(); run[key](); }
     };
     window.addEventListener('keydown', onKey);
@@ -79,7 +79,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        {mode === 'record' && NAVIGATION_ITEMS.find((n) => n.path === pathname)?.timeline && <TimelineDock />}
+        {mode !== 'live' && NAVIGATION_ITEMS.find((n) => n.path === pathname)?.timeline && <TimelineDock />}
         <StatusBar />
       </div>
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}

@@ -18,7 +18,7 @@ export default function Status({ tone, children, className }: { tone: Tone; chil
 }
 
 const THRESHOLD: Record<ThresholdState, [Tone, string]> = {
-  normal: ['ok', 'Normal'], warning: ['warn', 'Warning'], critical: ['crit', 'Critical'], unknown: ['unavailable', 'No reading'],
+  normal: ['ok', 'Normal'], warning: ['warn', 'Warning'], critical: ['crit', 'Critical'], unknown: ['unavailable', 'No reading'], unset: ['info', 'No rule'],
 };
 
 export function ThresholdStatus({ state }: { state: ThresholdState }) {

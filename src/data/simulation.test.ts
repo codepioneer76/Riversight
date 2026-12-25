@@ -3,14 +3,13 @@ import { mockBathymetryProfiles } from './mockBathymetry';
 import { mockPressureData } from './mockPressure';
 import { mockStations } from './mockStations';
 import { calculateDemoRiverIndex, generateHistoricalData, generateTelemetryReading, SIMULATION_MODEL } from './mockTelemetry';
-import { DEMO_THRESHOLDS } from '@/config/demoThresholds';
 import { computeTrend } from '@/hooks/useTelemetry';
 import { depthBands, summariseSection } from '@/lib/bathymetry';
 import { extrapolateLinear } from '@/lib/extrapolate';
 import { formatDuration } from '@/lib/formatters';
 import { findEvents, findPulses, pressureBand, trailingMean } from '@/lib/pressure/analysis';
-import { searchCommands } from '@/workspace/commands';
-import { evaluateMetric, evaluateThreshold } from '@/lib/thresholds/evaluate';
+import { savedItems, searchCommands } from '@/workspace/commands';
+import { evaluateMetric } from '@/lib/thresholds/evaluate';
 
 const T0 = 1_798_000_000_000;
 
@@ -42,7 +41,7 @@ describe('thresholds', () => {
     expect([2.5, 2.49, 1.5, 1.49, NaN].map((v) => evaluateMetric('lad', v))).toEqual(['normal', 'warning', 'warning', 'critical', 'unknown']);
   });
   it('treats other limits as reached when equal', () => {
-    expect([9.99, 10, 12].map((v) => evaluateThreshold(v, DEMO_THRESHOLDS.waterLevel))).toEqual(['normal', 'warning', 'critical']);
+    expect([9.99, 10, 12].map((v) => evaluateMetric('waterLevel', v))).toEqual(['normal', 'warning', 'critical']);
   });
 });
 
@@ -85,7 +84,7 @@ describe('small helpers', () => {
   it('names durations from the data', () => expect([58_000, 1_800_000, 172_800_000].map(formatDuration)).toEqual(['58 seconds', '30 minutes', '48 hours']));
   it('finds trends with a dead band', () => expect([computeTrend([10, 10, 10.05]), computeTrend([10, 11, 12]), computeTrend([12, 11, 10])]).toEqual(['stable', 'rising', 'falling']));
   it('finds workspaces, stations and measures from the command palette', () => {
-    expect(searchCommands('rajghat')[0]).toMatchObject({ group: 'Station', action: { type: 'station', id: 'STN-004' } });
+    expect(searchCommands('rajghat', savedItems())[0]).toMatchObject({ group: 'Station', action: { type: 'station', id: 'STN-004' } });
     expect(searchCommands('river train')[0].action).toEqual({ type: 'go', path: '/river-training' });
     expect(searchCommands('least available')[0].action).toEqual({ type: 'go', path: '/depth' });
     expect(searchCommands('zzzz')).toEqual([]);

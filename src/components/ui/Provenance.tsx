@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-export type ProvenanceKind = 'simulated' | 'unverified';
+export type ProvenanceKind = 'simulated' | 'unverified' | 'imported';
 
 const KIND = {
   simulated: { label: 'Simulated', hatch: 'hatch-simulated', text: 'text-simulated', edge: 'border-simulated/40' },
+  imported: { label: 'Your data', hatch: 'bg-info/70', text: 'text-info', edge: 'border-info/40' },
   unverified: { label: 'Unverified', hatch: 'hatch-unverified', text: 'text-unverified', edge: 'border-unverified/40' },
 } as const;
 
