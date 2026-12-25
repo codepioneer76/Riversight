@@ -31,6 +31,9 @@ describe('written times', () => {
     expect(ambiguousDates(t, guessOptions(t)!)).toBe(true);
   });
   it('never invent a day', () => { for (const bad of ['2026-02-30', '2026-13-01', '2026-07-01T24:00', '2026-07-01T06:60', 'yesterday', '', '2026-7']) expect(parseTime(bad, 'iso', 0)).toBeNaN(); expect(parseTime('2028-02-29', 'iso', 0)).toBe(Date.UTC(2028, 1, 29)); });
+  it('starts without columns that hold only text, but keeps one with a stray word', () => {
+    expect(guessOptions(table('time,level,note,mixed\n2026-07-01T06:00,1,dry,2\n2026-07-01T07:00,2,,broken\n'))!.use).toEqual([1, 3]);
+  });
   it('can be counted from 1970', () => { expect(guessOptions(table(`timestamp,v\n${T / 1000},1\n`))!.format).toBe('epoch-s'); expect(parseTime(String(T / 1000), 'epoch-s', 330)).toBe(T); expect(parseTime(String(T), 'epoch-ms', null)).toBe(T); });
   it('names the zone', () => { expect([0, 330, -210].map(offsetLabel)).toEqual(['UTC', 'UTC+05:30', 'UTC−03:30']); });
 });

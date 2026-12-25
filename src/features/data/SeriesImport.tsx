@@ -9,7 +9,7 @@ import { mappingFor, optionsFrom, removeMapping, saveMapping, useMappings } from
 import { useAllStations } from '@/data/stationStore';
 import type { CsvTable } from '@/lib/datasets/csv';
 import { NATURES, newDataset, type Field, type Nature } from '@/lib/datasets/dataset';
-import { OFFSETS, TIME_FORMATS, ambiguousDates, buildSeries, guessOptions, offsetLabel, type SeriesOptions, type TimeFormat } from '@/lib/datasets/timeSeries';
+import { OFFSETS, TIME_FORMATS, ambiguousDates, buildSeries, guessOptions, isText, offsetLabel, type SeriesOptions, type TimeFormat } from '@/lib/datasets/timeSeries';
 import { guessField, toMetric } from '@/lib/series/metricUnits';
 import { formatMoment } from '@/lib/timeAxis';
 import FieldPickers from './FieldPickers';
@@ -66,10 +66,10 @@ export default function SeriesImport({ table, fileName, onDone }: { table: CsvTa
       <fieldset><legend className="type-panel mb-2 text-ink">2. Columns</legend>
         <Table caption="Columns of the file" columns={[{ label: 'Keep' }, { label: 'Column' }, { label: 'First values' }, { label: 'What it measures, and its unit' }, { label: 'Missing', numeric: true }]}>
           {header.map((h, i) => { if (i === o.time) return null; const k = o.use.indexOf(i), on = k >= 0; return (
-            <tr key={h} className={on ? undefined : 'opacity-60'}>
+            <tr key={h}>
               <Cell className="py-2"><input type="checkbox" aria-label={`Keep ${h}`} checked={on} onChange={() => set({ use: on ? o.use.filter((x) => x !== i) : [...o.use, i].sort((a, b) => a - b) })} className="size-4 accent-(--rs-accent)" /></Cell>
               <RowHead className="py-2">{h}</RowHead><Cell className="type-caption py-2 text-ink-2">{table.rows.slice(0, 3).map((r) => r[i] || 'blank').join(', ')}</Cell>
-              <Cell className="py-1.5">{on && <FieldPickers column={h} field={fields[h]} onChange={(f) => setFields({ ...fields, [h]: f })} />}</Cell>
+              <Cell className="py-1.5">{on && <FieldPickers column={h} field={fields[h]} onChange={(f) => setFields({ ...fields, [h]: f })} />}{!on && isText(table, i) && <span className="type-caption text-ink-2">Text, so it is left out. A time series holds numbers only.</span>}</Cell>
               <Cell numeric className="py-2">{on ? built.blanks[k] : ''}</Cell>
             </tr>); })}
         </Table>

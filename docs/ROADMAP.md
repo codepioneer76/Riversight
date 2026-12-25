@@ -137,7 +137,7 @@ item is in [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Wha
 ### 25 December 2026, completion drive
 
 Imported data now reaches every workspace, and the open items of the checklist that do not depend on others were closed; see
-[CHANGELOG.md](../CHANGELOG.md) for alpha.5. Type check, lint, 301 tests, the
+[CHANGELOG.md](../CHANGELOG.md) for alpha.5. Type check, lint, 302 tests, the
 production build and `npm audit` pass, and 46 browser tests in Chromium: every page live, on the record and on imported data; both themes
 against the WCAG 2.2 A and AA rules that a program can judge; no sideways scrolling at 390, 768, 1280 and 1920 px. A file of 49,999 rows
 and a map layer of 62,000 points stay responsive. With the processor slowed four times, playback runs at 45 to 60 frames per second, and 26

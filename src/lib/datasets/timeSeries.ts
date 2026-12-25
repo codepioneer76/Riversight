@@ -65,8 +65,12 @@ export function parseTime(raw: string, format: TimeFormat, offset: number | null
   return offset === null ? new Date(y, mo - 1, d, h, mi, s, ms).getTime() : utc - offset * 60_000;
 }
 
-/** Settings that fit the look of the table. Day-first and month-first dates cannot always be told apart, so the user confirms them. */
-export function guessOptions({ header, rows }: CsvTable): SeriesOptions | null {
+/** A column with values, none of which is a number, such as remarks. A time series cannot hold it. */
+export const isText = ({ rows }: CsvTable, column: number) => { const v = rows.map((r) => (r[column] ?? '').trim()).filter(Boolean); return v.length > 0 && !v.some((x) => NUMBER.test(x)); };
+
+/** Settings that fit the look of the table. Columns of text start unticked. Day-first and month-first dates cannot always be told apart, so the user confirms them. */
+export function guessOptions(table: CsvTable): SeriesOptions | null {
+  const { header, rows } = table;
   const lower = header.map((h) => h.toLowerCase().trim());
   let time = lower.findIndex((h) => ['time', 'timestamp', 'date', 'datetime', 'date time', 'date_time'].includes(h));
   if (time < 0) time = lower.findIndex((h) => /\b(date|time|timestamp)\b/.test(h.replace(/_/g, ' ')));
@@ -76,7 +80,7 @@ export function guessOptions({ header, rows }: CsvTable): SeriesOptions | null {
   if (sample.length && sample.every((v) => /^\d{9,10}(\.\d+)?$/.test(v))) format = 'epoch-s';
   else if (sample.length && sample.every((v) => /^\d{12,13}$/.test(v))) format = 'epoch-ms';
   else if (sample.length && sample.every((v) => SLASH.test(v))) format = sample.some((v) => Number(SLASH.exec(v)![2]) > 12) ? 'mdy' : 'dmy';
-  return { time, use: header.map((_, i) => i).filter((i) => i !== time), format, offset: null, missing: [], duplicates: 'refuse', malformed: 'refuse', sort: false };
+  return { time, use: header.map((_, i) => i).filter((i) => i !== time && !isText(table, i)), format, offset: null, missing: [], duplicates: 'refuse', malformed: 'refuse', sort: false };
 }
 /** True when a day-first reading and a month-first reading are both possible for every row. */
 export const ambiguousDates = ({ rows }: CsvTable, o: SeriesOptions) => (o.format === 'dmy' || o.format === 'mdy') && rows.every((r) => { const m = SLASH.exec(r[o.time] ?? ''); return !m || (Number(m[1]) <= 12 && Number(m[2]) <= 12); });

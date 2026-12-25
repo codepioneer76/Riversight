@@ -42,7 +42,7 @@ export function levels(days = 20) {
 export async function importLevels(p: Page, station = 'Assi Ghat Station') {
   await open(p, '/data?kind=time-series', 'Data studio');
   await p.getByLabel('Data file').setInputFiles(file('gauge.csv', levels()));
-  await p.getByLabel('Keep Remark').uncheck();
+  await expect(p.getByLabel('Keep Remark')).not.toBeChecked();
   await p.getByLabel('Time zone, where a time states none').selectOption('330');
   await p.getByLabel('Name', { exact: true }).fill('Test gauge');
   await p.getByLabel('Source', { exact: true }).fill('Made up for a test');

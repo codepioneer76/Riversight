@@ -85,7 +85,8 @@ export function importTable(text: string, kind: DatasetKind): ImportResult {
 function importSeries(table: CsvTable): ImportResult {
   const o = guessOptions(table);
   if (!o) return { ok: false, problems: [{ row: null, message: 'No column is named time, timestamp or date.' }] };
-  const r = buildSeries(table, o);
+  // There is no form here to show what was left out, so a column of text is reported as a fault.
+  const r = buildSeries(table, { ...o, use: table.header.map((_, i) => i).filter((i) => i !== o.time) });
   return r.problems.length ? { ok: false, problems: r.problems } : { ok: true, columns: r.columns, rows: r.rows };
 }
 

@@ -116,7 +116,7 @@ that data is simulated unless you import your own.
 | ID | Status | Item | Evidence | What remains |
 |---|---|---|---|---|
 | QA-01 | [x] Done | Type check, lint and production build | Rerun 25 Dec 2026: pass | Nothing known |
-| QA-02 | [x] Done | Tests of calculations and data rules | Rerun 25 Dec 2026: 301 of 301 pass | Nothing known |
+| QA-02 | [x] Done | Tests of calculations and data rules | Rerun 25 Dec 2026: 302 of 302 pass | Nothing known |
 | QA-03 | [x] Done | Security advisories in the shipped packages | `npm audit --omit=dev`: 0 | Nothing known |
 | QA-04 | [x] Done | Security advisories in development tools | `npm audit`: 0 | Nothing known |
 | QA-05 | [x] Done | Browser interaction tests | `npm run test:e2e`: 46 of 46 pass | Nothing known |
