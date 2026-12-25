@@ -1,6 +1,4 @@
-import { download, expect, importLevels, inspector, main, mapService, nav, open, search, showMyData, stored, test } from './helpers';
-
-const ROUTES = ['/', '/telemetry', '/gis', '/alerts', '/reach', '/bathymetry', '/depth', '/sediment', '/hydraulics', '/river-training', '/verification', '/research', '/data', '/pressure', '/analytics', '/predictions', '/stations', '/scenarios', '/reports', '/settings', '/diagnostics'];
+import { download, expect, importLevels, inspector, main, mapService, nav, open, ROUTES, search, showMyData, stored, test } from './helpers';
 
 for (const mode of ['live', 'record', 'data'] as const) test(`every workspace opens without an error, showing ${mode === 'data' ? 'imported data of an own station' : mode}`, async ({ page }) => {
   test.setTimeout(180_000);

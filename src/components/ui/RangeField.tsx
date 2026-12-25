@@ -14,12 +14,12 @@ export default function RangeField({ label, unit, min, max, step, value, onChang
   return (
     <div className={className}>
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="type-metric text-ink-2">{label}</label>
-        <span className="flex items-center gap-1.5">
+        <label htmlFor={id} className="type-metric min-w-0 text-ink-2">{label}</label>
+        <span className="flex shrink-0 items-center gap-1.5">
           <input aria-label={`${label}, exact value`} inputMode="decimal" value={draft ?? value.toFixed(decimals)} aria-invalid={bad || undefined}
             onChange={(e) => { setDraft(e.target.value); const v = Number(e.target.value); if (e.target.value.trim() !== '' && v >= min && v <= max) onChange(v); }} onBlur={() => setDraft(null)}
             className={cn('type-td h-7 w-[4.5rem] rounded-control border bg-canvas px-2 text-right text-ink', bad ? 'border-crit' : 'border-line-strong/60')} />
-          <span className="type-unit w-6 text-ink-2">{unit}</span>
+          {unit && <span className="type-unit w-6 text-ink-2">{unit}</span>}
         </span>
       </div>
       <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 block h-5 w-full" />

@@ -8,6 +8,7 @@ import { NAVIGATION_ITEMS, NAVIGATION_SECTIONS } from '@/lib/constants';
 import ThemeControl from '@/theme/ThemeControl';
 import { WORKSPACE_ICONS } from './icons';
 import { useWorkspace } from './workspaceStore';
+import SourceSelect from './SourceSelect';
 
 export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
@@ -50,6 +51,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           ))}
         </nav>
         <div className="border-t border-line p-2">
+          <SourceSelect className="m-2 w-[calc(100%-1rem)] max-w-none sm:hidden" />
           <ThemeControl name="theme-menu" className="m-2 lg:hidden" />
           <button type="button" aria-expanded={!collapsed} onClick={() => update({ sidebarCollapsed: !collapsed })} className="type-meta hidden w-full items-center gap-2.5 rounded-control px-3 py-1.5 text-ink-2 hover:bg-interactive hover:text-ink lg:flex">
             {collapsed ? <ChevronsRight size={16} aria-hidden /> : <ChevronsLeft size={16} aria-hidden />}<span className={label}>{collapsed ? 'Expand' : 'Collapse'}</span>

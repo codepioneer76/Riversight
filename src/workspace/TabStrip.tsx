@@ -28,7 +28,7 @@ export default function TabStrip() {
           <div key={path} className={cn('group flex shrink-0 items-center border-r border-line border-t-2', active ? 'border-t-accent bg-surface' : 'border-t-transparent hover:bg-interactive/50')}>
             <Link href={path} aria-current={active ? 'page' : undefined} className={cn('type-meta flex h-full items-center pl-3.5 pr-2 -outline-offset-2', active ? 'font-medium text-ink' : 'text-ink-2')}>{item.label}</Link>
             {(tabs.length > 1 || path !== '/') && (
-              <button type="button" aria-label={`Close ${item.label}`} onClick={() => close(path)} className={cn('mr-1.5 grid size-5 place-items-center rounded-control text-ink-muted hover:bg-interactive hover:text-ink', !active && 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100')}><X size={13} /></button>
+              <button type="button" aria-label={`Close ${item.label}`} onClick={() => close(path)} className={cn('mr-1 grid size-6 place-items-center rounded-control text-ink-muted hover:bg-interactive hover:text-ink', !active && 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100')}><X size={13} /></button>
             )}
           </div>
         );

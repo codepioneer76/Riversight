@@ -137,7 +137,7 @@ export default function ForecastLab() {
 
 function Config({ every, split, tuned, config: c, change, configure, steps, unit }: Pick<ForecastSetup, 'every' | 'split' | 'tuned' | 'config'> & { change: (c: Partial<ForecastSetup>) => void; configure: (c: Partial<ForecastConfig>) => void; steps: string; unit: string }) {
   return (
-    <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2 2xl:grid-cols-4">
       <div className="space-y-4">
         <SelectField label="Series to forecast" value={every} onChange={(e) => change({ every: e.target.value as ForecastSetup['every'] })}><option value="reading">Every reading, evenly spaced</option><option value="hour">Mean of each hour</option><option value="day">Mean of each day</option></SelectField>
         <RangeField label="Training share of the range" unit="%" min={30} max={80} step={5} value={Math.round(split * 100)} onChange={(v) => change({ split: v / 100 })} />

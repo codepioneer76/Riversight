@@ -14,6 +14,8 @@ export const test = base.extend<{ errors: string[] }>({
 });
 export { expect };
 
+export const ROUTES = ['/', '/telemetry', '/gis', '/alerts', '/reach', '/bathymetry', '/depth', '/sediment', '/hydraulics', '/river-training', '/verification', '/research', '/data', '/pressure', '/analytics', '/predictions', '/stations', '/scenarios', '/reports', '/settings', '/diagnostics'];
+
 export const main = (p: Page) => p.locator('main');
 export const inspector = (p: Page) => p.getByRole('complementary', { name: 'Inspector' });
 export async function open(p: Page, path: string, title: string | RegExp) {
