@@ -1,15 +1,15 @@
 import type { MethodDraft } from '@/lib/river-training';
 import { ExpressionError, namesIn, parseExpression } from '@/lib/river-training/expression';
 
-const names = (text: string): string[] => { try { return namesIn(parseExpression(text)); } catch (e) { if (e instanceof ExpressionError) return []; throw e; } };
+const names = (text: string, tables: Record<string, number>): string[] => { try { return namesIn(parseExpression(text, tables)); } catch (e) { if (e instanceof ExpressionError) return []; throw e; } };
 const BOX = { w: 92, h: 30, dx: 142, dy: 42 };
 
 /** Which value feeds which equation. Read from the expressions, so it cannot disagree with the calculation. */
 export default function MethodGraph({ draft, selected, onSelect }: { draft: MethodDraft; selected: string | null; onSelect: (id: string) => void }) {
   const level = new Map<string, number>(draft.parameters.map((p) => [p.id, 0]));
-  const links: Array<[string, string]> = [];
+  const links: Array<[string, string]> = [], tables = Object.fromEntries(draft.tables.map((t) => [t.id, t.twoWay ? 2 : 1]));
   for (const s of draft.steps) {
-    const uses = [...new Set([s.expression, s.solve?.low ?? '', s.solve?.high ?? ''].flatMap((t) => (t.trim() ? names(t) : [])))].filter((u) => u !== s.id && level.has(u));
+    const uses = [...new Set([s.expression, s.solve?.low ?? '', s.solve?.high ?? ''].flatMap((t) => (t.trim() ? names(t, tables) : [])))].filter((u) => u !== s.id && level.has(u));
     uses.forEach((u) => links.push([u, s.id]));
     if (!level.has(s.id)) level.set(s.id, 1 + Math.max(0, ...uses.map((u) => level.get(u)!)));
   }

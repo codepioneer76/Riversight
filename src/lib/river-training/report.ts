@@ -42,6 +42,9 @@ export function buildReport({ scenario: s, methodology: m, result, verification,
     if (result.trace.length) out.push(table(['Step', 'Equation', 'Inputs', 'Result', 'Source'], result.trace.map((t) => [
       t.title, t.equation, t.inputs.map((i) => `${i.symbol} = ${i.value} ${i.unit}`).join('; '), `${t.result.symbol} = ${t.result.value} ${t.result.unit}`, cite(t.source),
     ])));
+    const read = result.trace.flatMap((t) => t.lookups ?? []);
+    if (read.length) out.push('### Values read from tables and charts', table(['Read from', 'Entered with', 'Value', 'Source'], read.map((l) => [`${l.name} (${l.kind})`, l.z === null ? l.x : `${l.x}; ${l.z}`, l.y, l.locator])));
+    if (result.checks.length) out.push('### Conditions', table(['Condition', 'Comparison', 'Outcome', 'Source'], result.checks.map((c) => [c.title, c.text, c.holds ? 'met' : 'NOT MET', cite(c.source)])));
   }
   if (result.issues.length) out.push('### Input messages', result.issues.map((i) => `- ${i.severity}: ${cell(i.message)}`).join('\n'));
 

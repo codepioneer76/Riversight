@@ -1,3 +1,4 @@
+import type { Lookup, LookupTable } from './lookup';
 import type { Unit } from './units';
 
 /** Where a value, equation or example comes from. Every scientific item must carry one. */
@@ -64,9 +65,22 @@ export interface CalculationStep {
   /** Ids of parameters or earlier results this step reads. Reading anything else is an error. */
   uses: readonly string[];
   result: { id: string; symbol: string; name: string; unit: Unit };
-  evaluate: (v: Values) => number | { value: number; convergence: ConvergenceRecord };
+  evaluate: (v: Values) => number | { value: number; convergence?: ConvergenceRecord; lookups?: Lookup[] };
   /** Values read from a printed chart or table carry a reading uncertainty. */
   readFromChart?: { uncertainty: string };
+}
+
+/** A relation between values that the source requires, or that limits where its method applies. */
+export interface ConditionDefinition {
+  id: string;
+  title: string;
+  /** As entered, for the record. */
+  text: string;
+  source: SourceReference;
+  uses: readonly string[];
+  /** `stop` ends the calculation when it is not met. `warn` lets it go on and says so. */
+  severity: 'stop' | 'warn';
+  holds: (v: Values) => boolean;
 }
 
 export interface MethodologyDefinition {
@@ -78,4 +92,6 @@ export interface MethodologyDefinition {
   reference: ReferenceDocument | null;
   parameters: readonly ParameterDefinition[];
   steps: readonly CalculationStep[];
+  tables?: readonly LookupTable[];
+  conditions?: readonly ConditionDefinition[];
 }

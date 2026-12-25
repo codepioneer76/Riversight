@@ -1,3 +1,4 @@
+import { LookupError, checkTable, type Lookup } from './lookup';
 import type { CalculationStep, ConvergenceRecord, MethodologyDefinition, SourceReference, Values } from './types';
 import type { Quantity, Unit } from './units';
 import { validateInputs, type Issue } from './validation';
@@ -12,15 +13,23 @@ export interface TraceEntry {
   result: { id: string; symbol: string; name: string; value: number; unit: Unit };
   convergence?: ConvergenceRecord;
   readFromChart?: { uncertainty: string };
+  /** Values read from tables and charts in this step. */
+  lookups?: Lookup[];
 }
+
+/** One condition of the method, checked as soon as everything it needs is known. */
+export interface CheckEntry { id: string; title: string; text: string; source: SourceReference; severity: 'stop' | 'warn'; holds: boolean }
+/** Why a calculation stopped. `math` covers division by zero, roots of negative numbers and overflow. */
+export type FailureCode = 'math' | 'no-solution' | 'outside-table' | 'condition' | 'definition';
+export interface Failure { stepId: string; code: FailureCode; message: string }
 
 interface RunIdentity { methodologyId: string; methodologyVersion: string }
 
 export type CalculationResult = RunIdentity & (
   | { status: 'awaiting-methodology'; issues: Issue[]; trace: [] }
   | { status: 'invalid-input'; issues: Issue[]; trace: [] }
-  | { status: 'failed'; issues: Issue[]; trace: TraceEntry[]; failure: { stepId: string; message: string } }
-  | { status: 'completed'; issues: Issue[]; trace: TraceEntry[]; outputs: Record<string, Quantity> }
+  | { status: 'failed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; failure: Failure }
+  | { status: 'completed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; outputs: Record<string, Quantity> }
 );
 
 export class MethodologyDefinitionError extends Error {}
@@ -46,6 +55,7 @@ export function checkDefinition(m: MethodologyDefinition): void {
     cite(p.source, `parameter "${p.id}"`);
     if (p.applicability) cite(p.applicability.source, `applicability of "${p.id}"`);
   }
+  for (const t of m.tables ?? []) { cite(t.source, `table "${t.id}"`); const wrong = checkTable(t); if (wrong.length) fail(`table "${t.id}": ${wrong[0]}`); }
   const stepIds = new Set<string>();
   for (const s of m.steps) {
     if (stepIds.has(s.id)) fail(`step "${s.id}" is defined twice.`);
@@ -55,10 +65,17 @@ export function checkDefinition(m: MethodologyDefinition): void {
     for (const u of s.uses) if (!known.has(u)) fail(`step "${s.id}" uses "${u}" before it is known.`);
     define(s.result.id);
   }
+  for (const c of m.conditions ?? []) {
+    if (stepIds.has(c.id)) fail(`condition "${c.id}" has the name of a step.`);
+    stepIds.add(c.id);
+    cite(c.source, `condition "${c.id}"`);
+    if (c.uses.length === 0) fail(`condition "${c.id}" uses no value.`);
+    for (const u of c.uses) if (!known.has(u)) fail(`condition "${c.id}" uses "${u}", which is not known.`);
+  }
 }
 
 /** Gives a step only the values it declared, so the trace always shows every input. */
-function scopedValues(step: CalculationStep, all: Values): Values {
+function scopedValues(step: Pick<CalculationStep, 'uses'>, all: Values): Values {
   const allowed = Object.fromEntries(step.uses.map((id) => [id, all[id]]));
   return new Proxy(allowed, {
     get(target, key) {
@@ -82,17 +99,37 @@ export function runCalculation(m: MethodologyDefinition, inputs: Readonly<Record
   const trace: TraceEntry[] = [];
   const outputs: Record<string, Quantity> = {};
 
+  const checks: CheckEntry[] = [], issues = [...checked.issues];
+  const stopped = (stepId: string, code: FailureCode, message: string): CalculationResult => ({ ...identity, status: 'failed', issues, trace, checks, failure: { stepId, code, message } });
+  /** Checks every condition whose values are all known by now. Returns a failure when one must stop the calculation. */
+  const checkConditions = (): CalculationResult | null => {
+    for (const c of m.conditions ?? []) {
+      if (checks.some((x) => x.id === c.id) || !c.uses.every((u) => Object.hasOwn(values, u))) continue;
+      let holds: boolean;
+      try { holds = c.holds(scopedValues(c, values)); } catch (e) { return stopped(c.id, e instanceof LookupError ? 'outside-table' : 'math', e instanceof Error ? e.message : 'The condition could not be checked.'); }
+      const { id, title, text, source, severity } = c;
+      checks.push({ id, title, text, source, severity, holds });
+      if (holds) continue;
+      const message = `${title}: ${text} is not met (${source.locator}).`;
+      if (severity === 'stop') return stopped(id, 'condition', message);
+      issues.push({ severity: 'warning', code: 'CONDITION_NOT_MET', parameterId: id, message });
+    }
+    return null;
+  };
+  const early = checkConditions();
+  if (early) return early;
+
   for (const step of m.steps) {
-    const failure = (message: string): CalculationResult => ({ ...identity, status: 'failed', issues: checked.issues, trace, failure: { stepId: step.id, message } });
+    const failure = (code: FailureCode, message: string) => stopped(step.id, code, message);
     let raw: ReturnType<CalculationStep['evaluate']>;
     try {
       raw = step.evaluate(scopedValues(step, values));
     } catch (e) {
-      return failure(e instanceof Error ? e.message : 'The step could not be calculated.');
+      return failure(e instanceof LookupError ? 'outside-table' : e instanceof RangeError ? 'no-solution' : 'definition', e instanceof Error ? e.message : 'The step could not be calculated.');
     }
-    const { value, convergence } = typeof raw === 'number' ? { value: raw, convergence: undefined } : raw;
-    if (!Number.isFinite(value)) return failure('The step did not produce a finite number.');
-    if (convergence && !convergence.converged) return failure(`The iteration did not converge in ${convergence.iterations} iterations.`);
+    const { value, convergence, lookups } = typeof raw === 'number' ? { value: raw, convergence: undefined, lookups: undefined } : raw;
+    if (!Number.isFinite(value)) return failure('math', 'The step did not produce a finite number. Look for a division by zero, a root or logarithm of a negative number, or a result that is too large.');
+    if (convergence && !convergence.converged) return failure('no-solution', `The iteration did not converge in ${convergence.iterations} iterations.`);
 
     trace.push({
       stepId: step.id, title: step.title, equation: step.equation, source: step.source,
@@ -100,10 +137,13 @@ export function runCalculation(m: MethodologyDefinition, inputs: Readonly<Record
       result: { ...step.result, value },
       ...(convergence && { convergence }),
       ...(step.readFromChart && { readFromChart: step.readFromChart }),
+      ...(lookups?.length && { lookups }),
     });
     values[step.result.id] = value;
     labels.set(step.result.id, { symbol: step.result.symbol, unit: step.result.unit });
     outputs[step.result.id] = { value, unit: step.result.unit };
+    const broken = checkConditions();
+    if (broken) return broken;
   }
-  return { ...identity, status: 'completed', issues: checked.issues, trace, outputs };
+  return { ...identity, status: 'completed', issues, trace, checks, outputs };
 }

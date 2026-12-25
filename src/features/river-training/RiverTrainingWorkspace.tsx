@@ -1,15 +1,17 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { BookOpenCheck, Calculator, ClipboardList, Download, FileText, GitCompareArrows, GraduationCap, Plus, Ruler, ShieldCheck, Trash2, Upload, Wrench } from 'lucide-react';
+import { BookOpenCheck, Calculator, ClipboardList, Download, FileText, GitCompareArrows, GraduationCap, History, Plus, Ruler, ShieldCheck, Trash2, Upload, Wrench } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import Loading from '@/components/brand/Loading';
 import Button from '@/components/ui/Button';
 import Split from '@/components/ui/Split';
 import { OFFICIAL, addDraft, removeDraft, selectMethod, useMethods } from '@/data/methodStore';
 import { useHydrated } from '@/hooks/useHydrated';
+import { siteConfig } from '@/config/siteConfig';
 import { cn } from '@/lib/cn';
+import { toCsv } from '@/lib/datasets/csv';
 import { downloadText, fileName } from '@/lib/download';
-import { DRAFT_LIMITS, emptyDraft, exportDraft, importDraft, practiceDraft, verifyCase, type MethodDraft } from '@/lib/river-training';
+import { DRAFT_LIMITS, emptyDraft, exportDraft, fingerprint, importDraft, practiceDraft, summarise, verificationRows, verifyCase, type MethodDraft } from '@/lib/river-training';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import CalculatePanel, { useCaseRun } from './CalculatePanel';
@@ -19,6 +21,7 @@ import MethodEditor from './MethodEditor';
 import MethodPanel from './MethodPanel';
 import Readiness from './Readiness';
 import ReportPanel from './ReportPanel';
+import RunsPanel from './RunsPanel';
 import ScenarioBar from './ScenarioBar';
 import SiteDataPanel from './SiteDataPanel';
 import SpurSketch from './SpurSketch';
@@ -27,11 +30,12 @@ import VerificationTable from './VerificationTable';
 import { showNumber } from './format';
 import { scenarioStore } from './scenarioStore';
 
-type Stage = 'method' | 'data' | 'calculate' | 'verify' | 'layout' | 'compare' | 'report' | 'engine';
+type Stage = 'method' | 'data' | 'calculate' | 'runs' | 'verify' | 'layout' | 'compare' | 'report' | 'engine';
 const STAGES: Array<{ id: Stage; label: string; detail: string; icon: React.ElementType }> = [
   { id: 'method', label: 'Methodology', detail: 'Reference, inputs, equations, examples', icon: BookOpenCheck },
   { id: 'data', label: 'Site data', detail: 'Values and their sources', icon: ClipboardList },
   { id: 'calculate', label: 'Calculate', detail: 'Inputs, steps and sensitivity', icon: Calculator },
+  { id: 'runs', label: 'Saved runs', detail: 'Repeat and compare calculations', icon: History },
   { id: 'verify', label: 'Verify', detail: 'Against published answers', icon: ShieldCheck },
   { id: 'layout', label: 'Layout sketch', detail: 'Walls on the reach in use', icon: Ruler },
   { id: 'compare', label: 'Compare cases', detail: 'Site data side by side', icon: GitCompareArrows },
@@ -60,12 +64,18 @@ function Studio() {
   const blocked = <Pad><p className="type-body text-ink-2">Fix the problems listed in the Methodology stage first. The calculation stays blocked until every equation is complete and has a source.</p></Pad>;
   const errors = problems.filter((p) => p.level === 'error');
   const result = run.result;
+  const exportVerification = (kind: 'csv' | 'json') => {
+    const name = `Verification of ${method!.title}`, at = new Date().toISOString();
+    if (kind === 'csv') return downloadText(fileName(name, 'csv'), toCsv(verificationRows(reports)[0].map(String), verificationRows(reports).slice(1)), 'text/csv');
+    downloadText(fileName(name, 'json'), JSON.stringify({ format: 'riversight-verification-1', notice: 'Shows whether the program reproduces published answers. It does not show that a design is safe in a real river.', producedAt: at, application: siteConfig.version, method: { title: method!.title, version: method!.version, status: method!.status, reference: method!.reference, contents: draft ? fingerprint(draft) : null }, summary: summarise(reports), examples: reports }, null, 1), 'application/json');
+  };
 
   const content: Record<Stage, ReactNode> = {
     method: draft ? <MethodEditor key={draft.id} draft={draft} problems={problems} /> : <Pad><MethodPanel method={method!} /></Pad>,
     data: scenario ? <Pad><SiteDataPanel key={scenario.id} scenario={scenario} /></Pad> : needCase,
-    calculate: !method ? blocked : method.status === 'awaiting-reference' ? <Pad><TraceTable result={result!} /></Pad> : scenario ? <CalculatePanel key={`${scenario.id}${method.id}`} scenario={scenario} method={method} run={run} /> : needCase,
-    verify: method ? <Pad><VerificationTable reports={reports} /></Pad> : blocked,
+    calculate: !method ? blocked : method.status === 'awaiting-reference' ? <Pad><TraceTable result={result!} /></Pad> : scenario ? <CalculatePanel key={`${scenario.id}${method.id}`} scenario={scenario} method={method} draft={draft} run={run} onRuns={() => setStage('runs')} /> : needCase,
+    runs: <RunsPanel />,
+    verify: method ? <Pad>{reports.length > 0 && <div className="mb-4 flex flex-wrap gap-2"><Button className="h-8" onClick={() => exportVerification('csv')}><Download size={14} aria-hidden />CSV</Button><Button className="h-8" onClick={() => exportVerification('json')}><Download size={14} aria-hidden />JSON</Button></div>}<VerificationTable reports={reports} steps={method.steps} /></Pad> : blocked,
     layout: <Pad><SpurSketch /></Pad>,
     compare: scenario ? <Pad><ComparePanel scenarios={scenarios} active={scenario} /></Pad> : needCase,
     report: scenario && method ? <Pad>{result ? <ReportPanel scenario={scenario} method={method} result={result} verification={reports} /> : <p className="type-body text-ink-2">Fill in the inputs in the Calculate stage first.</p>}</Pad> : scenario ? blocked : needCase,
@@ -85,7 +95,7 @@ function Studio() {
               </button></li>))}</ul>
           </nav>
         }
-        after={<div className="flex-1 overflow-y-auto bg-surface">{stage !== 'method' && stage !== 'layout' && stage !== 'engine' && stage !== 'verify' && <div className="border-b border-line bg-chrome px-4 py-3"><ScenarioBar scenarios={scenarios} active={scenario} /></div>}<div key={stage} className="animate-reveal">{content[stage]}</div></div>} />
+        after={<div className="flex-1 overflow-y-auto bg-surface">{stage !== 'method' && stage !== 'layout' && stage !== 'engine' && stage !== 'verify' && stage !== 'runs' && <div className="border-b border-line bg-chrome px-4 py-3"><ScenarioBar scenarios={scenarios} active={scenario} /></div>}<div key={stage} className="animate-reveal">{content[stage]}</div></div>} />
       <Inspector title={draft?.title ?? 'River training works design'} subtitle={draft ? `Your method, version ${draft.version}` : 'The professor’s method'}>
         {draft && <InspectorSection title="Problems">{problems.length === 0 ? <p className="type-body text-ink-2">None. The method can run.</p> : <ul className="type-caption space-y-2">{problems.slice(0, 30).map((p, i) => <li key={i} className={cn('border-l-2 pl-2.5', p.level === 'error' ? 'border-crit' : 'border-warn')}><strong className="font-semibold text-ink">{p.where}.</strong> <span className="text-ink-2">{p.message}</span></li>)}</ul>}</InspectorSection>}
         {result?.status === 'completed' && scenario && <InspectorSection title={`Results for ${scenario.name}`}><PropertyList items={result.trace.map((t) => [t.result.name, showNumber(Number(t.result.value.toPrecision(5))), t.result.unit === '1' ? undefined : t.result.unit])} /></InspectorSection>}

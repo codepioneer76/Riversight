@@ -2,11 +2,13 @@
  * A small, safe formula language for equations the user copies from a reference.
  * It never runs text as code. It holds no engineering knowledge of its own.
  */
+import type { LookupTable } from './lookup';
 import { UNITS, dimensionOf, type Dimension, type Unit } from './units';
 
 export type Node =
   | { t: 'num'; v: number } | { t: 'id'; name: string } | { t: 'neg'; a: Node }
-  | { t: 'bin'; op: '+' | '-' | '*' | '/' | '^' | '<' | '<=' | '>' | '>='; a: Node; b: Node } | { t: 'call'; fn: string; args: Node[] };
+  | { t: 'bin'; op: '+' | '-' | '*' | '/' | '^' | '<' | '<=' | '>' | '>='; a: Node; b: Node } | { t: 'call'; fn: string; args: Node[] }
+  | { t: 'table'; id: string; args: Node[] };
 
 const FUNCTIONS: Record<string, [min: number, max: number, f: (...x: number[]) => number]> = {
   sqrt: [1, 1, Math.sqrt], abs: [1, 1, Math.abs], exp: [1, 1, Math.exp], ln: [1, 1, Math.log], log10: [1, 1, Math.log10],
@@ -22,7 +24,8 @@ const MAX_LENGTH = 1000, MAX_DEPTH = 60;
 /** Characters people paste from documents. */
 const PLAIN: Record<string, string> = { '×': '*', '·': '*', '÷': '/', '−': '-', '–': '-', '≤': '<=', '≥': '>=', '[': '(', ']': ')', '{': '(', '}': ')', 'π': 'pi', '²': '^2', '³': '^3' };
 
-export function parseExpression(text: string): Node {
+/** `tables` are the names that may be read like functions, with the number of values each one takes. */
+export function parseExpression(text: string, tables: Readonly<Record<string, number>> = {}): Node {
   if (text.length > MAX_LENGTH) throw new ExpressionError(`Use ${MAX_LENGTH} characters or fewer.`);
   const src = [...text].map((c) => PLAIN[c] ?? c).join('');
   const tokens: string[] = [];
@@ -55,11 +58,13 @@ export function parseExpression(text: string): Node {
     if (!/^[A-Za-z]/.test(t)) throw new ExpressionError(`"${t}" is out of place.`);
     if (t === 'pi') return { t: 'num', v: Math.PI } as Node;
     if (tokens[i] !== '(') { if (RESERVED.has(t)) throw new ExpressionError(`${t} needs brackets, for example ${t}(x).`); return { t: 'id', name: t } as Node; }
-    if (!Object.hasOwn(FUNCTIONS, t)) throw new ExpressionError(`"${t}" is not a function. To multiply, write ${t}*( … ).`);
+    const table = Object.hasOwn(tables, t);
+    if (!table && !Object.hasOwn(FUNCTIONS, t)) throw new ExpressionError(`"${t}" is not a function or a table. To multiply, write ${t}*( … ).`);
     i++;
     const args = [compare()];
     while (eat(',')) args.push(compare());
     need(')');
+    if (table) { if (args.length !== tables[t]) throw new ExpressionError(`The table ${t} takes ${tables[t]} value${tables[t] === 1 ? '' : 's'}.`); return { t: 'table', id: t, args } as Node; }
     const [lo, hi] = FUNCTIONS[t];
     if (args.length < lo || args.length > hi) throw new ExpressionError(`${t} takes ${lo === hi ? lo : `${lo} to ${hi}`} value${hi === 1 ? '' : 's'}.`);
     return { t: 'call', fn: t, args } as Node;
@@ -72,20 +77,29 @@ export function parseExpression(text: string): Node {
 /** Names the expression reads, in order of first use. */
 export function namesIn(n: Node): string[] {
   const out = new Set<string>();
-  const walk = (x: Node) => { if (x.t === 'id') out.add(x.name); else if (x.t === 'neg') walk(x.a); else if (x.t === 'bin') { walk(x.a); walk(x.b); } else if (x.t === 'call') x.args.forEach(walk); };
+  const walk = (x: Node) => { if (x.t === 'id') out.add(x.name); else if (x.t === 'neg') walk(x.a); else if (x.t === 'bin') { walk(x.a); walk(x.b); } else if (x.t === 'call' || x.t === 'table') x.args.forEach(walk); };
   walk(n);
   return [...out];
 }
+/** Tables the expression reads. */
+export function tablesIn(n: Node): string[] {
+  const out = new Set<string>();
+  const walk = (x: Node) => { if (x.t === 'table') out.add(x.id); if (x.t === 'neg') walk(x.a); else if (x.t === 'bin') { walk(x.a); walk(x.b); } else if (x.t === 'call' || x.t === 'table') x.args.forEach(walk); };
+  walk(n);
+  return [...out];
+}
+export type TableReaders = Readonly<Record<string, (...x: number[]) => number>>;
 
-export function evaluate(n: Node, v: Readonly<Record<string, number>>): number {
+export function evaluate(n: Node, v: Readonly<Record<string, number>>, tables: TableReaders = {}): number {
   switch (n.t) {
     case 'num': return n.v;
     case 'id': return v[n.name];
-    case 'neg': return -evaluate(n.a, v);
+    case 'neg': return -evaluate(n.a, v, tables);
+    case 'table': return tables[n.id](...n.args.map((a) => evaluate(a, v, tables)));
     // Only the chosen branch is calculated, so the other may be impossible.
-    case 'call': return n.fn === 'if' ? evaluate(evaluate(n.args[0], v) ? n.args[1] : n.args[2], v) : FUNCTIONS[n.fn][2](...n.args.map((a) => evaluate(a, v)));
+    case 'call': return n.fn === 'if' ? evaluate(evaluate(n.args[0], v, tables) ? n.args[1] : n.args[2], v, tables) : FUNCTIONS[n.fn][2](...n.args.map((a) => evaluate(a, v, tables)));
     case 'bin': {
-      const a = evaluate(n.a, v), b = evaluate(n.b, v);
+      const a = evaluate(n.a, v, tables), b = evaluate(n.b, v, tables);
       switch (n.op) {
         case '+': return a + b; case '-': return a - b; case '*': return a * b; case '/': return a / b; case '^': return a ** b;
         case '<': return Number(a < b); case '<=': return Number(a <= b); case '>': return Number(a > b); case '>=': return Number(a >= b);
@@ -109,7 +123,7 @@ class Mismatch extends Error {}
  * Compares the units on both sides. A mismatch is a hint, not an error: many
  * published equations are empirical, and their coefficients carry units.
  */
-export function unitHint(n: Node, units: Readonly<Record<string, Unit>>, result: Unit | 'zero'): string | null {
+export function unitHint(n: Node, units: Readonly<Record<string, Unit>>, result: Unit | 'zero', tables: Readonly<Record<string, Pick<LookupTable, 'name' | 'x' | 'y' | 'z'>>> = {}): string | null {
   const of = (x: Node): Powers => {
     switch (x.t) {
       case 'num': return [0, 0, 0];
@@ -128,6 +142,16 @@ export function unitHint(n: Node, units: Readonly<Record<string, Unit>>, result:
         if (x.op === '/') return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
         if (!same(a, b)) throw new Mismatch(`Adds or compares ${say(a)} with ${say(b)}.`);
         return x.op === '+' || x.op === '-' ? a : [0, 0, 0];
+      }
+      case 'table': {
+        const t = tables[x.id];
+        x.args.forEach((arg, i) => {
+          const axis = i === 0 ? t.x : t.z!, got = of(arg);
+          if (!same(got, POWERS[dimensionOf(axis.unit)])) throw new Mismatch(`${t.name} is entered with ${say(got)}, but its ${axis.name} is in ${axis.unit === '1' ? 'no unit' : axis.unit}.`);
+          // The number goes in as it is, so millimetres must not meet a table in metres.
+          if (arg.t === 'id' && UNITS[units[arg.name]].toSI !== UNITS[axis.unit].toSI) throw new Mismatch(`${t.name} expects ${axis.name} in ${axis.unit}, but ${arg.name} is in ${units[arg.name]}.`);
+        });
+        return POWERS[dimensionOf(t.y.unit)];
       }
       case 'call': {
         const a = x.args.map(of);

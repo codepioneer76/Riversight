@@ -1,7 +1,7 @@
 import { ProvenanceTag } from '@/components/ui/Provenance';
 import Status, { type Tone } from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
-import { summarise, type CaseReport } from '@/lib/river-training';
+import { summarise, type CalculationStep, type CaseReport } from '@/lib/river-training';
 import { showNumber, showQuantity } from './format';
 
 const OUTCOME: Record<CaseReport['outcome'], [Tone, string]> = { passed: ['ok', 'Passed'], failed: ['crit', 'Failed'], 'not-run': ['unavailable', 'Not run'] };
@@ -10,7 +10,9 @@ const COLUMNS = [
   { label: 'Relative error', numeric: true }, { label: 'Tolerance basis' }, { label: 'Outcome' },
 ];
 
-export default function VerificationTable({ reports }: { reports: CaseReport[] }) {
+export default function VerificationTable({ reports, steps = [] }: { reports: CaseReport[]; steps?: readonly CalculationStep[] }) {
+  // A result that a later equation reads is a step on the way, not an answer of the method.
+  const between = new Set(steps.flatMap((s) => s.uses));
   if (reports.length === 0) {
     return (
       <div className="type-body max-w-[75ch] space-y-3 text-ink-2">
@@ -31,7 +33,7 @@ export default function VerificationTable({ reports }: { reports: CaseReport[] }
             <Table caption={`Comparison for ${r.title}`} columns={COLUMNS}>
               {r.comparisons.map((c) => (
                 <tr key={c.resultId}>
-                  <RowHead>{c.resultId}</RowHead>
+                  <RowHead>{c.resultId}{between.has(c.resultId) && <span className="type-caption ml-2 font-normal text-ink-2">intermediate</span>}</RowHead>
                   <Cell numeric>{showQuantity(c.expected.value, c.expected.unit)}</Cell>
                   <Cell numeric>{c.actual === null ? 'None' : showQuantity(c.actual, c.expected.unit)}</Cell>
                   <Cell numeric>{c.absoluteError === null ? 'None' : showNumber(c.absoluteError)}</Cell>

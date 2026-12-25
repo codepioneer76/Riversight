@@ -3,7 +3,8 @@ import type { MethodologyDefinition, Range } from './types';
 
 export interface Issue {
   severity: 'error' | 'warning';
-  code: 'MISSING' | 'NOT_FINITE' | 'WRONG_UNIT' | 'OUT_OF_RANGE' | 'OUTSIDE_APPLICABILITY' | 'UNKNOWN_INPUT';
+  code: 'MISSING' | 'NOT_FINITE' | 'WRONG_UNIT' | 'OUT_OF_RANGE' | 'OUTSIDE_APPLICABILITY' | 'UNKNOWN_INPUT' | 'CONDITION_NOT_MET';
+  /** The input, or the condition, that the message is about. */
   parameterId: string;
   message: string;
 }

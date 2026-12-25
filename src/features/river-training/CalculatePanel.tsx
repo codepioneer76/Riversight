@@ -1,12 +1,15 @@
 'use client';
-import { Eraser } from 'lucide-react';
+import { useState } from 'react';
+import { Eraser, Save } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { CONTROL } from '@/components/ui/Field';
 import Pane, { PaneGrid } from '@/components/ui/Pane';
 import { ProvenanceNote } from '@/components/ui/Provenance';
+import { siteConfig } from '@/config/siteConfig';
 import { useMethodInputs } from '@/data/methodStore';
+import { saveRun, useRuns } from '@/data/runStore';
 import { cn } from '@/lib/cn';
-import { describeRange, dimensionOf, runCalculation, toNumber, unitsFor, type CalculationResult, type MethodologyDefinition, type Quantity, type Scenario } from '@/lib/river-training';
+import { describeRange, dimensionOf, makeRun, runCalculation, toNumber, unitsFor, type CalculationResult, type MethodDraft, type MethodologyDefinition, type Quantity, type Scenario } from '@/lib/river-training';
 import { UnitSelect } from './MethodEditor';
 import Sensitivity from './Sensitivity';
 import TraceTable from './TraceTable';
@@ -21,9 +24,14 @@ export function useCaseRun(scenario: Scenario | null, method: MethodologyDefinit
 }
 
 /** Inputs for one engineering case, each typed in or taken from its site data, and the calculation they give. */
-export default function CalculatePanel({ scenario, method, run }: { scenario: Scenario; method: MethodologyDefinition; run: ReturnType<typeof useCaseRun> }) {
+export default function CalculatePanel({ scenario, method, draft, run, onRuns }: { scenario: Scenario; method: MethodologyDefinition; draft: MethodDraft | null; onRuns: () => void; run: ReturnType<typeof useCaseRun> }) {
   const { entries, setEntries, inputs, complete, result } = run;
-  const issues = result?.issues ?? [];
+  const issues = result?.issues ?? [], count = useRuns().length;
+  const [saved, setSaved] = useState('');
+  const save = async () => {
+    const r = draft && makeRun({ id: crypto.randomUUID(), name: `${scenario.name}, run ${count + 1}`.slice(0, 160), at: new Date().toISOString(), appVersion: siteConfig.version, caseId: scenario.id, caseName: scenario.name, method: draft, inputs: Object.fromEntries(draft.parameters.map((p) => [p.id, entries[p.id]])) });
+    setSaved(r ? ((await saveRun(r)) ?? `${r.name} saved.`) : 'This method cannot run yet.');
+  };
   return (
     <PaneGrid>
       <Pane title="Inputs" note={scenario.name} actions={<Button className="h-8" onClick={() => setEntries({})}><Eraser size={14} aria-hidden />Clear</Button>}>
@@ -43,7 +51,7 @@ export default function CalculatePanel({ scenario, method, run }: { scenario: Sc
           })}
         </ul>
       </Pane>
-        <Pane title="Calculation" note={`${method.title}, version ${method.version}`}>
+        <Pane title="Calculation" note={`${method.title}, version ${method.version}`} actions={draft && <>{saved && <span role="status" className="type-caption text-ink-2">{saved} <button type="button" onClick={onRuns} className="text-accent underline underline-offset-2">See saved runs</button></span>}<Button className="h-8" disabled={!complete} onClick={() => void save()}><Save size={14} aria-hidden />Save this run</Button></>}>
         <div className="mb-4"><ProvenanceNote kind="unverified">This method was typed in by the user and has not been approved. The results are arithmetic on those equations, not a design.</ProvenanceNote></div>
         {result ? <TraceTable result={result} /> : <p className="type-body text-ink-2">Fill in every input. Each step will then show its equation, values, result and page.</p>}</Pane>
         {complete && result?.status === 'completed' && <Sensitivity key={method.id} method={method} inputs={inputs} />}

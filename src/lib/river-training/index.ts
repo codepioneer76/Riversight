@@ -1,5 +1,6 @@
 export * from './engine';
 export * from './iteration';
+export * from './lookup';
 export * from './registry';
 export * from './report';
 export * from './scenario';
@@ -9,3 +10,4 @@ export * from './validation';
 export * from './verification';
 export * from './compare';
 export * from './draft';
+export * from './runs';
