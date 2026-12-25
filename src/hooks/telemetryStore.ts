@@ -54,6 +54,8 @@ export interface TelemetryState extends Timeline {
   allStations: Station[];
   /** The long series behind the view. In live mode, the record. */
   archive: Archive;
+  /** Imported data was on screen last time and is still being read. */
+  waiting: boolean;
   /** True when at least one station has imported readings. */
   hasData: boolean;
   /** Alert rules in force for the data on screen. */
@@ -87,7 +89,7 @@ export function readTimeline(x: unknown): Timeline {
 const saved = createPersistentStore<Timeline>('riversight.timeline.v1', TIMELINE, readTimeline);
 
 const MAX_EVENTS = 300;
-const EMPTY: TelemetryState = { ...TIMELINE, isLive: true, playing: false, condition: BASELINE, history: {}, events: [], confirmed: {}, stations: mockStations, allStations: mockStations, archive: simulatedArchive(AS_DRAWN), hasData: false, rules: DEMO_BOOK };
+const EMPTY: TelemetryState = { ...TIMELINE, isLive: true, playing: false, condition: BASELINE, history: {}, events: [], confirmed: {}, stations: mockStations, allStations: mockStations, archive: simulatedArchive(AS_DRAWN), waiting: false, hasData: false, rules: DEMO_BOOK };
 const listeners = new Set<() => void>();
 let state: TelemetryState = EMPTY;
 let loaded = false;
@@ -233,15 +235,15 @@ function load() {
   loaded = true;
   const last = saved.getSnapshot(), handled = handledStore.getSnapshot();
   handled.acknowledged.forEach((id) => acknowledged.add(id)); handled.resolved.forEach((id) => resolved.add(id));
-  // Imported data is read a moment later. Until then the record is shown, labelled as what it is.
+  // Imported data is read a moment later. Until then every workspace says that it is reading, so simulated values never flash up in its place.
   const waiting = last.mode === 'data' ? last : null;
-  state = { ...state, ...last, ...(waiting && { mode: 'record' as const, ...(last.otherSpan ?? spanOf(TIMELINE)), otherSpan: spanOf(last) }) };
+  state = { ...state, ...last, waiting: waiting !== null, ...(waiting && { mode: 'record' as const, ...(last.otherSpan ?? spanOf(TIMELINE)), otherSpan: spanOf(last) }) };
   state = { ...state, ...derive(state) };
   if (state.mode === 'record') state = { ...state, ...archiveView(state) };
   stationStore.subscribe(() => rebuild());
   ruleStore.subscribe(() => { rebuild(); rescanLive(); if (state.mode === 'live') publish(live); });
   datasetCollection.subscribe(() => { imported = importedArchive(allDatasets()); rebuild(); });
-  if (waiting) void datasetCollection.ready().then(() => { imported = importedArchive(allDatasets()); rebuild(); if (state.hasData) telemetryStore.setMode('data'); });
+  if (waiting) void datasetCollection.ready().then(() => { imported = importedArchive(allDatasets()); rebuild(); if (state.hasData) telemetryStore.setMode('data'); publish({ waiting: false }); });
 }
 
 function handle(ids: string[], close: boolean) {

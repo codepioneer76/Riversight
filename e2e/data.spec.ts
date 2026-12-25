@@ -1,0 +1,88 @@
+import { download, expect, file, importLevels, inspector, main, open, showMyData, test } from './helpers';
+
+test('an imported series is mapped, linked and used by every workspace', async ({ page }) => {
+  await importLevels(page);
+  await showMyData(page);
+  for (const [path, title] of [['/telemetry', 'Telemetry'], ['/analytics', 'Historical analytics'], ['/predictions', 'Forecast lab'], ['/', 'Command center'], ['/gis', 'GIS studio'], ['/alerts', 'Alerts and incidents'], ['/reports', 'Reports']]) {
+    await open(page, path, title);
+    await expect(main(page).getByText(/Not checked by RIVERSIGHT/).first(), path).toBeVisible();
+  }
+});
+
+test('simulated and imported readings are never on screen together', async ({ page }) => {
+  await importLevels(page);
+  await open(page, '/telemetry', 'Telemetry');
+  await expect(main(page).getByText('Simulated').first()).toBeVisible();
+  await showMyData(page);
+  const stations = main(page).getByLabel('Station').first();
+  await expect(stations.locator('option')).toHaveCount(1);
+  await expect(main(page).getByText('Your data').first()).toBeVisible();
+  await page.reload();
+  await expect(main(page).getByText('Your data').first()).toBeVisible();
+});
+
+test('the same statistics appear in Telemetry, history and the report', async ({ page }) => {
+  await importLevels(page);
+  await showMyData(page);
+  await open(page, '/analytics', 'Historical analytics');
+  const highest = await inspector(page).locator('dt', { hasText: 'Highest' }).locator('xpath=following-sibling::dd').innerText();
+  await open(page, '/telemetry', 'Telemetry');
+  await expect(main(page).getByRole('row').filter({ hasText: 'Water level' }).filter({ hasText: highest }).first()).toBeVisible();
+  await open(page, '/reports', 'Reports');
+  await page.getByLabel('Assi Ghat Station').check();
+  await expect(page.frameLocator('iframe').getByRole('row').filter({ hasText: 'Water level' }).filter({ hasText: highest }).first()).toBeVisible();
+  await expect(page.frameLocator('iframe').getByText(/were imported by the user/)).toBeVisible();
+});
+
+test('a faulty file is explained, and faults are handled only as chosen', async ({ page }) => {
+  await open(page, '/data?kind=time-series', 'Data studio');
+  await page.getByLabel('Data file').setInputFiles(file('bad.csv', 'time,level_m\n2026-07-01T06:00,5\n2026-07-01T07:00,oops\n2026-07-01T07:00,6\n'));
+  await expect(page.getByText('Cannot be imported as it is')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Import/, exact: false }).last()).toBeDisabled();
+  await page.getByLabel('Malformed rows').selectOption('skip');
+  await expect(page.getByText('2 of 3 rows ready')).toBeVisible();
+  await expect(page.getByText(/Its history will say: Left out 1 malformed row: 3/)).toBeVisible();
+});
+
+test('a measure of a station takes one source only', async ({ page }) => {
+  await importLevels(page);
+  await page.getByRole('button', { name: 'Import a file' }).click();
+  await page.getByLabel('Drop a file here, or paste its contents').fill('time,level_m\n2026-07-01T06:00,5\n2026-07-01T07:00,6\n');
+  await page.getByLabel('Station these readings belong to').selectOption({ label: 'Assi Ghat Station (demonstration)' });
+  await expect(page.getByText(/already supplied by “Test gauge”/)).toBeVisible();
+});
+
+test('details, versions and export of a dataset', async ({ page }) => {
+  await importLevels(page);
+  await main(page).getByRole('button', { name: 'Details' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Renamed gauge');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText('Renamed from “Test gauge”')).toBeVisible();
+  const out = await download(page, page.getByRole('button', { name: 'JSON with history' }));
+  const d = JSON.parse(out.text).dataset;
+  expect([out.name, d.revision, d.rows.length, d.stationId]).toEqual(['Renamed gauge.json', 3, 474, 'STN-003']);
+  expect(d.rows[50][1]).toBeNull();
+  await page.reload();
+  await expect(main(page).getByRole('button', { name: /Renamed gauge/ })).toBeVisible();
+  await inspector(page).getByRole('button', { name: 'Remove dataset' }).click();
+  await inspector(page).getByRole('button', { name: 'Remove dataset' }).click();
+  await expect(main(page).getByText('None yet.')).toBeVisible();
+});
+
+test('two datasets can be compared', async ({ page }) => {
+  await importLevels(page);
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await page.getByLabel('Add a column').selectOption({ label: 'Test gauge, Water level (m)' });
+  await page.getByLabel('Add a column').selectOption({ label: 'Test gauge, Discharge (m3/s)' });
+  await expect(page.getByRole('region', { name: 'Agreement' }).getByText('Different units').first()).toBeVisible();
+});
+
+test('forecasts are tested on data that no setting has seen', async ({ page }) => {
+  await importLevels(page);
+  await showMyData(page);
+  await open(page, '/predictions', 'Forecast lab');
+  await expect(main(page).getByText(/which no setting has seen/)).toBeVisible();
+  await expect(main(page).getByRole('region', { name: 'Error of each method' }).getByRole('row')).toHaveCount(6);
+  const out = await download(page, page.getByRole('button', { name: 'JSON', exact: true }));
+  expect(JSON.parse(out.text)).toMatchObject({ data: 'imported by the user', warning: expect.stringContaining('Not a flood') });
+});

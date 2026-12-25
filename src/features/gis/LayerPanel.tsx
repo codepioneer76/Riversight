@@ -5,12 +5,11 @@ import Button from '@/components/ui/Button';
 import { CONTROL, SelectField, TextArea, TextField } from '@/components/ui/Field';
 import RangeField from '@/components/ui/RangeField';
 import { changeLayer, layerCollection } from '@/data/layerStore';
-import { CANVAS_POINTS } from '@/features/map/ImportedLayers';
 import type { MapSelection } from '@/features/map/MapView';
 import { cn } from '@/lib/cn';
 import { downloadText, fileName } from '@/lib/download';
 import { formatArea, formatDistance } from '@/lib/geo/geodesy';
-import { LAYER_COLORS, NO_QUERY, featureName, findFeatures, propertyNames, sizeOf, type FeatureQuery, type LayerColor, type MapLayer } from '@/lib/geo/layers';
+import { CANVAS_POINTS, LAYER_COLORS, NO_QUERY, featureName, findFeatures, propertyNames, sizeOf, type FeatureQuery, type LayerColor, type MapLayer } from '@/lib/geo/layers';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 
 const SHOWN = 100;

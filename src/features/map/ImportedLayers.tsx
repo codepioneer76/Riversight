@@ -2,12 +2,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import { GeoJSON, Pane } from 'react-leaflet';
-import { featureName, type MapLayer } from '@/lib/geo/layers';
+import { CANVAS_POINTS, featureName, type MapLayer } from '@/lib/geo/layers';
 import { useTheme } from '@/theme/useTheme';
 import type { MapSelection } from './MapView';
 
-/** Above this many points a layer is painted on one canvas, because the browser would struggle with that many shapes. */
-export const CANVAS_POINTS = 5000;
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 interface Props { layers: MapLayer[]; selection: MapSelection | null; onSelect: (s: MapSelection) => void }

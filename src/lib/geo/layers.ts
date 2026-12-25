@@ -7,6 +7,9 @@ export type LayerColor = keyof typeof LAYER_COLORS;
 export interface LayerStyle { color: LayerColor; weight: number; fill: number; opacity: number; dashed: boolean }
 export const PLAIN_STYLE: LayerStyle = { color: 'series-3', weight: 2.5, fill: 0.15, opacity: 1, dashed: false };
 
+/** Above this many points a layer is painted on one canvas, because a browser struggles with that many separate shapes. */
+export const CANVAS_POINTS = 5000;
+
 export interface MapLayer {
   id: string;
   name: string;
