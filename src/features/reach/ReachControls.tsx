@@ -29,4 +29,4 @@ export function SectionSlider({ className }: { className?: string }) {
 /** What the reach is, for the workspace heading. */
 export const reachData = (r: Reach, warning: string) => (r.synthetic
   ? ({ kind: 'simulated', text: `Synthetic terrain, ${r.length / 1000} km long. ${warning}` } as const)
-  : ({ kind: 'none', text: `Your survey “${r.name}”, ${r.stations.length} sections. Source: ${r.source}. Not checked by RIVERSIGHT.` } as const));
+  : ({ kind: 'imported', text: `“${r.name}”, ${r.stations.length} sections. Source: ${r.source}. Heights: ${r.datum || 'reference not stated'}. Not checked by RIVERSIGHT.` } as const));

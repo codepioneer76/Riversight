@@ -1,6 +1,6 @@
 export const siteConfig = {
   name: 'RIVERSIGHT',
-  description: 'River monitoring, GIS and river-engineering research platform. All monitoring data is simulated.',
+  description: 'River monitoring, GIS and river-engineering research platform. Built-in readings are simulated; you can import your own.',
   version: '2.0.0-alpha.4',
   attribution: 'Student research project. Not endorsed by, or operated for, any institution or government body.',
 };

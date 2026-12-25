@@ -7,6 +7,8 @@ export interface Reach {
   id: string;
   name: string;
   source: string;
+  /** Height reference in the user's words. Empty when not stated. */
+  datum: string;
   synthetic: boolean;
   stations: ReachStation[];
   length: number;
@@ -22,7 +24,7 @@ export interface Reach {
 
 export const SYNTHETIC_ID = 'synthetic';
 export const SYNTHETIC: Reach = {
-  id: SYNTHETIC_ID, name: 'Synthetic reach', source: 'Drawing rule in src/lib/reach/syntheticReach.ts', synthetic: true,
+  id: SYNTHETIC_ID, name: 'Synthetic reach', source: 'Drawing rule in src/lib/reach/syntheticReach.ts', datum: 'Water surface of the drawing, 0 m', synthetic: true,
   stations: syntheticReach, length: REACH_LENGTH, spacing: REACH.spacing, bed: [BED_RANGE[0], BED_RANGE[1]], stage: [-3, 4], start: 0, width: 2 * REACH.halfWidth,
 };
 
@@ -50,7 +52,7 @@ export function surveyReach(d: Dataset): Reach {
   const top = Math.ceil(Math.max(...banks) * 10) / 10, bottom = Math.floor(lo * 10) / 10;
   const gaps = stations.slice(1).map((s, i) => s.chainage - stations[i].chainage);
   const reach: Reach = {
-    id: d.id, name: d.name, source: d.source, synthetic: false, stations, length: stations[stations.length - 1].x, bed: [lo, hi],
+    id: d.id, name: d.name, source: d.source, datum: d.datum, synthetic: false, stations, length: stations[stations.length - 1].x, bed: [lo, hi],
     spacing: gaps.every((g) => Math.abs(g - gaps[0]) < 1e-6) ? gaps[0] : null,
     stage: [bottom, Math.max(top, bottom + 0.1)], start: Math.max(bottom, Math.floor(Math.min(...banks) * 10) / 10), width: Math.max(...stations.map((s) => s.section[s.section.length - 1].distance - s.section[0].distance)),
   };

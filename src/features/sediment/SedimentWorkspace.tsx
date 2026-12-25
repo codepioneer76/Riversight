@@ -14,14 +14,17 @@ import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { useDatasets } from '@/data/datasetStore';
 import { sedimentZones } from '@/data/riverGeoJSON';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
+import { useDataLabel, useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
 import type { TelemetryReading } from '@/types/telemetry';
+import { NATURES, type Dataset } from '@/lib/datasets/dataset';
+import { usualStep } from '@/lib/series/archive';
+import { METRIC_UNITS, toMetric } from '@/lib/series/metricUnits';
 import { thin } from '@/lib/simulation/record';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { exportTime, formatDuration } from '@/lib/formatters';
 import { gradationSummary, type SievePoint } from '@/lib/sediment/gradation';
-import { loadSeries, toTonnesPerDay } from '@/lib/sediment/load';
+import { coveredTime, loadSeries, toTonnesPerDay } from '@/lib/sediment/load';
 import { correlation, summarise } from '@/lib/stats';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
@@ -32,55 +35,64 @@ const NONE: TelemetryReading[] = [];
 const zones = [...sedimentZones].sort((a, b) => a.fromKm - b.fromKm);
 const SIEVES = [0.01, 0.1, 1, 10, 100];
 
+type Pick = [column: number, unit: string];
+const WANT = ['sedimentConcentration', 'discharge'] as const;
+/** The columns that the dataset itself says are concentration and discharge, with their units. */
+const suggested = (d: Dataset | undefined): [Pick, Pick] => WANT.map((m): Pick => { const i = d?.fields.findIndex((f) => f.metric === m) ?? -1; return i < 0 ? [0, ''] : [i + 1, d!.fields[i].unit]; }) as [Pick, Pick];
+
 export default function SedimentWorkspace() {
   const { stationId, update } = useWorkspace();
   const series = useDatasets('time-series');
   const [source, setSource] = useState('');
-  const [columns, setColumns] = useState<[number, number]>([0, 0]);
+  const [columns, setColumns] = useState<[Pick, Pick]>([[0, ''], [0, '']]);
+  const label = useDataLabel('Concentration and discharge are drawn or generated, so any link between them is part of the drawing.');
   const dataset = series.find((d) => d.id === source) ?? null;
-  const { stations, mode, cursor } = useTelemetryState();
+  const { stations, mode, cursor, archive } = useTelemetryState();
   const usable = stations.filter((s) => s.status === 'active' && s.sensors.includes('discharge') && s.sensors.includes('sedimentConcentration'));
   const station = usable.find((s) => s.id === stationId) ?? usable[0];
   const history = useRangeReadings()[station?.id ?? ''] ?? NONE;
-  const record = mode === 'record' && !dataset;
-  const [c, q] = columns;
-  const readings = useMemo(() => (dataset ? (c > 0 && q > 0 ? dataset.rows.map((r) => ({ timestamp: r[0], sedimentConcentration: r[c], discharge: r[q] })) : []) : history), [dataset, c, q, history]);
-  const loads = useMemo(() => loadSeries(readings), [readings]);
+  const record = mode !== 'live' && !dataset;
+  const [[c, cUnit], [q, qUnit]] = columns, kc = toMetric('sedimentConcentration', cUnit), kq = toMetric('discharge', qUnit);
+  const readings = useMemo(() => (dataset ? (c > 0 && q > 0 && kc !== null && kq !== null ? dataset.rows.map((r) => ({ timestamp: r[0], sedimentConcentration: r[c] * kc, discharge: r[q] * kq })) : []) : history), [dataset, c, q, kc, kq, history]);
+  const both = useMemo(() => readings.filter((x) => Number.isFinite(x.discharge) && Number.isFinite(x.sedimentConcentration)), [readings]);
+  const ownId = `${station?.id ?? ''}`, between = useMemo(() => usualStep(both.map((x) => x.timestamp)), [both]);
+  const gap = 3 * (dataset ? between : mode === 'live' ? Infinity : archive.step(ownId, 'sedimentConcentration'));
+  const loads = useMemo(() => loadSeries(both, gap), [both, gap]);
   const stats = summarise(loads.map((l) => l.load));
-  const r = correlation(readings.map((x) => x.discharge), readings.map((x) => x.sedimentConcentration));
+  const r = correlation(both.map((x) => x.discharge), both.map((x) => x.sedimentConcentration));
   const total = loads.length ? loads[loads.length - 1].cumulative : 0;
-  const span = loads.length > 1 ? loads[loads.length - 1].timestamp - loads[0].timestamp : 0;
+  const span = coveredTime(loads, gap), whole = loads.length > 1 ? loads[loads.length - 1].timestamp - loads[0].timestamp : 0;
 
   return (
-    <Workspace title="Sediment" data={dataset ? { kind: 'none', text: `Your dataset “${dataset.name}”. Source: ${dataset.source}` } : { kind: 'simulated', text: 'Concentration and discharge are drawn or generated, so any link between them is part of the drawing.' }}
+    <Workspace title="Sediment" data={dataset ? { kind: 'imported', text: `“${dataset.name}”, ${NATURES[dataset.nature].toLowerCase()}. Source: ${dataset.source}. Not checked by RIVERSIGHT.` } : label}
       toolbar={
         <>
           <label className="type-metric flex items-center gap-2 text-ink-2">Source
-            <select value={dataset ? source : station?.id ?? ''} onChange={(e) => { const v = e.target.value; if (stations.some((x) => x.id === v)) { setSource(''); update({ stationId: v }); } else { setSource(v); setColumns([0, 0]); } }} className="type-td h-9 max-w-60 rounded-control border border-line-strong bg-canvas px-2 text-ink">
-              <optgroup label="Simulated stations">{usable.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+            <select value={dataset ? source : station?.id ?? ''} onChange={(e) => { const v = e.target.value; if (stations.some((x) => x.id === v)) { setSource(''); update({ stationId: v }); } else { setSource(v); setColumns(suggested(series.find((d) => d.id === v))); } }} className="type-td h-9 max-w-60 rounded-control border border-line-strong bg-canvas px-2 text-ink">
+              <optgroup label={mode === 'data' ? 'Stations with your data' : 'Simulated stations'}>{usable.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
               {series.length > 0 && <optgroup label="Your datasets">{series.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}
             </select>
           </label>
-          <Button disabled={!loads.length} onClick={() => downloadText('Sediment load.csv', toCsv(['time', 'load_kg_s', 'cumulative_t'], loads.map((l) => [exportTime(l.timestamp), l.load, l.cumulative])), 'text/csv')}><Download size={15} aria-hidden />Export</Button>
+          <Button disabled={!loads.length} onClick={() => downloadText('Sediment load.csv', toCsv(['time', 'load_kg_s', 'cumulative_t', 'data'], loads.map((l) => [exportTime(l.timestamp), l.load, l.cumulative, dataset || mode === 'data' ? 'imported by the user' : 'simulated'])), 'text/csv')}><Download size={15} aria-hidden />Export</Button>
         </>
       }>
       <PaneGrid className="-m-4 lg:-m-5 xl:grid-cols-3">
         {dataset && (
-          <Pane title="Which columns to use" className="xl:col-span-3"><div className="grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
-            {(['Concentration, in mg/L', 'Discharge, in m³/s'] as const).map((label, k) => <SelectField key={label} label={label} value={columns[k]} onChange={(e) => setColumns(k === 0 ? [Number(e.target.value), q] : [c, Number(e.target.value)])}><option value={0} disabled>Choose a column</option>{dataset.columns.slice(1).map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</SelectField>)}
-          </div><p className="type-caption mt-2 text-ink-2">The program cannot check units. Convert the file first if its units differ.</p></Pane>
+          <Pane title="Which columns to use" className="xl:col-span-3"><div className="grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2">
+            {WANT.map((m, k) => { const change = (p: Pick) => setColumns(k === 0 ? [p, columns[1]] : [columns[0], p]); return <div key={m} className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2"><SelectField label={k ? 'Discharge' : 'Concentration'} value={columns[k][0]} onChange={(e) => { const i = Number(e.target.value), f = dataset.fields[i - 1]; change([i, toMetric(m, f?.unit ?? '') !== null ? f.unit : '']); }}><option value={0} disabled>Choose a column</option>{dataset.columns.slice(1).map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</SelectField><SelectField label="Unit" value={columns[k][1]} onChange={(e) => change([columns[k][0], e.target.value])}><option value="" disabled>Choose</option>{Object.keys(METRIC_UNITS[m]).map((u) => <option key={u} value={u}>{u}</option>)}</SelectField></div>; })}
+          </div><p className="type-caption mt-2 text-ink-2">Taken from the dataset where it states them. Values are converted to mg/L and m³/s.</p></Pane>
         )}
         <Pane title="Suspended load" note="kg/s" className="xl:col-span-2">
-          {loads.length > 1 ? <TimeSeriesChart cursor={record ? cursor : undefined} onPick={record ? telemetryStore.seek : undefined} data={thin(loads).map((l) => ({ timestamp: l.timestamp, value: l.load }))} name="Suspended load" unit="kg/s" decimals={0} height={250} /> : <p className="type-body text-ink-2">{dataset ? 'Choose both columns to calculate the load.' : 'Waiting for readings.'}</p>}
+          {loads.length > 1 ? <TimeSeriesChart cursor={record ? cursor : undefined} onPick={record ? telemetryStore.seek : undefined} data={thin(loads).map((l) => ({ timestamp: l.timestamp, value: l.load }))} name="Suspended load" unit="kg/s" decimals={0} height={250} /> : <p className="type-body text-ink-2">{dataset ? 'Choose both columns and their units to calculate the load.' : mode === 'live' ? 'Waiting for readings.' : 'No reading has both values in this range.'}</p>}
         </Pane>
-        <Pane title="Concentration and discharge" note={r === null ? undefined : `r = ${r.toFixed(2)}, ${readings.length} readings`}>
+        <Pane title="Concentration and discharge" note={r === null ? undefined : `r = ${r.toFixed(2)}, ${both.length} readings with both`}>
           <ResponsiveContainer width="100%" height={250}>
             <ScatterChart margin={{ top: 8, right: 14, bottom: 20, left: 0 }}>
               <CartesianGrid stroke={GRID} />
               <XAxis dataKey="discharge" type="number" name="Discharge" domain={['auto', 'auto']} tickFormatter={(v) => String(Math.round(v))} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} label={{ value: 'Discharge, m³/s', position: 'insideBottom', offset: -12, ...AXIS_LABEL }} />
               <YAxis dataKey="sedimentConcentration" type="number" name="Concentration" domain={['auto', 'auto']} width={62} tickFormatter={(v) => String(Math.round(v))} tick={AXIS_TICK} axisLine={false} tickLine={false} label={{ value: 'mg/L', angle: -90, position: 'insideLeft', offset: 8, ...AXIS_LABEL }} />
               <Tooltip {...TOOLTIP} isAnimationActive={false} formatter={(v, n) => `${Number(v).toFixed(0)} ${n === 'Discharge' ? 'm³/s' : 'mg/L'}`} />
-              <Scatter data={thin(readings, 600)} fill={SERIES[0]} fillOpacity={0.7} isAnimationActive={false} />
+              <Scatter data={thin(both, 600)} fill={SERIES[0]} fillOpacity={0.7} isAnimationActive={false} />
             </ScatterChart>
           </ResponsiveContainer>
         </Pane>
@@ -92,8 +104,8 @@ export default function SedimentWorkspace() {
         </Pane>
       </PaneGrid>
       <Inspector title="Suspended load" subtitle={dataset?.name ?? station?.name ?? 'No station with both sensors'}>
-        <InspectorSection>{stats ? <PropertyList items={[[record ? 'End of range' : 'Now', loads[loads.length - 1].load.toFixed(0), 'kg/s'], ['Mean', stats.mean.toFixed(0), 'kg/s'], ['Highest', stats.max.toFixed(0), 'kg/s'], ['Mean as a daily rate', toTonnesPerDay(stats.mean).toLocaleString('en-IN', { maximumFractionDigits: 0 }), 't/day'], [`Carried in ${formatDuration(span)}`, total.toFixed(1), 't']]} /> : <p className="type-body text-ink-2">No readings yet.</p>}</InspectorSection>
-        <InspectorSection title="How it is found"><p className="type-equation text-ink">Load = C × Q / 1000</p><p className="type-caption mt-1.5 text-ink-2">C in mg/L and Q in m³/s give kg/s. This is unit arithmetic. It treats one concentration as the average of the whole section and leaves out sediment moving along the bed. The total uses the trapezoidal rule.</p></InspectorSection>
+        <InspectorSection>{stats ? <PropertyList items={[[record ? 'End of range' : 'Now', loads[loads.length - 1].load.toFixed(0), 'kg/s'], ['Mean', stats.mean.toFixed(0), 'kg/s'], ['Highest', stats.max.toFixed(0), 'kg/s'], ['Mean as a daily rate', toTonnesPerDay(stats.mean).toLocaleString('en-IN', { maximumFractionDigits: 0 }), 't/day'], [`Carried in ${formatDuration(span)}`, total.toFixed(1), 't'], ...(whole - span > 0 ? [['Left out, gaps', formatDuration(whole - span)] as [string, string]] : [])]} /> : <p className="type-body text-ink-2">No readings yet.</p>}</InspectorSection>
+        <InspectorSection title="How it is found"><p className="type-equation text-ink">Load = C × Q / 1000</p><p className="type-caption mt-1.5 text-ink-2">C in mg/L and Q in m³/s give kg/s. This is unit arithmetic. It treats one concentration as the average of the whole section and leaves out sediment moving along the bed. The total uses the trapezoidal rule and adds nothing across a gap longer than three usual steps.</p></InspectorSection>
       </Inspector>
     </Workspace>
   );

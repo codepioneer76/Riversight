@@ -17,16 +17,21 @@ export interface SceneView {
   required: number;
   spurs: Spur[];
 }
+/** What lies under the pointer on the surveyed bed. */
+export interface GroundReading { chainage: number; across: number; elevation: number; depth: number }
+export interface SceneEvents { onStation: (i: number) => void; onSpur: (id: string) => void; onHover: (r: GroundReading | null) => void; /** The browser took the graphics memory away, for example after the computer slept. */ onLost: () => void }
 export type CameraPreset = 'overview' | 'plan' | 'upstream' | 'section';
 export interface ReachScene {
   update: (v: SceneView) => void;
   camera: (p: CameraPreset) => void;
   orbit: (degrees: number, zoom: number) => void;
+  /** The view as a PNG picture. */
+  picture: () => string;
   dispose: () => void;
 }
 
 /** Throws when WebGL is not available. Draws only when something changes, so it costs nothing at rest. */
-export function createReachScene(host: HTMLElement, source: Reach, onStation: (i: number) => void): ReachScene {
+export function createReachScene(host: HTMLElement, source: Reach, on: SceneEvents): ReachScene {
   const reach = source.stations;
   const range = (v: number[]) => [Math.min(...v), Math.max(...v)];
   const [xa, xb] = range(reach.map((s) => s.x)), [ya, yb] = range(reach.map((s) => s.y));
@@ -167,6 +172,7 @@ export function createReachScene(host: HTMLElement, source: Reach, onStation: (i
       const wall = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), (spur.crest - low) * v.exaggeration, Math.max(spur.crestWidth, 4)), new THREE.MeshStandardMaterial({ color: token('--rs-unverified'), roughness: 0.9 }));
       wall.position.copy(a).lerp(b, 0.5).setY(up((spur.crest + low) / 2));
       wall.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+      wall.userData.spur = spur.id;
       extras.add(wall);
     }
     draw();
@@ -194,14 +200,31 @@ export function createReachScene(host: HTMLElement, source: Reach, onStation: (i
     draw();
   };
 
+  const ray = new THREE.Raycaster();
+  const aim = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera); };
+  /** Reads the bed at the exact place that was hit, between the drawn points. */
+  const readGround = (): GroundReading | null => {
+    const hit = ray.intersectObject(terrain)[0];
+    if (!hit?.face || !hit.barycoord || !view) return null;
+    const weights = [hit.barycoord.x, hit.barycoord.y, hit.barycoord.z], out = { chainage: 0, across: 0, elevation: 0 };
+    [hit.face.a, hit.face.b, hit.face.c].forEach((n, i) => { const s = reach[Math.floor(n / across)], p = (s.mesh ?? s.section)[n % across]; out.chainage += weights[i] * s.chainage; out.across += weights[i] * p.distance; out.elevation += weights[i] * p.elevation; });
+    return { ...out, depth: view.stage - out.elevation };
+  };
+  let hovering = 0;
+  const onMove = (e: PointerEvent) => { if (e.buttons || hovering) return; hovering = requestAnimationFrame(() => { hovering = 0; aim(e); on.onHover(readGround()); }); };
+  const onLeave = () => on.onHover(null);
+  const onLost = (e: Event) => { e.preventDefault(); on.onLost(); };
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerleave', onLeave);
+  canvas.addEventListener('webglcontextlost', onLost);
   let down: [number, number] | null = null;
   const onDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
   const onUp = (e: PointerEvent) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
-    const r = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-    const hit = ray.intersectObject(terrain)[0];
-    if (hit?.face) onStation(Math.floor(hit.face.a / across));
+    aim(e);
+    const hit = ray.intersectObject(terrain)[0], wall = ray.intersectObjects(extras.children).find((h) => h.object.userData.spur);
+    if (wall && (!hit || wall.distance < hit.distance + 60 * k)) on.onSpur(wall.object.userData.spur as string);
+    else if (hit?.face) on.onStation(Math.floor(hit.face.a / across));
   };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
@@ -220,9 +243,12 @@ export function createReachScene(host: HTMLElement, source: Reach, onStation: (i
 
   return {
     update, camera: setCamera, orbit,
+    picture() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
     dispose() {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(hovering);
+      canvas.removeEventListener('webglcontextlost', onLost);
       controls.dispose();
       clear();
       for (const m of [terrain, wire, water, block, plain]) { m.geometry.dispose(); m.material.dispose(); }

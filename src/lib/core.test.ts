@@ -9,7 +9,7 @@ import { REACH_LENGTH, syntheticReach } from './reach/syntheticReach';
 import { checkDefinition, runCalculation, verifyCase } from './river-training';
 import { sectionChange, sectionProperties, type GroundPoint } from './section/geometry';
 import { gradationSummary, checkGradation, percentileSize } from './sediment/gradation';
-import { loadSeries, sedimentLoad, toTonnesPerDay } from './sediment/load';
+import { coveredTime, loadSeries, sedimentLoad, toTonnesPerDay } from './sediment/load';
 import { correlation, summarise } from './stats';
 
 const g = (...p: Array<[number, number]>): GroundPoint[] => p.map(([d, e]) => ({ distance: d, elevation: e }));
@@ -119,6 +119,10 @@ describe('sediment', () => {
     expect(toTonnesPerDay(1)).toBe(86.4);
   });
   it('accumulates by the trapezoidal rule', () => {
+    const rows = [0, 1, 2, 10, 11].map((h) => ({ timestamp: h * 3_600_000, sedimentConcentration: h === 1 ? NaN : 1000, discharge: 1 }));
+    // 1 kg/s for one hour is 3.6 t. The missing value and the long gap are passed over.
+    expect(loadSeries(rows, 3 * 3_600_000).at(-1)!.cumulative).toBeCloseTo(3 * 3.6, 9);
+    expect(coveredTime(loadSeries(rows, 3 * 3_600_000), 3 * 3_600_000)).toBe(3 * 3_600_000);
     const s = loadSeries([0, 1000, 2000].map((timestamp) => ({ timestamp, sedimentConcentration: 1000, discharge: 2000 })));
     expect(s.at(-1)!.cumulative).toBeCloseTo(4, 12);
   });

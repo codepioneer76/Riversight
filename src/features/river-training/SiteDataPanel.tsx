@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button';
 import { SelectField, TextArea, TextField } from '@/components/ui/Field';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { LIMITS, UNITS, dimensionOf, parseDatum, type DatumDraft, type Dimension, type Scenario, type Unit } from '@/lib/river-training';
+import CaseData from './CaseData';
 import { scenarioStore } from './scenarioStore';
 
 const BLANK: DatumDraft = { name: '', value: '', unit: '', source: '' };
@@ -74,6 +75,8 @@ export default function SiteDataPanel({ scenario }: { scenario: Scenario }) {
           </div>
         )}
       </section>
+
+      <CaseData scenario={scenario} />
 
       <TextArea label="Notes" maxLength={LIMITS.notes} value={scenario.notes} onChange={(e) => set({ notes: e.target.value })} />
     </div>

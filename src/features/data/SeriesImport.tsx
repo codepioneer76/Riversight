@@ -76,7 +76,7 @@ export default function SeriesImport({ table, fileName, onDone }: { table: CsvTa
       </fieldset>
 
       <fieldset className="space-y-3"><legend className="type-panel mb-2 text-ink">3. Faults in the file</legend>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <TextField label="Texts that mean no reading" placeholder="For example NA, -999" value={missing} onChange={(e) => { setMissing(e.target.value); set({ missing: e.target.value.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 10) }); }} />
           <SelectField label="Malformed rows" value={o.malformed} onChange={(e) => set({ malformed: e.target.value as SeriesOptions['malformed'] })}><option value="refuse">Stop and list them</option><option value="skip">Leave them out, and say so</option></SelectField>
           <SelectField label="Repeated times" value={o.duplicates} onChange={(e) => set({ duplicates: e.target.value as SeriesOptions['duplicates'] })}><option value="refuse">Stop and say so</option><option value="first">Keep the first</option><option value="last">Keep the last</option><option value="mean">Use their mean</option></SelectField>
@@ -90,7 +90,7 @@ export default function SeriesImport({ table, fileName, onDone }: { table: CsvTa
       </fieldset>
 
       <fieldset className="space-y-3"><legend className="type-panel mb-2 text-ink">4. About the data</legend>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <TextField label="Name" maxLength={100} value={about.name} onChange={(e) => setAbout({ ...about, name: e.target.value })} error={tried && !about.name.trim() ? 'Enter a name.' : undefined} />
           <TextField label="Source" maxLength={300} placeholder="Who measured it, and where you got it" value={about.source} onChange={(e) => setAbout({ ...about, source: e.target.value })} error={tried && !about.source.trim() ? 'Enter where the data comes from.' : undefined} />
           <SelectField label="The values are" value={about.nature} onChange={(e) => setAbout({ ...about, nature: e.target.value as Nature })}>{Object.entries(NATURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>

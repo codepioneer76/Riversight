@@ -8,6 +8,7 @@ import { allRiverScenarios } from '@/data/scenarioStore';
 import { savedItems, searchCommands, type Command } from './commands';
 import { LAYOUT_PRESETS } from './layoutPresets';
 import { applyLayout, togglePanel, workspaceStore } from './workspaceStore';
+import { showMode } from './showMode';
 
 export default function CommandPalette({ onClose, onHelp }: { onClose: () => void; onHelp: () => void }) {
   const router = useRouter();
@@ -31,10 +32,10 @@ export default function CommandPalette({ onClose, onHelp }: { onClose: () => voi
       case 'condition': return telemetryStore.setCondition(a.id);
       case 'theme': return themeStore.setPreference(a.value);
       case 'feed': { const t = telemetryStore.getSnapshot(); return t.mode !== 'live' ? telemetryStore.setPlaying(!t.playing) : telemetryStore.setLive(!t.isLive); }
-      case 'mode': return telemetryStore.setMode(a.value);
-      case 'seek': telemetryStore.setMode('record'); return telemetryStore.seek(a.at);
+      case 'mode': return showMode(a.value);
+      case 'seek': showMode('record'); return telemetryStore.seek(a.at);
       case 'help': return onHelp();
-      case 'scenario': { const r = allRiverScenarios().find((x) => x.id === a.id); if (!r) return; telemetryStore.setMode('record'); return telemetryStore.setScenario(r.id, r.shape); }
+      case 'scenario': { const r = allRiverScenarios().find((x) => x.id === a.id); if (!r) return; showMode('record'); return telemetryStore.setScenario(r.id, r.shape); }
       case 'layout': { const l = LAYOUT_PRESETS.find((x) => x.id === a.id)?.arrangement ?? workspaceStore.getSnapshot().layouts.find((x) => x.id === a.id); if (!l) return; applyLayout(l); return router.push(l.tabs[0]); }
       case 'sidebar': return void set((p) => ({ ...p, sidebarCollapsed: !p.sidebarCollapsed }));
       case 'inspector': return void set((p) => ({ ...p, inspectorOpen: !p.inspectorOpen }));

@@ -49,3 +49,19 @@ export async function importLevels(p: Page, station = 'Assi Ghat Station') {
   await expect(p.getByText(/Test gauge imported: 474 rows/)).toBeVisible();
 }
 export const showMyData = (p: Page) => p.getByRole('button', { name: 'Your data', exact: true }).first().click();
+/** What the browser has saved under one name. */
+export const stored = (p: Page, key: string) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+export const nav = async (p: Page, name: string) => { await p.getByRole('navigation', { name: 'Workspaces', exact: true }).getByRole('link', { name, exact: true }).click(); };
+export const stage = (p: Page, name: string) => p.getByRole('navigation', { name: 'Stages' }).getByRole('button', { name: new RegExp(`^${name}`) }).click();
+/** Types into the search box and opens the first result. The box is asked for again if the page was still starting. */
+export async function search(p: Page, words: string) {
+  const box = p.getByRole('dialog').getByRole('combobox');
+  await expect(async () => { if (!(await box.isVisible())) await p.keyboard.press('Control+k'); await expect(box).toBeVisible({ timeout: 1000 }); }).toPass();
+  await box.fill(words); await p.keyboard.press('Enter');
+}
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+/** Stands in for the map service. `works` is asked at every tile. */
+export async function mapService(p: Page, works: () => boolean) {
+  await p.unroute('**://tile.openstreetmap.org/**');
+  await p.route('**://tile.openstreetmap.org/**', (r) => (works() ? r.fulfill({ contentType: 'image/png', body: PIXEL, headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
+}

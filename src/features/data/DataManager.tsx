@@ -16,7 +16,6 @@ import { mockPressureData } from '@/data/mockPressure';
 import { mockStations } from '@/data/mockStations';
 import { selectReach } from '@/data/reachStore';
 import { findStation } from '@/data/stationStore';
-import { telemetryStore } from '@/hooks/telemetryStore';
 import { RIVER_CENTRELINE } from '@/data/riverGeoJSON';
 import { cn } from '@/lib/cn';
 import { KINDS, NATURES, type Dataset, type DatasetKind } from '@/lib/datasets/dataset';
@@ -28,6 +27,7 @@ import CompareDatasets from './CompareDatasets';
 import Explorer from './Explorer';
 import ImportForm, { isKind } from './ImportForm';
 import RecordExtract from './RecordExtract';
+import { showMode } from '@/workspace/showMode';
 
 const USE: Record<DatasetKind, Array<[string, string]>> = {
   'time-series': [['/sediment', 'Calculate sediment load']], 'cross-section': [['/bathymetry', 'Open in the bathymetric lab'], ['/hydraulics', 'Use in the hydraulic lab']], gradation: [['/sediment', 'See the grain size curve']],
@@ -94,7 +94,7 @@ export default function DataManager() {
       <Inspector title={showing === 'dataset' && active ? active.name : 'No dataset open'} subtitle={showing === 'dataset' && active ? KINDS[active.kind].label : undefined}>
         {showing === 'dataset' && active ? <>
           <InspectorSection><PropertyList items={[['Rows', active.rows.length], ['Columns', active.columns.length], ['Added', active.importedAt.slice(0, 10)], ['Version', active.revision], ...(active.kind === 'time-series' ? [['Values are', NATURES[active.nature]] as [string, string], ['Station', station(active) ?? 'Not linked'] as [string, string]] : []), ...(active.kind !== 'gradation' ? [['Height reference', active.datum || 'Not stated'] as [string, string]] : [])]} /><p className="type-metric mt-3 text-ink-2">Source</p><p className="type-body break-words text-ink">{active.source}</p></InspectorSection>
-          <InspectorSection title="Use it"><ul className="type-meta space-y-1.5">{active.stationId && ([['/telemetry', 'See it in Telemetry'], ['/analytics', 'Analyse its history'], ['/predictions', 'Forecast it']] as const).map(([path, label]) => <li key={path}><Link href={path} onClick={() => telemetryStore.setMode('data')} className="text-accent underline underline-offset-2">{label}</Link></li>)}{USE[active.kind].map(([path, label]) => <li key={path}><Link href={path} onClick={() => { if (active.kind === 'reach-survey') selectReach(active.id); }} className="text-accent underline underline-offset-2">{label}</Link></li>)}</ul></InspectorSection>
+          <InspectorSection title="Use it"><ul className="type-meta space-y-1.5">{active.stationId && ([['/telemetry', 'See it in Telemetry'], ['/analytics', 'Analyse its history'], ['/predictions', 'Forecast it']] as const).map(([path, label]) => <li key={path}><Link href={path} onClick={() => showMode('data')} className="text-accent underline underline-offset-2">{label}</Link></li>)}{USE[active.kind].map(([path, label]) => <li key={path}><Link href={path} onClick={() => { if (active.kind === 'reach-survey') selectReach(active.id); }} className="text-accent underline underline-offset-2">{label}</Link></li>)}</ul></InspectorSection>
           <InspectorSection title="Remove"><RemoveButton key={active.id} linked={station(active)} onRemove={() => { void removeDataset(active.id); setMessage(`${active.name} removed.`); router.replace('/data', { scroll: false }); }} /></InspectorSection>
         </> : <InspectorSection><p className="type-body text-ink-2">A cross-section, reach survey, time series or sieve analysis can be used in the analysis workspaces as soon as it is imported.</p></InspectorSection>}
       </Inspector>

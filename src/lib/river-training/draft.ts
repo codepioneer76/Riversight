@@ -82,7 +82,8 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
 
   const units: Record<string, Unit> = {};
   const define = (where: string, id: string, unit: Unit) => {
-    if (!isIdentifier(id)) error(where, `"${id}" cannot be a symbol. Use a letter, then letters, digits or _, and not a function name.`);
+    if (!id) error(where, 'Enter a symbol.');
+    else if (!isIdentifier(id)) error(where, `"${id}" cannot be a symbol. Use a letter, then letters, digits or _, and not a function name.`);
     else if (Object.hasOwn(units, id)) error(where, `The symbol ${id} is defined twice.`);
     units[id] = unit;
   };
@@ -101,7 +102,8 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
   const tables: LookupTable[] = [], arity: Record<string, number> = {}, shapes: Record<string, LookupTable> = {}, readers: Record<string, (...x: number[]) => number> = {};
   for (const t of d.tables) {
     const where = `Table ${t.id || '?'}`, before = problems.length;
-    if (!isIdentifier(t.id)) error(where, `"${t.id}" cannot be a name. Use a letter, then letters, digits or _, and not a function name.`);
+    if (!t.id) error(where, 'Enter a name to use in equations.');
+    else if (!isIdentifier(t.id)) error(where, `"${t.id}" cannot be a name. Use a letter, then letters, digits or _, and not a function name.`);
     else if (Object.hasOwn(units, t.id) || Object.hasOwn(arity, t.id)) error(where, `The name ${t.id} is used twice.`);
     if (!t.name.trim()) error(where, 'Enter what it gives.');
     if (!t.locator.trim()) error(where, 'Enter the table or figure number and page.');

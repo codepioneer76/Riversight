@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { mockStations } from '@/data/mockStations';
 import { readIncident } from '@/data/incidentStore';
-import { BUILT_IN_SCENARIOS, readShape } from '@/data/scenarioStore';
+import { BUILT_IN_SCENARIOS, SCENARIO_FORMAT, importRiverScenarios, readRiverScenario, readShape } from '@/data/scenarioStore';
+import { oneAtATime } from '@/features/scenarios/sensitivity';
 import { applyChanges, readStationBook } from '@/data/stationStore';
 import { archiveEvents, readTimeline } from '@/hooks/telemetryStore';
 import { DEMO_BOOK } from '@/lib/rules/rules';
@@ -60,6 +61,23 @@ describe('saved state', () => {
     for (const s of BUILT_IN_SCENARIOS) expect(readShape(s.shape)).toEqual(s.shape);
     expect(readShape({ ...AS_DRAWN, flood: 5 })).toBeNull();
     expect(readIncident({ id: 'a', title: 'T', status: 'gone' })).toBeNull();
+  });
+});
+
+describe('river scenarios', () => {
+  it('come back from a file with new ids, and damaged ones are left out', () => {
+    const s = { id: 'a', name: 'Mine', shape: { ...AS_DRAWN, flood: 1.5 }, notes: 'why' };
+    const r = importRiverScenarios(JSON.stringify({ format: SCENARIO_FORMAT, scenarios: [s, { ...s, shape: { ...AS_DRAWN, flood: 9 } }] })); if (!r.ok) throw new Error(r.error);
+    expect(r.list).toEqual([{ ...s, id: expect.any(String) }]);
+    expect(r.list[0].id).not.toBe('a');
+    for (const bad of ['x', 'null', '{}', JSON.stringify({ format: SCENARIO_FORMAT, scenarios: [] })]) expect(importRiverScenarios(bad).ok).toBe(false);
+    expect(readRiverScenario({ ...s, id: 'drawn' })).toBeNull();
+  });
+  it('sensitivity moves one setting at a time, inside its limits, largest effect first', () => {
+    const e = oneAtATime({ flood: 1.9, sediment: 1, lowWater: 1, delay: 0 }, 0.25, (s) => 10 * s.flood + s.sediment);
+    expect(e[0]).toEqual({ field: 'flood', low: { value: 1.4, result: 15 }, high: { value: 2, result: 21 } });
+    expect(e[1]).toMatchObject({ field: 'sediment', low: { value: 0.5 }, high: { value: 1.5 } });
+    expect(e.slice(2).every((x) => x.low.result === 20 && x.high.result === 20)).toBe(true);
   });
 });
 

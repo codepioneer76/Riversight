@@ -23,7 +23,8 @@ import { applyLayout, removeLayout, useWorkspace } from '@/workspace/workspaceSt
 
 const DATA = { kind: 'none', text: 'Settings and your work are kept in this browser only. There are no accounts and nothing is sent anywhere.' } as const;
 const SELECT = 'type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
-const size = (b: number) => (b < 1024 ? `${b} B` : `${(b < 1_048_576 ? b / 1024 : b / 1_048_576).toFixed(b < 10_240 || b >= 1_048_576 ? 1 : 0)} ${b < 1_048_576 ? 'KB' : 'MB'}`);
+const size = (b: number) => (b >= 1e9 ? `${(b / 1_073_741_824).toFixed(0)} GB` : small(b));
+const small = (b: number) => (b < 1024 ? `${b} B` : `${(b < 1_048_576 ? b / 1024 : b / 1_048_576).toFixed(b < 10_240 || b >= 1_048_576 ? 1 : 0)} ${b < 1_048_576 ? 'KB' : 'MB'}`);
 
 export default function SettingsWorkspace() {
   return useHydrated() ? <Settings /> : <Workspace title="Settings" data={DATA}><Loading label="Reading settings" /></Workspace>;

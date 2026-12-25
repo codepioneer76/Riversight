@@ -7,7 +7,7 @@ import { computeTrend } from '@/hooks/useTelemetry';
 import { depthBands, summariseSection } from '@/lib/bathymetry';
 import { extrapolateLinear } from '@/lib/extrapolate';
 import { formatDuration } from '@/lib/formatters';
-import { findEvents, findPulses, pressureBand, trailingMean } from '@/lib/pressure/analysis';
+import { findCrossings, findPulses, limitOf, trailingMean } from '@/lib/pressure/analysis';
 import { savedItems, searchCommands } from '@/workspace/commands';
 import { evaluateMetric } from '@/lib/thresholds/evaluate';
 
@@ -60,19 +60,22 @@ describe('bathymetry', () => {
 });
 
 describe('pressure analysis', () => {
-  const events = findEvents(mockPressureData);
-  const rises = (limit: number) => events.filter((e) => e.kind === 'rise' && e.text.includes(`${limit} m`)).map((e) => e.step);
-  it('finds crossings at the steps in the data', () => {
-    expect(rises(20)).toEqual([4, 54]);
-    expect(rises(50)).toEqual([9, 60]);
-    expect(rises(80)).toEqual([17]);
+  const points = mockPressureData.map((p) => ({ t: p.t, v: p.pressure })), limits = [{ name: 'Alarm', value: 80 }, { name: 'Warning', value: 20 }, { name: 'High', value: 50 }];
+  const reached = (value: number) => findCrossings(points, limits).filter((c) => c.direction === 'reached' && c.limit.value === value).map((c) => c.t);
+  it('finds crossings at the steps in the data', () => { expect([20, 50, 80].map(reached)).toEqual([[4, 54], [9, 60], [17]]); });
+  it('finds both pulses, with their steepest changes', () => {
+    const p = findPulses(points, 0);
+    expect(p.map(({ start, end, peakAt, peak, cut }) => ({ start, end, peakAt, peak, cut }))).toEqual([{ start: 0, end: 39, peakAt: 21, peak: 82.4, cut: false }, { start: 50, end: 75, peakAt: 63, peak: 52.1, cut: false }]);
+    expect(p[0].steepestRise).toBeCloseTo(6.8, 9);
   });
-  it('finds both pulses', () => {
-    expect(findPulses(mockPressureData)).toEqual([{ start: 0, end: 39, peakStep: 21, peakHead: 82.4 }, { start: 50, end: 75, peakStep: 63, peakHead: 52.1 }]);
+  it('says when a pulse was only partly seen', () => {
+    expect(findPulses([{ t: 0, v: 5 }, { t: 1, v: 0 }, { t: 2, v: 3 }], 1).map((p) => p.cut)).toEqual([true, true]);
+    expect(findPulses([{ t: 0, v: 0 }, { t: 1, v: 5 }, { t: 9, v: 5 }, { t: 10, v: 0 }], 1, 3)).toMatchObject([{ start: 0, end: 1, cut: true }, { start: 9, end: 10, cut: true }]);
   });
   it('classifies at the limits and averages past values only', () => {
-    expect([19.9, 20, 50, 80].map(pressureBand)).toEqual(['normal', 'warning', 'high', 'alarm']);
-    expect(trailingMean(mockPressureData, 2, 5)).toBeCloseTo((0 + 6.3 + 12.9) / 3, 12);
+    expect([19.9, 20, 50, 80].map((v) => limitOf(v, limits)?.name ?? null)).toEqual([null, 'Warning', 'High', 'Alarm']);
+    expect(trailingMean(points, 5)[2]).toBeCloseTo((0 + 6.3 + 12.9) / 3, 12);
+    expect(trailingMean(points, 2)[2]).toBeCloseTo((6.3 + 12.9) / 2, 12);
   });
 });
 

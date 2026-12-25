@@ -22,6 +22,11 @@ export interface Scenario {
   reach: string;
   notes: string;
   data: SiteDatum[];
+  /** Datasets this case draws on, by id. */
+  datasets: string[];
+  /** The method this case is meant for, if one was chosen. */
+  methodId: string | null;
+  archived: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,7 +34,7 @@ export interface Scenario {
 export const LIMITS = { scenarios: 50, data: 200, shortText: 200, notes: 5000 } as const;
 
 export function createScenario(name: string, id: string, now: string): Scenario {
-  return { id, name, river: '', reach: '', notes: '', data: [], createdAt: now, updatedAt: now };
+  return { id, name, river: '', reach: '', notes: '', data: [], datasets: [], methodId: null, archived: false, createdAt: now, updatedAt: now };
 }
 
 export interface DatumDraft { name: string; value: string; unit: string; source: string }
@@ -68,7 +73,7 @@ export function readScenario(x: unknown): Scenario | null {
     data.push({ id: d.id, name: d.name, value: d.value, unit: d.unit, source: d.source });
   }
   if (new Set(data.map((d) => d.id)).size !== data.length) return null;
-  return { id: s.id, name: s.name, river: s.river, reach: s.reach, notes: s.notes, data, createdAt: s.createdAt, updatedAt: s.updatedAt };
+  return { id: s.id, name: s.name, river: s.river, reach: s.reach, notes: s.notes, data, datasets: (Array.isArray(s.datasets) ? s.datasets : []).filter((x): x is string => isText(x, S)).slice(0, 50), methodId: isText(s.methodId, S) ? s.methodId : null, archived: s.archived === true, createdAt: s.createdAt, updatedAt: s.updatedAt };
 }
 
 export function exportScenario(s: Scenario): string {

@@ -15,6 +15,7 @@ import Sensitivity from '@/features/river-training/Sensitivity';
 import SectionChart from '@/features/section/SectionChart';
 import SectionSelect from '@/features/section/SectionSelect';
 import { useSectionSources } from '@/features/section/sectionSources';
+import Gaugings from './Gaugings';
 import { useHydrated } from '@/hooks/useHydrated';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText, fileName } from '@/lib/download';
@@ -122,8 +123,10 @@ function RatingCurve() {
       </Pane>
       <Pane title={s.name} note={`Water at ${s.waterLevel.toFixed(1)} m`}><SectionChart name={s.name} points={s.points} waterLevel={s.waterLevel} height={300} /></Pane>
       <Pane title="Discharge at each water level" actions={valid && <Button className="h-8" onClick={() => downloadText(fileName(`${s.name} rating`, 'csv'), toCsv(['stage_m', 'discharge_m3_s', 'velocity_m_s'], rows.map((r) => [r.x, r.q, r.v])), 'text/csv')}><Download size={14} aria-hidden />Export</Button>}>
+        {s.imported && !s.datum && <p className="type-caption mb-2 text-ink-2">Water levels are heights in the survey’s own reference, which the dataset does not state.</p>}
         {valid ? <LinesChart rows={rows} series={[{ key: 'q', name: 'Discharge', color: SERIES[0] }]} unit="m³/s" decimals={1} xLabel="Water level, m" yLabel="Discharge, m³/s" xFormat={(x) => x.toFixed(1)} vLines={[{ x: s.waterLevel, label: `${s.waterLevel.toFixed(1)} m` }]} height={300} /> : <p className="type-body text-ink-2">Enter a roughness and a slope to draw the curve.</p>}
       </Pane>
+      {valid && <Gaugings key={s.id} name={s.name} points={s.points} rough={rough} slope={S} curve={rows} />}
       <Inspector title="Rating curve" subtitle={s.origin}>
         <InspectorSection>{Q !== null ? <PropertyList items={[['Discharge', Q.toFixed(1), 'm³/s'], ['Mean velocity', (p.area ? Q / p.area : 0).toFixed(2), 'm/s'], ['Flow area', p.area.toFixed(1), 'm²'], ['Hydraulic radius', p.hydraulicRadius.toFixed(3), 'm']]} /> : <p className="type-body text-ink-2">No result yet.</p>}</InspectorSection>
         <InspectorSection title="How it is found"><p className="type-equation text-ink">Q = (1/n)·A·R^(2/3)·S^(1/2)</p><p className="type-source mt-1 text-ink-2">{HDS4.id}, p. 50, Eq. 17</p><p className="type-caption mt-2 text-ink-2">The section is treated as one channel with one roughness and uniform flow. A measured rating curve should replace this where one exists.</p></InspectorSection>

@@ -89,7 +89,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { label: 'Data studio', path: '/data', timeline: true, icon: 'Database', section: 'library', keywords: 'manager import csv export datasets filter' },
   { label: 'Research library', path: '/research', icon: 'BookOpen', section: 'library', keywords: 'equations sources references notes' },
   { label: 'Reports', path: '/reports', timeline: true, icon: 'FileText', section: 'library', keywords: 'reporting center print html markdown' },
-  { label: 'Pressure replay', path: '/pressure', icon: 'Gauge', section: 'library', keywords: 'pipeline sample' },
+  { label: 'Pressure analysis', path: '/pressure', icon: 'Gauge', section: 'library', keywords: 'pipeline head pulse replay' },
   { label: 'Settings', path: '/settings', icon: 'Settings', section: 'system', keywords: 'configuration theme shortcuts backup reset layouts' },
   { label: 'Diagnostics', path: '/diagnostics', icon: 'Stethoscope', section: 'system', keywords: 'integration health checks connections storage webgl api' },
 ];

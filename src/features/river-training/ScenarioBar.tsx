@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Copy, Download, Plus, Trash2, Upload } from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, Download, Plus, Trash2, Upload } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { SelectField } from '@/components/ui/Field';
 import { LIMITS, exportScenario, importScenario, type Scenario } from '@/lib/river-training';
@@ -29,13 +29,15 @@ export default function ScenarioBar({ scenarios, active }: { scenarios: Scenario
       <div className="flex flex-wrap items-end gap-3">
         {scenarios.length > 0 && (
           <SelectField label="Engineering case" className="w-full sm:w-72" value={active?.id ?? ''} onChange={(e) => { setConfirming(null); scenarioStore.select(e.target.value); }}>
-            {scenarios.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {scenarios.filter((s) => !s.archived).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {scenarios.some((s) => s.archived) && <optgroup label="Archived">{scenarios.filter((s) => s.archived).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
           </SelectField>
         )}
         <Button variant={scenarios.length === 0 ? 'primary' : 'secondary'} onClick={() => run(scenarioStore.create())}><Plus size={16} aria-hidden />New case</Button>
         {active && <Button onClick={() => run(scenarioStore.duplicate(active))}><Copy size={16} aria-hidden />Duplicate</Button>}
         {active && <Button onClick={() => downloadText(fileName(active.name, 'json'), exportScenario(active), 'application/json')}><Download size={16} aria-hidden />Export</Button>}
         <Button onClick={() => file.current?.click()}><Upload size={16} aria-hidden />Import</Button>
+        {active && <Button onClick={() => scenarioStore.update(active.id, { archived: !active.archived })}>{active.archived ? <><ArchiveRestore size={16} aria-hidden />Bring back</> : <><Archive size={16} aria-hidden />Archive</>}</Button>}
         <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Case file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
         {active && (confirming === active.id ? (
           <>

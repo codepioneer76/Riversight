@@ -17,6 +17,7 @@ import TimelineDock from './TimelineDock';
 import TabStrip from './TabStrip';
 import TopBar from './TopBar';
 import { useWorkspace, workspaceStore } from './workspaceStore';
+import { showMode } from './showMode';
 
 /**
  * The frame around every workspace. On large screens it fills the window and each
@@ -53,7 +54,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       const run: Record<string, () => void> = {
         g: () => { going = Date.now(); }, '/': () => setPaletteOpen(true), '?': () => setHelpOpen(true), '[': () => tab(-1), ']': () => tab(1),
         b: () => workspaceStore.set((p) => ({ ...p, sidebarCollapsed: !sidebarCollapsed })), i: () => workspaceStore.set((p) => ({ ...p, inspectorOpen: !inspectorOpen })),
-        r: () => telemetryStore.setMode(t.mode === 'live' ? 'record' : t.mode === 'record' && t.hasData ? 'data' : 'live'), ',': () => seek(-1), '.': () => seek(1), '<': () => seek(-24), '>': () => seek(24),
+        r: () => showMode(t.mode === 'live' ? 'record' : t.mode === 'record' && t.hasData ? 'data' : 'live'), ',': () => seek(-1), '.': () => seek(1), '<': () => seek(-24), '>': () => seek(24),
       };
       // Space must keep pressing whatever button has focus.
       if (key === ' ') { if (t.mode !== 'live' && !(e.target as HTMLElement).closest('button, a, [role=slider], [role=tab], summary')) { e.preventDefault(); telemetryStore.setPlaying(!t.playing); } return; }

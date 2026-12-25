@@ -34,6 +34,7 @@ import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
 import StationForm from './StationForm';
+import { showMode } from '@/workspace/showMode';
 
 const KIND: Record<QualityFlag['kind'], [Tone, string]> = { stuck: ['warn', 'Stuck value'], spike: ['warn', 'Spike'], missing: ['unavailable', 'Gap'] };
 type Flag = QualityFlag & { metric: ThresholdMetric };
@@ -81,7 +82,7 @@ export default function StationManager() {
   };
   const show = (f: Flag) => {
     if (!series) return;
-    telemetryStore.setMode(series.kind === 'imported' ? 'data' : 'record'); telemetryStore.setMetric(f.metric); telemetryStore.setRange(Math.max(series.start, f.from - 3 * DAY), Math.min(series.end, f.to + 3 * DAY)); telemetryStore.seek(f.from);
+    showMode(series.kind === 'imported' ? 'data' : 'record'); telemetryStore.setMetric(f.metric); telemetryStore.setRange(Math.max(series.start, f.from - 3 * DAY), Math.min(series.end, f.to + 3 * DAY)); telemetryStore.seek(f.from);
   };
   const readings = (s: Station) => (data?.stationIds.includes(s.id) ? 'imported' : s.own ? null : 'simulated');
 
@@ -129,7 +130,7 @@ export default function StationManager() {
                     {linked.length === 0 && <span className="type-body text-ink-2">No dataset is linked.</span>}
                     {free.length > 0 && <select aria-label="Link a dataset" value="" onChange={async (e) => setMessage((await linkDataset(e.target.value, station.id, station.name)) ?? 'Linked. Choose “Your data” in the top bar to see it in every workspace.')} className="type-td h-8 max-w-72 rounded-control border border-line-strong bg-canvas px-2 text-ink"><option value="" disabled>Link a dataset</option>{free.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
                     <Link href="/data?kind=time-series" className="type-meta text-accent underline underline-offset-2">Import a time series</Link>
-                    {linked.length > 0 && t.mode !== 'data' && t.hasData && <Button className="h-8" onClick={() => telemetryStore.setMode('data')}>Show your data</Button>}
+                    {linked.length > 0 && t.mode !== 'data' && t.hasData && <Button className="h-8" onClick={() => showMode('data')}>Show your data</Button>}
                   </div>
                 </Pane>
                 {series && <Pane title="Data flags" note={own.length ? 'Choose one to see it on the timeline' : undefined} pad={false}>
