@@ -19,3 +19,4 @@ export function addDataset(d: Dataset): string | null {
   return store.set((all) => [...all, d]) ? null : 'This browser has no room to save the dataset. It will be lost when you close the page.';
 }
 export const removeDataset = (id: string) => store.set((all) => all.filter((d) => d.id !== id));
+export const allDatasets = () => store.getSnapshot();

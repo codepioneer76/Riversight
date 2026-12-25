@@ -12,6 +12,7 @@ import { extrapolateLinear } from '@/lib/extrapolate';
 import { formatDuration } from '@/lib/formatters';
 import { formatLatLng, nearestOnPath, type LngLat } from '@/lib/geo/geodesy';
 import { stateKey } from '@/lib/events/detect';
+import { HOUR } from '@/lib/simulation/record';
 import { stationState } from '@/lib/stationState';
 import type { Station } from '@/types/station';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
@@ -20,7 +21,7 @@ const { warning, critical } = DEMO_THRESHOLDS.lad;
 const AHEAD = 12;
 
 export default function StationInspector({ station: s, gauge = true, readings = true }: { station: Station; gauge?: boolean; readings?: boolean }) {
-  const { current, history, confirmed, all } = useTelemetry(s.id);
+  const { current, history, confirmed, all, mode } = useTelemetry(s.id);
   const at: LngLat = [s.longitude, s.latitude];
   const near = nearestOnPath(RIVER_CENTRELINE, at);
   const ahead = extrapolateLinear(history.slice(-10).map((r) => r.lad), AHEAD);
@@ -30,11 +31,11 @@ export default function StationInspector({ station: s, gauge = true, readings = 
       {gauge && current && (
         <InspectorSection title="Least Available Depth">
           <div className="mx-auto w-[200px]"><StaffGauge label="Least Available Depth" value={current.lad} max={8} unit="m" limits={[{ value: warning, label: 'Warning' }, { value: critical, label: 'Critical' }]} /></div>
-          {ahead !== null && <p className="type-caption mt-1 text-ink-2">Straight line through the last 10 readings gives {ahead.toFixed(2)} m in {formatDuration(AHEAD * TELEMETRY_UPDATE_INTERVAL)}. This is not a forecast.</p>}
+          {ahead !== null && <p className="type-caption mt-1 text-ink-2">Straight line through the last 10 readings gives {ahead.toFixed(2)} m in {formatDuration(AHEAD * (mode === 'record' ? HOUR : TELEMETRY_UPDATE_INTERVAL))}. This is not a forecast.</p>}
         </InspectorSection>
       )}
       {readings && current && (
-        <InspectorSection title="Latest simulated readings">
+        <InspectorSection title={mode === 'record' ? 'Readings at the record clock' : 'Latest simulated readings'}>
           <ul className="space-y-1">
             {SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => {
               const state = confirmed[stateKey(s.id, m.key)] ?? 'normal';

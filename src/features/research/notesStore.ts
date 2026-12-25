@@ -19,3 +19,4 @@ const NONE: ResearchNote[] = [];
 const store = createPersistentStore<ResearchNote[]>('riversight.notes.v1', NONE, (x) => (Array.isArray(x) ? x.slice(0, NOTE_LIMITS.notes).map(readNote).filter((n): n is ResearchNote => n !== null) : NONE));
 export const useNotes = () => useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
 export const setNotes = store.set;
+export const allNotes = () => store.getSnapshot();

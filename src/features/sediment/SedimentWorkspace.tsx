@@ -12,12 +12,14 @@ import Pane, { PaneGrid } from '@/components/ui/Pane';
 import Status, { type Tone } from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { useDatasets } from '@/data/datasetStore';
-import { findStation, mockStations } from '@/data/mockStations';
 import { sedimentZones } from '@/data/riverGeoJSON';
-import { useTelemetry } from '@/hooks/useTelemetry';
+import { telemetryStore } from '@/hooks/telemetryStore';
+import { useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
+import type { TelemetryReading } from '@/types/telemetry';
+import { thin } from '@/lib/simulation/record';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
-import { formatDuration } from '@/lib/formatters';
+import { exportTime, formatDuration } from '@/lib/formatters';
 import { gradationSummary, type SievePoint } from '@/lib/sediment/gradation';
 import { loadSeries, toTonnesPerDay } from '@/lib/sediment/load';
 import { correlation, summarise } from '@/lib/stats';
@@ -25,8 +27,8 @@ import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
 
-const usable = mockStations.filter((s) => s.status === 'active' && s.sensors.includes('discharge') && s.sensors.includes('sedimentConcentration'));
 const TONES: Record<(typeof sedimentZones)[number]['severity'], Tone> = { critical: 'crit', high: 'warn', moderate: 'info', low: 'ok' };
+const NONE: TelemetryReading[] = [];
 const zones = [...sedimentZones].sort((a, b) => a.fromKm - b.fromKm);
 const SIEVES = [0.01, 0.1, 1, 10, 100];
 
@@ -35,9 +37,12 @@ export default function SedimentWorkspace() {
   const series = useDatasets('time-series');
   const [source, setSource] = useState('');
   const [columns, setColumns] = useState<[number, number]>([0, 0]);
-  const station = usable.find((s) => s.id === stationId) ?? usable[0];
-  const { history } = useTelemetry(station.id);
   const dataset = series.find((d) => d.id === source) ?? null;
+  const { stations, mode, cursor } = useTelemetryState();
+  const usable = stations.filter((s) => s.status === 'active' && s.sensors.includes('discharge') && s.sensors.includes('sedimentConcentration'));
+  const station = usable.find((s) => s.id === stationId) ?? usable[0];
+  const history = useRangeReadings()[station?.id ?? ''] ?? NONE;
+  const record = mode === 'record' && !dataset;
   const [c, q] = columns;
   const readings = useMemo(() => (dataset ? (c > 0 && q > 0 ? dataset.rows.map((r) => ({ timestamp: r[0], sedimentConcentration: r[c], discharge: r[q] })) : []) : history), [dataset, c, q, history]);
   const loads = useMemo(() => loadSeries(readings), [readings]);
@@ -47,16 +52,16 @@ export default function SedimentWorkspace() {
   const span = loads.length > 1 ? loads[loads.length - 1].timestamp - loads[0].timestamp : 0;
 
   return (
-    <Workspace title="Sediment" data={dataset ? { kind: 'none', text: `Your dataset “${dataset.name}”. Source: ${dataset.source}` } : { kind: 'simulated', text: 'Concentration and discharge are simulated separately, so any link between them is chance.' }}
+    <Workspace title="Sediment" data={dataset ? { kind: 'none', text: `Your dataset “${dataset.name}”. Source: ${dataset.source}` } : { kind: 'simulated', text: 'Concentration and discharge are drawn or generated, so any link between them is part of the drawing.' }}
       toolbar={
         <>
           <label className="type-metric flex items-center gap-2 text-ink-2">Source
-            <select value={dataset ? source : station.id} onChange={(e) => { const v = e.target.value; if (findStation(v)) { setSource(''); update({ stationId: v }); } else { setSource(v); setColumns([0, 0]); } }} className="type-td h-9 max-w-60 rounded-control border border-line-strong bg-canvas px-2 text-ink">
+            <select value={dataset ? source : station?.id ?? ''} onChange={(e) => { const v = e.target.value; if (stations.some((x) => x.id === v)) { setSource(''); update({ stationId: v }); } else { setSource(v); setColumns([0, 0]); } }} className="type-td h-9 max-w-60 rounded-control border border-line-strong bg-canvas px-2 text-ink">
               <optgroup label="Simulated stations">{usable.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
               {series.length > 0 && <optgroup label="Your datasets">{series.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}
             </select>
           </label>
-          <Button disabled={!loads.length} onClick={() => downloadText('Sediment load.csv', toCsv(['time', 'load_kg_s', 'cumulative_t'], loads.map((l) => [new Date(l.timestamp).toISOString(), l.load, l.cumulative])), 'text/csv')}><Download size={15} aria-hidden />Export</Button>
+          <Button disabled={!loads.length} onClick={() => downloadText('Sediment load.csv', toCsv(['time', 'load_kg_s', 'cumulative_t'], loads.map((l) => [exportTime(l.timestamp), l.load, l.cumulative])), 'text/csv')}><Download size={15} aria-hidden />Export</Button>
         </>
       }>
       <PaneGrid className="-m-4 lg:-m-5 xl:grid-cols-3">
@@ -66,7 +71,7 @@ export default function SedimentWorkspace() {
           </div><p className="type-caption mt-2 text-ink-2">The program cannot check units. Convert the file first if its units differ.</p></Pane>
         )}
         <Pane title="Suspended load" note="kg/s" className="xl:col-span-2">
-          {loads.length > 1 ? <TimeSeriesChart data={loads.map((l) => ({ timestamp: l.timestamp, value: l.load }))} name="Suspended load" unit="kg/s" decimals={0} height={250} /> : <p className="type-body text-ink-2">{dataset ? 'Choose both columns to calculate the load.' : 'Waiting for readings.'}</p>}
+          {loads.length > 1 ? <TimeSeriesChart cursor={record ? cursor : undefined} onPick={record ? telemetryStore.seek : undefined} data={thin(loads).map((l) => ({ timestamp: l.timestamp, value: l.load }))} name="Suspended load" unit="kg/s" decimals={0} height={250} /> : <p className="type-body text-ink-2">{dataset ? 'Choose both columns to calculate the load.' : 'Waiting for readings.'}</p>}
         </Pane>
         <Pane title="Concentration and discharge" note={r === null ? undefined : `r = ${r.toFixed(2)}, ${readings.length} readings`}>
           <ResponsiveContainer width="100%" height={250}>
@@ -75,7 +80,7 @@ export default function SedimentWorkspace() {
               <XAxis dataKey="discharge" type="number" name="Discharge" domain={['auto', 'auto']} tickFormatter={(v) => String(Math.round(v))} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} label={{ value: 'Discharge, m³/s', position: 'insideBottom', offset: -12, ...AXIS_LABEL }} />
               <YAxis dataKey="sedimentConcentration" type="number" name="Concentration" domain={['auto', 'auto']} width={62} tickFormatter={(v) => String(Math.round(v))} tick={AXIS_TICK} axisLine={false} tickLine={false} label={{ value: 'mg/L', angle: -90, position: 'insideLeft', offset: 8, ...AXIS_LABEL }} />
               <Tooltip {...TOOLTIP} isAnimationActive={false} formatter={(v, n) => `${Number(v).toFixed(0)} ${n === 'Discharge' ? 'm³/s' : 'mg/L'}`} />
-              <Scatter data={readings} fill={SERIES[0]} fillOpacity={0.7} isAnimationActive={false} />
+              <Scatter data={thin(readings, 600)} fill={SERIES[0]} fillOpacity={0.7} isAnimationActive={false} />
             </ScatterChart>
           </ResponsiveContainer>
         </Pane>
@@ -86,8 +91,8 @@ export default function SedimentWorkspace() {
           </Table>
         </Pane>
       </PaneGrid>
-      <Inspector title="Suspended load" subtitle={dataset?.name ?? station.name}>
-        <InspectorSection>{stats ? <PropertyList items={[['Now', loads[loads.length - 1].load.toFixed(0), 'kg/s'], ['Mean', stats.mean.toFixed(0), 'kg/s'], ['Highest', stats.max.toFixed(0), 'kg/s'], ['Mean as a daily rate', toTonnesPerDay(stats.mean).toLocaleString('en-IN', { maximumFractionDigits: 0 }), 't/day'], [`Carried in ${formatDuration(span)}`, total.toFixed(1), 't']]} /> : <p className="type-body text-ink-2">No readings yet.</p>}</InspectorSection>
+      <Inspector title="Suspended load" subtitle={dataset?.name ?? station?.name ?? 'No station with both sensors'}>
+        <InspectorSection>{stats ? <PropertyList items={[[record ? 'End of range' : 'Now', loads[loads.length - 1].load.toFixed(0), 'kg/s'], ['Mean', stats.mean.toFixed(0), 'kg/s'], ['Highest', stats.max.toFixed(0), 'kg/s'], ['Mean as a daily rate', toTonnesPerDay(stats.mean).toLocaleString('en-IN', { maximumFractionDigits: 0 }), 't/day'], [`Carried in ${formatDuration(span)}`, total.toFixed(1), 't']]} /> : <p className="type-body text-ink-2">No readings yet.</p>}</InspectorSection>
         <InspectorSection title="How it is found"><p className="type-equation text-ink">Load = C × Q / 1000</p><p className="type-caption mt-1.5 text-ink-2">C in mg/L and Q in m³/s give kg/s. This is unit arithmetic. It treats one concentration as the average of the whole section and leaves out sediment moving along the bed. The total uses the trapezoidal rule.</p></InspectorSection>
       </Inspector>
     </Workspace>

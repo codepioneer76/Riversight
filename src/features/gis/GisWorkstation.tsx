@@ -7,7 +7,8 @@ import { CONTROL } from '@/components/ui/Field';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { ThresholdStatus } from '@/components/ui/Status';
 import { BASEMAPS } from '@/config/siteConfig';
-import { findStation, mockStations } from '@/data/mockStations';
+import type { Station } from '@/types/station';
+import { mockStations } from '@/data/mockStations';
 import { RIVER_CENTRELINE, riverRouteGeoJSON, sedimentZones } from '@/data/riverGeoJSON';
 import StationInspector from '@/features/command/StationInspector';
 import { MapView } from '@/features/map/MapFrame';
@@ -19,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { downloadText } from '@/lib/download';
 import { formatArea, formatDistance, formatLatLng, nearestOnPath, parseLatLng, pathLength, polygonArea, type LngLat } from '@/lib/geo/geodesy';
 import { readGeoJSON } from '@/lib/geo/geojson';
-import { allStationStates } from '@/lib/stationState';
+import { allStationStates, stationLabels } from '@/lib/stationState';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
@@ -36,7 +37,7 @@ const measure = (kind: Drawing['kind'], p: LngLat[]) => kind === 'area' ? `${for
 export default function GisWorkstation() {
   const prefs = useMapPreferences();
   const { layers, drawings, update, setLayer } = prefs;
-  const { history: all, confirmed } = useTelemetryState();
+  const { history: all, confirmed, stations, metric } = useTelemetryState();
   const { stationId, update: updateWorkspace } = useWorkspace();
   const [tool, setTool] = useState<Tool>('select');
   const [points, setPoints] = useState<LngLat[]>([]);
@@ -48,7 +49,7 @@ export default function GisWorkstation() {
   const [table, setTable] = useState(false);
   const [place, setPlace] = useState('');
   const file = useRef<HTMLInputElement>(null);
-  const states = allStationStates(confirmed, all);
+  const states = allStationStates(stations, confirmed, all);
   const least = tool === 'area' ? 3 : 2;
 
   const select = (s: MapSelection) => { setSelection(s); if (s.type === 'station') updateWorkspace({ stationId: s.id }); };
@@ -128,7 +129,7 @@ export default function GisWorkstation() {
         </section>
         <div className="flex min-w-0 flex-1 flex-col bg-surface">
           <div className="relative isolate min-h-[420px] flex-1 lg:min-h-0">
-            <MapView states={states} selection={selection} onSelect={select} imported={imported} draft={tool === 'select' ? null : { kind: tool, points, onPoint: addPoint }}><FlyTo target={target} /></MapView>
+            <MapView stations={stations} states={states} labels={layers.values.visible ? stationLabels(stations, all, metric) : undefined} selection={selection} onSelect={select} imported={imported} draft={tool === 'select' ? null : { kind: tool, points, onPoint: addPoint }}><FlyTo target={target} /></MapView>
             {tool !== 'select' && (
               <div className="absolute inset-x-3 top-3 z-[1100] mx-auto flex w-fit max-w-[calc(100%-6rem)] flex-wrap items-center gap-3 rounded-panel border border-line-strong bg-raised px-4 py-2 shadow-pop">
                 <p className="type-td font-medium text-ink" aria-live="polite">{points.length >= least ? measure(tool, points) : `Click the map to add ${points.length === 0 ? 'the first point' : 'more points'}`}</p>
@@ -143,7 +144,7 @@ export default function GisWorkstation() {
           {table && (
             <div className="max-h-64 overflow-y-auto border-t border-line">
               <Table inset caption="Map features" columns={[{ label: 'Feature' }, { label: 'Kind' }, { label: 'Size or position' }, { label: 'River km', numeric: true }, { label: 'State' }]}>
-                {mockStations.map((s) => {
+                {stations.map((s) => {
                   const at: LngLat = [s.longitude, s.latitude], near = nearestOnPath(RIVER_CENTRELINE, at);
                   return <tr key={s.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'station', id: s.id }); go(at); }}>{s.name}</PickButton></RowHead><Cell className="py-1.5">Station</Cell><Cell className="py-1.5">{formatLatLng(at)}</Cell><Cell numeric className="py-1.5">{near.away < 1000 ? (near.along / 1000).toFixed(1) : 'Outside'}</Cell><Cell className="py-1.5"><ThresholdStatus state={states[s.id]} /></Cell></tr>;
                 })}
@@ -154,7 +155,7 @@ export default function GisWorkstation() {
           )}
         </div>
       </div>
-      <SelectionInspector selection={selection} drawings={drawings} onChange={(next) => update({ drawings: next })} onSavePoint={(p) => save('point', [p])} onClear={() => setSelection(null)} />
+      <SelectionInspector stations={stations} selection={selection} drawings={drawings} onChange={(next) => update({ drawings: next })} onSavePoint={(p) => save('point', [p])} onClear={() => setSelection(null)} />
     </Workspace>
   );
 }
@@ -174,8 +175,8 @@ function FlyTo({ target }: { target: { at: LngLat; n: number } | null }) {
   return null;
 }
 
-function SelectionInspector({ selection: s, drawings, onChange, onSavePoint, onClear }: { selection: MapSelection | null; drawings: Drawing[]; onChange: (d: Drawing[]) => void; onSavePoint: (p: LngLat) => void; onClear: () => void }) {
-  if (s?.type === 'station') { const st = findStation(s.id); return st ? <StationInspector station={st} gauge={false} /> : null; }
+function SelectionInspector({ stations, selection: s, drawings, onChange, onSavePoint, onClear }: { stations: Station[]; selection: MapSelection | null; drawings: Drawing[]; onChange: (d: Drawing[]) => void; onSavePoint: (p: LngLat) => void; onClear: () => void }) {
+  if (s?.type === 'station') { const st = stations.find((x) => x.id === s.id); return st ? <StationInspector station={st} gauge={false} /> : null; }
   if (s?.type === 'zone') {
     const z = sedimentZones.find((x) => x.id === s.id)!;
     return (

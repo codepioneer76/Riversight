@@ -4,7 +4,7 @@ import { BASEMAPS } from '@/config/siteConfig';
 import type { LngLat } from '@/lib/geo/geodesy';
 import { createPersistentStore } from '@/lib/persistentStore';
 
-export const LAYERS = { stations: 'Stations', river: 'River centreline', zones: 'Sample sediment zones', drawings: 'My drawings', grid: 'Coordinate grid' } as const;
+export const LAYERS = { stations: 'Stations', values: 'Station values', river: 'River centreline', zones: 'Sample sediment zones', drawings: 'My drawings', grid: 'Coordinate grid' } as const;
 export type LayerId = keyof typeof LAYERS;
 export interface LayerState { visible: boolean; opacity: number }
 export interface Drawing { id: string; name: string; kind: 'point' | 'line' | 'area'; coordinates: LngLat[] }
@@ -12,7 +12,7 @@ export interface MapPreferences { basemap: string; basemapOpacity: number; layer
 
 export const MAX_DRAWINGS = 100;
 const on = { visible: true, opacity: 1 };
-const INITIAL: MapPreferences = { basemap: 'osm', basemapOpacity: 1, layers: { stations: on, river: on, zones: on, drawings: on, grid: { visible: false, opacity: 1 } }, drawings: [] };
+const INITIAL: MapPreferences = { basemap: 'osm', basemapOpacity: 1, layers: { stations: on, values: on, river: on, zones: on, drawings: on, grid: { visible: false, opacity: 1 } }, drawings: [] };
 
 const record = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
 const unit = (x: unknown, d: number) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);
@@ -48,3 +48,4 @@ export function useMapPreferences() {
     setLayer: (id: LayerId, change: Partial<LayerState>) => store.set((p) => ({ ...p, layers: { ...p.layers, [id]: { ...p.layers[id], ...change } } })),
   };
 }
+export const allDrawings = () => store.getSnapshot().drawings;

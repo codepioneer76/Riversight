@@ -15,16 +15,19 @@ interface TimeSeriesChartProps {
   /** Fixes the vertical axis. The area is filled only when it starts at zero, where its height means something. */
   domain?: [number, number];
   limits?: Array<{ value: number; label: string }>;
+  /** Marks the shared clock. */
+  cursor?: number;
+  onPick?: (t: number) => void;
 }
 
 const DAY = 86_400_000;
 
-export default function TimeSeriesChart({ data, name, unit, decimals = 2, height = 200, showTime = true, syncId, domain, limits = [] }: TimeSeriesChartProps) {
+export default function TimeSeriesChart({ data, name, unit, decimals = 2, height = 200, showTime = true, syncId, domain, limits = [], cursor, onPick }: TimeSeriesChartProps) {
   const span = data.length > 1 ? data[data.length - 1].timestamp - data[0].timestamp : 0;
   const format = span >= DAY ? formatDayTime : formatTimestamp;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} syncId={syncId} margin={{ top: 8, right: span >= DAY ? 48 : 30, left: 0, bottom: 0 }}>
+      <AreaChart data={data} syncId={syncId} style={onPick && { cursor: 'pointer' }} onClick={(s) => { if (onPick && s?.activeLabel !== undefined) onPick(Number(s.activeLabel)); }} margin={{ top: 8, right: span >= DAY ? 48 : 30, left: 0, bottom: 0 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="timestamp" type="number" domain={['dataMin', 'dataMax']} hide={!showTime} tickFormatter={format} minTickGap={48} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
         <YAxis width={52} tickCount={height < 110 ? 3 : 6} domain={domain ?? ['auto', 'auto']} tick={AXIS_TICK} axisLine={false} tickLine={false} />
@@ -32,6 +35,7 @@ export default function TimeSeriesChart({ data, name, unit, decimals = 2, height
         {limits.map((l) => (
           <ReferenceLine key={l.label} y={l.value} stroke={REFERENCE} strokeWidth={1.5} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', fill: REFERENCE, fontSize: 12 }} />
         ))}
+        {cursor !== undefined && <ReferenceLine x={cursor} stroke="var(--rs-ink)" strokeWidth={1.25} />}
         <Area type="linear" dataKey="value" stroke={SERIES[0]} strokeWidth={2} strokeLinejoin="round" fill={SERIES[0]} fillOpacity={domain?.[0] === 0 ? 0.1 : 0} isAnimationActive={false} activeDot={{ r: 4, stroke: 'var(--rs-surface)', strokeWidth: 2 }} />
       </AreaChart>
     </ResponsiveContainer>

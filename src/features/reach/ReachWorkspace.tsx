@@ -14,7 +14,7 @@ import { analyseNavigation } from '@/lib/reach/navigation';
 import { REACH, REACH_LENGTH, syntheticReach } from '@/lib/reach/syntheticReach';
 import { sectionProperties } from '@/lib/section/geometry';
 import { useTheme } from '@/theme/useTheme';
-import { ICON_BUTTON } from '@/workspace/TopBar';
+import { ICON_BUTTON } from '@/workspace/LayoutMenu';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import DepthKey from './DepthKey';

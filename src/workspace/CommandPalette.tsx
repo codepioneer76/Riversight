@@ -4,17 +4,20 @@ import { useRouter, usePathname } from 'next/navigation';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { cn } from '@/lib/cn';
 import { themeStore } from '@/theme/themeStore';
-import { searchCommands, type Command } from './commands';
-import { COMMAND_PANELS, workspaceStore, type CommandPanel } from './workspaceStore';
+import { allRiverScenarios } from '@/data/scenarioStore';
+import { savedItems, searchCommands, type Command } from './commands';
+import { LAYOUT_PRESETS } from './layoutPresets';
+import { applyLayout, togglePanel, workspaceStore } from './workspaceStore';
 
-export default function CommandPalette({ onClose }: { onClose: () => void }) {
+export default function CommandPalette({ onClose, onHelp }: { onClose: () => void; onHelp: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const listId = useId();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const results = searchCommands(query);
+  const [own] = useState(savedItems);
+  const results = searchCommands(query, own);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' }); }, [active, listId]);
@@ -27,12 +30,17 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       case 'station': return void set((p) => ({ ...p, stationId: a.id }));
       case 'condition': return telemetryStore.setCondition(a.id);
       case 'theme': return themeStore.setPreference(a.value);
-      case 'feed': return telemetryStore.setLive(!telemetryStore.getSnapshot().isLive);
+      case 'feed': { const t = telemetryStore.getSnapshot(); return t.mode === 'record' ? telemetryStore.setPlaying(!t.playing) : telemetryStore.setLive(!t.isLive); }
+      case 'mode': return telemetryStore.setMode(a.value);
+      case 'seek': telemetryStore.setMode('record'); return telemetryStore.seek(a.at);
+      case 'help': return onHelp();
+      case 'scenario': { const r = allRiverScenarios().find((x) => x.id === a.id); if (!r) return; telemetryStore.setMode('record'); return telemetryStore.setScenario(r.id, r.shape); }
+      case 'layout': { const l = LAYOUT_PRESETS.find((x) => x.id === a.id)?.arrangement ?? workspaceStore.getSnapshot().layouts.find((x) => x.id === a.id); if (!l) return; applyLayout(l); return router.push(l.tabs[0]); }
       case 'sidebar': return void set((p) => ({ ...p, sidebarCollapsed: !p.sidebarCollapsed }));
       case 'inspector': return void set((p) => ({ ...p, inspectorOpen: !p.inspectorOpen }));
       case 'reset-tabs': return void set((p) => ({ ...p, tabs: [pathname] }));
       case 'panel':
-        set((p) => ({ ...p, panels: p.panels.includes(a.id) ? p.panels.filter((x) => x !== a.id) : (Object.keys(COMMAND_PANELS) as CommandPanel[]).filter((x) => x === a.id || p.panels.includes(x)) }));
+        togglePanel(a.id);
         return router.push('/');
     }
   };
@@ -46,9 +54,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <dialog ref={dialog} aria-label="Commands" onClose={onClose} onClick={(e) => { if (e.target === dialog.current) onClose(); }}
-      className="mx-auto mt-[12vh] w-[min(620px,calc(100vw-2rem))] rounded-panel border border-line-strong/60 bg-raised p-0 text-ink shadow-pop backdrop:bg-scrim">
+      className="animate-reveal mx-auto mt-[12vh] w-[min(620px,calc(100vw-2rem))] rounded-panel border border-line-strong/60 bg-raised p-0 text-ink shadow-pop backdrop:bg-scrim">
       <input autoFocus role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={results[active] ? `${listId}-${active}` : undefined} aria-label="Search or run a command"
-        value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKeyDown} placeholder="Search workspaces, stations and actions"
+        value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKeyDown} placeholder="Search workspaces, stations, datasets, notes, equations and actions"
         className="type-body h-12 w-full border-b border-line bg-transparent px-4 text-ink -outline-offset-2 placeholder:text-ink-muted" />
       <ul id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto py-1.5">
         {results.length === 0 && <li className="type-body px-4 py-3 text-ink-2">Nothing matches “{query.slice(0, 40)}”.</li>}

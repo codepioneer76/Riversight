@@ -4,10 +4,10 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { CircleMarker, GeoJSON, MapContainer, Marker, Polygon, Polyline, ScaleControl, Tooltip, useMapEvents } from 'react-leaflet';
 import { OSM_CREDIT, mapConfig } from '@/config/siteConfig';
-import { mockStations } from '@/data/mockStations';
 import { RIVER_CENTRELINE, sedimentZones } from '@/data/riverGeoJSON';
 import { formatLatLng, nearestOnPath, type LngLat } from '@/lib/geo/geodesy';
 import type { ThresholdState } from '@/lib/thresholds/evaluate';
+import type { Station } from '@/types/station';
 import { BaseLayer, FitToPane } from './BaseLayer';
 import { useMapPreferences } from './mapStore';
 
@@ -15,7 +15,10 @@ export type MapSelection = { type: 'station' | 'zone' | 'drawing'; id: string } 
 export interface ImportedLayer { id: string; name: string; visible: boolean; data: GeoJSON.FeatureCollection }
 
 interface MapViewProps {
+  stations: Station[];
   states: Record<string, ThresholdState>;
+  /** Short text beside each station, such as its latest value. */
+  labels?: Record<string, string>;
   selection: MapSelection | null;
   onSelect: (s: MapSelection) => void;
   imported?: ImportedLayer[];
@@ -42,7 +45,7 @@ const stationIcon = (state: ThresholdState, selected: boolean) => {
   });
 };
 
-export default function MapView({ states, selection, onSelect, imported = [], draft, children }: MapViewProps) {
+export default function MapView({ stations, states, labels, selection, onSelect, imported = [], draft, children }: MapViewProps) {
   const { basemap, basemapOpacity, layers, drawings } = useMapPreferences();
   const drawing = Boolean(draft);
   const selected = (type: string, id: string) => selection?.type === type && 'id' in selection && selection.id === id;
@@ -76,8 +79,10 @@ export default function MapView({ states, selection, onSelect, imported = [], dr
         if (d.kind === 'line') return <Polyline key={d.id} positions={d.coordinates.map(ll)} pathOptions={style} eventHandlers={events}>{name}</Polyline>;
         return <CircleMarker key={d.id} center={ll(d.coordinates[0])} radius={7} pathOptions={style} eventHandlers={events}>{name}</CircleMarker>;
       })}
-      {layers.stations.visible && mockStations.map((s) => (
-        <Marker key={s.id} position={[s.latitude, s.longitude]} icon={stationIcon(states[s.id] ?? 'unknown', selected('station', s.id))} opacity={layers.stations.opacity} alt={s.name} title={s.name} eventHandlers={click({ type: 'station', id: s.id })} />
+      {layers.stations.visible && stations.map((s) => (
+        <Marker key={s.id} position={[s.latitude, s.longitude]} icon={stationIcon(states[s.id] ?? 'unknown', selected('station', s.id))} opacity={layers.stations.opacity} alt={s.name} title={s.name} eventHandlers={click({ type: 'station', id: s.id })}>
+          {labels?.[s.id] && <Tooltip key={states[s.id]} permanent direction="right" offset={[13, 0]} className="station-value">{labels[s.id]}</Tooltip>}
+        </Marker>
       ))}
       {selection?.type === 'place' && <CircleMarker center={ll(selection.at)} radius={6} interactive={false} pathOptions={{ color: 'var(--rs-ink)', weight: 2, fillOpacity: 0 }} />}
       {draft && draft.points.length > 0 && (

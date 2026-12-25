@@ -1,8 +1,20 @@
+import { isRecordTime } from '@/lib/simulation/record';
+
+/** Time in the synthetic record: a day number, never a date. */
+export function formatRecordTime(t: number): string {
+  const hours = Math.round(t / 3_600_000);
+  return `Day ${Math.floor(hours / 24)}, ${String(hours % 24).padStart(2, '0')}:00`;
+}
+
+/** For files: ISO 8601 for clock time, or the day and hour of the synthetic record. */
+export const exportTime = (t: number) => (isRecordTime(t) ? formatRecordTime(t) : new Date(t).toISOString());
+
 export function formatNumber(value: number, decimals: number = 2): string {
   return value.toFixed(decimals);
 }
 
 export function formatTimestamp(timestamp: number): string {
+  if (isRecordTime(timestamp)) return formatRecordTime(timestamp);
   return new Date(timestamp).toLocaleTimeString('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
@@ -13,6 +25,7 @@ export function formatTimestamp(timestamp: number): string {
 
 /** Day and time, for charts that span more than one day. */
 export function formatDayTime(timestamp: number): string {
+  if (isRecordTime(timestamp)) return formatRecordTime(timestamp);
   return new Date(timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
@@ -36,5 +49,6 @@ export function formatDuration(ms: number): string {
   if (s < 120) return `${s} seconds`;
   const m = Math.round(s / 60);
   if (m < 120) return `${m} minutes`;
-  return `${Math.round(m / 60)} hours`;
+  const h = Math.round(m / 60);
+  return h < 72 ? `${h} hours` : `${Math.round(h / 24)} days`;
 }

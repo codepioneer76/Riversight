@@ -2,16 +2,16 @@
 import { OctagonAlert, TriangleAlert } from 'lucide-react';
 import Sparkline from '@/components/charts/Sparkline';
 import { DEMO_THRESHOLDS, type ThresholdMetric } from '@/config/demoThresholds';
-import { mockStations } from '@/data/mockStations';
 import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { stateKey, type ConfirmedStates } from '@/lib/events/detect';
+import type { Station } from '@/types/station';
 import type { TelemetryReading } from '@/types/telemetry';
 
 const TONE = { normal: '', warning: 'text-warn bg-warn/10', critical: 'text-crit bg-crit/12' };
 
 /** Every station against every measure. Choosing a cell focuses that station and measure. */
-export default function NetworkMatrix({ all, confirmed, stationId, metric, onPick }: { all: Record<string, TelemetryReading[]>; confirmed: ConfirmedStates; stationId: string; metric: ThresholdMetric; onPick: (station: string, metric?: ThresholdMetric) => void }) {
+export default function NetworkMatrix({ stations, all, confirmed, stationId, metric, onPick }: { stations: Station[]; all: Record<string, TelemetryReading[]>; confirmed: ConfirmedStates; stationId: string; metric: ThresholdMetric; onPick: (station: string, metric?: ThresholdMetric) => void }) {
   return (
     <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="All stations and measures">
       <table className="w-full min-w-[820px] text-left">
@@ -26,7 +26,7 @@ export default function NetworkMatrix({ all, confirmed, stationId, metric, onPic
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {mockStations.map((s) => {
+          {stations.map((s) => {
             const history = all[s.id] ?? [];
             const last = history[history.length - 1];
             return (
@@ -35,7 +35,7 @@ export default function NetworkMatrix({ all, confirmed, stationId, metric, onPic
                   <button type="button" onClick={() => onPick(s.id)} aria-pressed={s.id === stationId} className={cn('type-td w-full whitespace-nowrap border-l-2 py-2 pl-3.5 pr-3 text-left -outline-offset-2 hover:bg-interactive', s.id === stationId ? 'border-accent font-medium text-ink' : 'border-transparent text-ink')}>{s.name.replace(' Station', '')}</button>
                 </th>
                 {SENSOR_METRICS.map((m) => {
-                  if (s.status !== 'active') return <td key={m.key} className="type-caption px-3 text-right text-ink-muted">{m.key === 'waterLevel' ? 'Maintenance' : ''}</td>;
+                  if (s.status !== 'active') return <td key={m.key} className="type-caption px-3 text-right text-ink-muted">{m.key === 'waterLevel' ? 'Not reporting' : ''}</td>;
                   if (!s.sensors.includes(m.key)) return <td key={m.key} className="type-caption px-3 text-right text-ink-muted">No sensor</td>;
                   if (!last) return <td key={m.key} />;
                   const state = confirmed[stateKey(s.id, m.key)] ?? 'normal';

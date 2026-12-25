@@ -1,18 +1,15 @@
 'use client';
 import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '@/lib/cn';
-import { useWorkspace } from './workspaceStore';
 
 export const InspectorSlot = createContext<HTMLElement | null>(null);
 
 /** Shows details of the current selection in the pane at the side. Each workspace supplies its own. */
 export function Inspector({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
   const slot = useContext(InspectorSlot);
-  const { inspectorOpen } = useWorkspace();
   if (!slot) return null;
   return createPortal(
-    <div className={cn(!inspectorOpen && 'lg:hidden')}>
+    <div>
       <div className="sticky top-0 z-10 border-b border-line bg-chrome px-4 py-3">
         <h2 className="type-panel text-ink">{title}</h2>
         {subtitle && <p className="type-caption text-ink-2">{subtitle}</p>}

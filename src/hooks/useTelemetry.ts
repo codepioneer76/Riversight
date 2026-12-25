@@ -1,5 +1,6 @@
 'use client';
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import { HOUR, recordFor } from '@/lib/simulation/record';
 import type { TelemetryReading } from '@/types/telemetry';
 import { telemetryStore } from './telemetryStore';
 
@@ -24,3 +25,10 @@ export function useTelemetry(stationId: string) {
 }
 
 export const useTelemetryState = useStore;
+
+/** Readings that charts and statistics cover: the chosen range of the record, or the last minutes of the live feed. */
+export function useRangeReadings(): Record<string, TelemetryReading[]> {
+  const { mode, history, stations, shape, from, to } = useStore();
+  const range = useMemo(() => (mode === 'record' ? Object.fromEntries(stations.filter((s) => s.status === 'active').map((s) => [s.id, recordFor(s.id, shape).slice(from / HOUR, to / HOUR + 1)])) : null), [mode, stations, shape, from, to]);
+  return range ?? history;
+}

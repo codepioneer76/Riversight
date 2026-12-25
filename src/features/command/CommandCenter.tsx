@@ -1,87 +1,128 @@
 'use client';
-import { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, GripVertical, SlidersHorizontal, X } from 'lucide-react';
+import Link from 'next/link';
 import TimeSeriesChart from '@/components/charts/TimeSeriesChart';
 import Button from '@/components/ui/Button';
-import Pane, { PaneGrid } from '@/components/ui/Pane';
+import Status from '@/components/ui/Status';
 import ToggleGroup from '@/components/ui/ToggleGroup';
 import { DEMO_THRESHOLDS, type ThresholdMetric } from '@/config/demoThresholds';
-import { findStation, mockStations } from '@/data/mockStations';
+import { INCIDENT_STATUS, useIncidents } from '@/data/incidentStore';
 import MapKey from '@/features/map/MapKey';
 import { MapView } from '@/features/map/MapFrame';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useTelemetry } from '@/hooks/useTelemetry';
+import { useRangeReadings, useTelemetry } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
-import { allStationStates } from '@/lib/stationState';
+import { formatDuration, formatRecordTime } from '@/lib/formatters';
+import { thin } from '@/lib/simulation/record';
+import { allStationStates, stationLabels } from '@/lib/stationState';
 import Workspace from '@/workspace/Workspace';
-import { COMMAND_PANELS, useWorkspace, type CommandPanel } from '@/workspace/workspaceStore';
+import { COMMAND_PANELS, DEFAULT_ARRANGEMENT, DOCKED_PANELS, PANEL_WIDTHS, togglePanel, useWorkspace, type CommandPanel } from '@/workspace/workspaceStore';
 import EventList from './EventList';
+import NetworkHeat from './NetworkHeat';
 import NetworkMatrix from './NetworkMatrix';
 import StationInspector from './StationInspector';
 
 const PANELS = (Object.keys(COMMAND_PANELS) as CommandPanel[]).map((value) => ({ value, label: COMMAND_PANELS[value] }));
+/** Written out so that Tailwind finds them. */
+const SPAN: Record<number, string> = { 3: 'xl:col-span-3', 4: 'xl:col-span-4', 6: 'xl:col-span-6', 8: 'xl:col-span-8', 9: 'xl:col-span-9', 12: 'xl:col-span-12' };
 
 export default function CommandCenter() {
-  const { stationId, panels, update } = useWorkspace();
-  const { all, confirmed, events, history } = useTelemetry(stationId);
-  const [metric, setMetric] = useState<ThresholdMetric>('waterLevel');
+  const { stationId, panels, widths, update } = useWorkspace();
+  const { all, confirmed, events, current, stations, mode, cursor, from, to, metric } = useTelemetry(stationId);
+  const range = useRangeReadings();
+  const incidents = useIncidents().filter((i) => i.status !== 'resolved');
   const [arranging, setArranging] = useState(false);
-  const station = findStation(stationId) ?? mockStations[0];
-  const states = allStationStates(confirmed, all);
+  const [dragged, setDragged] = useState<CommandPanel | null>(null);
+  const station = stations.find((s) => s.id === stationId) ?? stations[0];
+  const states = allStationStates(stations, confirmed, all);
   const count = (s: string) => Object.values(states).filter((x) => x === s).length;
-  const shows = (p: CommandPanel) => panels.includes(p);
   const open = events.filter((e) => !e.acknowledged);
-  const pick = (id: string, m?: ThresholdMetric) => { update({ stationId: id }); if (m) setMetric(m); };
+  const record = mode === 'record';
+  const pick = (id: string, m?: ThresholdMetric) => { update({ stationId: id }); if (m) telemetryStore.setMetric(m); };
+  const seek = record ? telemetryStore.seek : undefined;
   const strips = SENSOR_METRICS.filter((m) => station.sensors.includes(m.key)).sort((a, b) => Number(b.key === metric) - Number(a.key === metric)).slice(0, 4);
-  const top = Number(shows('map')) + Number(shows('events'));
+  const own = range[station.id] ?? [];
+  const drawn = thin(own, 360);
+  const period = record ? `${formatRecordTime(from)} to ${formatRecordTime(to)}` : `Last ${formatDuration(own.length > 1 ? own.at(-1)!.timestamp - own[0].timestamp : 0)}`;
+  const docked = panels.filter((p) => DOCKED_PANELS.includes(p));
+
+  const move = (id: CommandPanel, before: CommandPanel | null) => {
+    if (id === before) return;
+    const rest = panels.filter((p) => p !== id), i = before ? rest.indexOf(before) : rest.length;
+    update({ panels: [...rest.slice(0, i), id, ...rest.slice(i)] });
+  };
+  const nudge = (id: CommandPanel, d: number) => { const i = docked.indexOf(id), j = i + d; if (j < 0 || j >= docked.length) return; const next = [...docked]; [next[i], next[j]] = [next[j], next[i]]; update({ panels: [...next, ...panels.filter((p) => !DOCKED_PANELS.includes(p))] }); };
+
+  const content: Partial<Record<CommandPanel, { title: ReactNode; note?: ReactNode; actions?: ReactNode; body: ReactNode; bodyClass?: string }>> = {
+    map: { title: 'River map', note: `${SENSOR_METRICS.find((m) => m.key === metric)!.label}${record ? `, ${formatRecordTime(cursor)}` : ', now'}`, body: <><div className="relative isolate h-[400px] xl:h-[max(380px,calc(100dvh-500px))]"><MapView stations={stations} states={states} labels={stationLabels(stations, all, metric)} selection={{ type: 'station', id: stationId }} onSelect={(s) => { if (s.type === 'station') pick(s.id); }} /></div><MapKey /></> },
+    events: {
+      title: 'Limit events', note: open.length > 0 ? `${open.length} open` : undefined, bodyClass: 'overflow-y-auto',
+      actions: open.length > 1 && <Button className="h-8" onClick={() => telemetryStore.acknowledge(open.map((e) => e.id))}>Acknowledge all</Button>,
+      body: <EventList events={events.slice(0, 40)} onSelect={(e) => pick(e.stationId, e.metric)} empty={record ? 'No limit has been crossed up to this point in the record. Press play, or move the clock to day 36.' : 'No limit has been crossed since you opened the app. Choose another condition in the top bar, or switch to the 90-day record.'} />,
+    },
+    network: { title: 'Network', note: 'Latest value and demonstration warning limit. Choose a cell to focus it everywhere.', body: <NetworkMatrix stations={stations} all={all} confirmed={confirmed} stationId={stationId} metric={metric} onPick={pick} /> },
+    heat: {
+      title: 'Network over time', note: period, bodyClass: 'p-4',
+      actions: <select aria-label="Measure" value={metric} onChange={(e) => telemetryStore.setMetric(e.target.value as ThresholdMetric)} className="type-meta h-8 rounded-control border border-line-strong/60 bg-canvas px-2 text-ink">{SENSOR_METRICS.map((m) => <option key={m.key} value={m.key}>{m.shortLabel}</option>)}</select>,
+      body: <NetworkHeat stations={stations} data={range} metric={metric} stationId={stationId} cursor={record ? cursor : undefined} onPick={(id, t) => { pick(id); seek?.(t); }} />,
+    },
+    incidents: {
+      title: 'Open incidents', note: String(incidents.length), actions: <Link href="/alerts" className="type-meta text-accent underline underline-offset-2">Manage</Link>, bodyClass: 'overflow-y-auto',
+      body: incidents.length === 0 ? <p className="type-body p-4 text-ink-2">None. Group related events into an incident in Alerts and incidents.</p>
+        : <ul className="divide-y divide-line">{incidents.slice(0, 20).map((i) => <li key={i.id}><Link href={`/alerts?incident=${i.id}`} className="block px-4 py-2.5 -outline-offset-2 hover:bg-interactive"><Status tone={i.severity === 'critical' ? 'crit' : 'warn'} className="capitalize">{i.severity}</Status><span className="type-td block font-medium text-ink">{i.title}</span><span className="type-caption text-ink-2">{INCIDENT_STATUS[i.status]}{i.owner && `, ${i.owner}`}, {i.events.length} events</span></Link></li>)}</ul>,
+    },
+    strips: {
+      title: station.name, note: `${period}.${record ? ' Click a strip to move the clock.' : ''}`, bodyClass: 'grid grid-cols-1 gap-px bg-line xl:grid-cols-2',
+      body: station.status !== 'active' ? <p className="type-body bg-surface p-4 text-ink-2 xl:col-span-2">{station.name} is not reporting. Choose another station.</p> : strips.map((m) => {
+        const t = DEMO_THRESHOLDS[m.key], values = drawn.map((r) => r[m.key]);
+        const near = t.direction === 'high-is-worse' ? Math.max(...values) > t.warning * 0.6 : Math.min(...values) < t.warning * 1.4;
+        return (
+          <div key={m.key} className="min-h-[186px] bg-surface px-4 py-2.5">
+            <h3 className={cn('type-metric flex items-baseline justify-between', m.key === metric ? 'text-ink' : 'text-ink-2')}>{m.label}{current && <span className="type-td font-semibold text-ink">{current[m.key].toFixed(m.decimals)} <span className="type-unit font-normal text-ink-2">{m.unit}</span></span>}</h3>
+            <TimeSeriesChart data={drawn.map((r) => ({ timestamp: r.timestamp, value: r[m.key] }))} syncId="command" height={146} unit={m.unit} name={m.label} decimals={m.decimals} cursor={record ? cursor : undefined} onPick={seek} limits={near ? [{ value: t.warning, label: `Warning ${t.warning}` }] : []} />
+          </div>
+        );
+      }),
+    },
+  };
 
   return (
-    <Workspace
-      title="River Intelligence Command Center"
+    <Workspace fill title="River Intelligence Command Center"
       data={{ kind: 'simulated', text: `Ganga at Varanasi, demonstration network. ${count('normal')} stations normal, ${count('warning')} warning, ${count('critical')} critical, ${count('unknown')} not reporting.` }}
-      toolbar={<Button aria-expanded={arranging} onClick={() => setArranging(!arranging)}><SlidersHorizontal size={15} aria-hidden />Arrange panels</Button>}
-      fill
-    >
-      {arranging && <div className="border-b border-line bg-chrome px-4 py-2.5"><ToggleGroup label="Panels to show" options={PANELS} selected={panels} onToggle={(p) => update({ panels: shows(p) ? panels.filter((x) => x !== p) : PANELS.map((x) => x.value).filter((x) => x === p || shows(x)) })} /></div>}
-      <div className="flex-1 lg:overflow-y-auto">
-        <PaneGrid>
-          {top > 0 && (
-            <PaneGrid className={cn(top === 2 && 'xl:grid-cols-[minmax(0,1fr)_292px]')}>
-              {shows('map') && (
-                <section aria-label="River map" className="flex min-w-0 flex-col bg-surface">
-                  <div className="relative isolate h-[380px] xl:h-[max(400px,calc(100dvh-480px))]"><MapView states={states} selection={{ type: 'station', id: stationId }} onSelect={(s) => { if (s.type === 'station') pick(s.id); }} /></div>
-                  <MapKey />
-                </section>
-              )}
-              {shows('events') && (
-                <Pane title="Limit events" note={open.length > 0 ? `${open.length} open` : undefined} pad={false} className={cn('max-h-[560px]', top === 2 && 'xl:max-h-none xl:[contain:size]')} bodyClassName="overflow-y-auto"
-                  actions={open.length > 1 && <Button className="h-8" onClick={() => telemetryStore.acknowledge(open.map((e) => e.id))}>Acknowledge all</Button>}>
-                  <EventList events={events.slice(0, 40)} onSelect={(e) => pick(e.stationId, e.metric)} empty="No limit has been crossed since you opened the app. Choose High flow, Low water or Sediment pulse in the top bar to see how the network responds." />
-                </Pane>
-              )}
-            </PaneGrid>
-          )}
-          {shows('network') && <Pane title="Network" note="Latest reading and demonstration warning limit. Choose a cell to focus it." pad={false}><NetworkMatrix all={all} confirmed={confirmed} stationId={stationId} metric={metric} onPick={pick} /></Pane>}
-          {shows('strips') && (
-            <Pane title={`${station.name}, last 3 minutes`} note="Strips share one time cursor" pad={false} bodyClassName="grid grid-cols-1 gap-px bg-line xl:grid-cols-2">
-              {station.status !== 'active' ? <p className="type-body bg-surface p-4 text-ink-2 xl:col-span-2">{station.name} is not reporting. Choose another station.</p> : strips.map((m) => {
-                const t = DEMO_THRESHOLDS[m.key];
-                const last = history[history.length - 1];
-                return (
-                  <div key={m.key} className="min-h-[186px] bg-surface px-4 py-2.5">
-                    <h3 className={cn('type-metric flex items-baseline justify-between', m.key === metric ? 'text-ink' : 'text-ink-2')}>{m.label}{last && <span className="type-td font-semibold text-ink">{last[m.key].toFixed(m.decimals)} <span className="type-unit font-normal text-ink-2">{m.unit}</span></span>}</h3>
-                    <TimeSeriesChart data={history.map((r) => ({ timestamp: r.timestamp, value: r[m.key] }))} syncId="command" height={146} unit={m.unit} name={m.label} decimals={m.decimals}
-                      limits={last && Math.abs(last[m.key] - t.warning) < t.warning * 0.5 ? [{ value: t.warning, label: `Warning ${t.warning}` }] : []} />
-                  </div>
-                );
-              })}
-            </Pane>
-          )}
-          {panels.length === 0 && <p className="type-body bg-surface p-6 text-ink-2">Every panel is hidden. Use Arrange panels to bring them back.</p>}
-        </PaneGrid>
+      toolbar={<Button aria-pressed={arranging} onClick={() => setArranging(!arranging)}><SlidersHorizontal size={15} aria-hidden />{arranging ? 'Finish arranging' : 'Arrange panels'}</Button>}>
+      {arranging && <div className="animate-reveal flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-chrome px-4 py-2.5"><ToggleGroup label="Panels to show" options={PANELS} selected={panels} onToggle={togglePanel} /><p className="type-caption text-ink-2">Drag a panel by its title, or use its arrows. Save the result from the Layouts menu.</p><Button className="h-8" onClick={() => update({ panels: DEFAULT_ARRANGEMENT.panels, widths: DEFAULT_ARRANGEMENT.widths })}>Restore original</Button></div>}
+      <div className="flex-1 bg-surface lg:overflow-y-auto">
+        <div className="grid grid-cols-1 gap-px bg-line xl:grid-cols-12">
+          {docked.map((id, i) => {
+            const c = content[id]!;
+            // Scrolling lists take the height of the pane beside them instead of setting it.
+            const follows = (id === 'events' || id === 'incidents') && widths[id] < 12;
+            return (
+              <section key={id} aria-label={COMMAND_PANELS[id]} draggable={arranging} onDragStart={(e) => { setDragged(id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragged(null)} onDragOver={(e) => { if (dragged) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); if (dragged) move(dragged, id); }}
+                className={cn('flex min-w-0 flex-col bg-surface', SPAN[widths[id]], follows && 'max-h-[460px] xl:max-h-none xl:min-h-[240px] xl:[contain:size]', dragged === id && 'opacity-50', dragged && dragged !== id && 'outline-1 -outline-offset-1 outline-dashed outline-line-strong')}>
+                <div className={cn('flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-1', arranging && 'cursor-grab bg-interactive/50')}>
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">{arranging && <GripVertical size={14} aria-hidden className="self-center text-ink-2" />}<h2 className="type-panel text-ink">{c.title}</h2>{c.note && <p className="type-caption text-ink-2">{c.note}</p>}</div>
+                  {arranging ? (
+                    <div className="flex items-center gap-1">
+                      <IconButton label={`Move ${COMMAND_PANELS[id]} earlier`} disabled={i === 0} onClick={() => nudge(id, -1)}><ChevronLeft size={16} /></IconButton>
+                      <IconButton label={`Move ${COMMAND_PANELS[id]} later`} disabled={i === docked.length - 1} onClick={() => nudge(id, 1)}><ChevronRight size={16} /></IconButton>
+                      <select aria-label={`Width of ${COMMAND_PANELS[id]}`} value={widths[id]} onChange={(e) => update({ widths: { ...widths, [id]: Number(e.target.value) } })} className="type-caption h-8 rounded-control border border-line-strong/60 bg-canvas px-1.5 text-ink">{PANEL_WIDTHS.map((w) => <option key={w} value={w}>{{ 3: 'Quarter', 4: 'Third', 6: 'Half', 8: 'Two thirds', 9: 'Three quarters', 12: 'Full width' }[w]}</option>)}</select>
+                      <IconButton label={`Hide ${COMMAND_PANELS[id]}`} onClick={() => togglePanel(id)}><X size={16} /></IconButton>
+                    </div>
+                  ) : c.actions}
+                </div>
+                <div className={cn('min-h-0 min-w-0 flex-1', c.bodyClass)}>{c.body}</div>
+              </section>
+            );
+          })}
+          {docked.length === 0 && <p className="type-body bg-surface p-6 text-ink-2 xl:col-span-12">Every panel is hidden. Use Arrange panels to bring them back.</p>}
+        </div>
       </div>
-      {(shows('gauge') || shows('readings')) && <StationInspector station={station} gauge={shows('gauge')} readings={shows('readings')} />}
+      {(panels.includes('gauge') || panels.includes('readings')) && <StationInspector station={station} gauge={panels.includes('gauge')} readings={panels.includes('readings')} />}
     </Workspace>
   );
 }
+
+const IconButton = ({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" aria-label={label} title={label} className="grid size-8 place-items-center rounded-control text-ink-2 hover:bg-interactive hover:text-ink disabled:opacity-35" {...rest} />;

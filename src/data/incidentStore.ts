@@ -1,0 +1,47 @@
+'use client';
+import { useSyncExternalStore } from 'react';
+import { createPersistentStore } from '@/lib/persistentStore';
+
+export const INCIDENT_STATUS = { open: 'Open', investigating: 'Investigating', resolved: 'Resolved' } as const;
+export type IncidentStatus = keyof typeof INCIDENT_STATUS;
+export interface IncidentNote { id: string; text: string; at: string }
+export interface IncidentEvent { id: string; stationId: string; text: string; time: string }
+export interface Incident {
+  id: string;
+  title: string;
+  status: IncidentStatus;
+  severity: 'warning' | 'critical';
+  owner: string;
+  stationId: string | null;
+  events: IncidentEvent[];
+  notes: IncidentNote[];
+  createdAt: string;
+  updatedAt: string;
+}
+export const INCIDENT_LIMITS = { incidents: 200, title: 160, owner: 80, note: 4000, notes: 200, events: 100 } as const;
+
+const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
+const rec = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+
+export function readIncident(x: unknown): Incident | null {
+  const r = rec(x), L = INCIDENT_LIMITS;
+  if (!text(r.id, 100) || !text(r.title, L.title) || !r.title.trim() || !text(r.owner, L.owner) || !text(r.createdAt, 40) || !text(r.updatedAt, 40)) return null;
+  if (typeof r.status !== 'string' || !Object.hasOwn(INCIDENT_STATUS, r.status) || (r.severity !== 'warning' && r.severity !== 'critical')) return null;
+  const events = (Array.isArray(r.events) ? r.events : []).slice(0, L.events).map(rec).filter((e) => text(e.id, 200) && text(e.stationId, 40) && text(e.text, 300) && text(e.time, 60)) as unknown as IncidentEvent[];
+  const notes = (Array.isArray(r.notes) ? r.notes : []).slice(0, L.notes).map(rec).filter((n) => text(n.id, 100) && text(n.text, L.note) && text(n.at, 40)) as unknown as IncidentNote[];
+  return { id: r.id, title: r.title, status: r.status as IncidentStatus, severity: r.severity, owner: r.owner, stationId: text(r.stationId, 40) ? r.stationId : null, createdAt: r.createdAt, updatedAt: r.updatedAt, notes: notes.map(({ id, text: t, at }) => ({ id, text: t, at })), events: events.map(({ id, stationId, text: t, time }) => ({ id, stationId, text: t, time })) };
+}
+const NONE: Incident[] = [];
+const store = createPersistentStore<Incident[]>('riversight.incidents.v1', NONE, (x) => (Array.isArray(x) ? x.slice(0, INCIDENT_LIMITS.incidents).map(readIncident).filter((i): i is Incident => i !== null) : NONE));
+export const useIncidents = () => useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+export const allIncidents = () => store.getSnapshot();
+
+export function openIncident(title: string, severity: Incident['severity'], events: IncidentEvent[]): string | null {
+  if (store.getSnapshot().length >= INCIDENT_LIMITS.incidents) return null;
+  const now = new Date().toISOString(), id = crypto.randomUUID();
+  const stations = new Set(events.map((e) => e.stationId));
+  store.set((l) => [{ id, title: title.slice(0, INCIDENT_LIMITS.title), status: 'open', severity, owner: '', stationId: stations.size === 1 ? [...stations][0] : null, events: events.slice(0, INCIDENT_LIMITS.events), notes: [], createdAt: now, updatedAt: now }, ...l]);
+  return id;
+}
+export const changeIncident = (id: string, change: Partial<Omit<Incident, 'id'>>) => store.set((l) => l.map((i) => (i.id === id ? { ...i, ...change, updatedAt: new Date().toISOString() } : i)));
+export const removeIncident = (id: string) => store.set((l) => l.filter((i) => i.id !== id));
