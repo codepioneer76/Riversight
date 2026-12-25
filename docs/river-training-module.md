@@ -39,11 +39,12 @@ solved example. Do not add any without a source.
 Two ways. The first needs no programming and is the better start.
 
 **Type it in.** In the design studio choose New method, then enter the document, each input with its unit and limits, each
-equation with its page, and each solved example. The program refuses to run while anything lacks a source, a unit does not
-fit or an equation uses a value that is not yet known. Practice shows this on a rectangle. Export the method as a file to
+equation with its page, and each solved example. The program refuses to run while anything lacks a source or an
+equation uses a value that is not yet known. Units that do not fit are pointed out but allowed, because many published
+equations are empirical. Practice shows this on a rectangle. Export the method as a file to
 share it for review. A typed-in method is always "under review" and never becomes "approved" in the program.
 
-**Put it in the code**, once it has been reviewed or when it needs iteration, tables or branches:
+**Put it in the code**, once it has been reviewed or when it needs lookup tables or charts:
 
 1. Claude and ChatGPT each extract equations, tables, limits and examples independently.
 2. Compare the two lists. Settle differences from the original page, then with the professor.
@@ -59,7 +60,8 @@ share it for review. A typed-in method is always "under review" and never become
 
 ## Known limits
 
-- A typed-in method cannot iterate, branch or read a table. Those need code.
+- A typed-in method can solve one unknown by bisection and choose between formulas with `if`. It cannot read a lookup table
+  or a chart. Those need code.
 - The engine runs a fixed list of steps. A method that branches (for example, a different formula for a different bed
   type) may need an addition to the step type. This waits for the methodology.
 - Cases and typed-in methods are stored in one browser. Export them, or download a backup in Settings.
