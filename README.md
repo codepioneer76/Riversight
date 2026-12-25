@@ -63,6 +63,7 @@ Everything you import or write stays in one browser. Settings can download it al
 ## Documents
 
 - [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work.**
+- [MASTER_COMPLETION_CHECKLIST.md](docs/MASTER_COMPLETION_CHECKLIST.md): what is done, partial and blocked, with evidence
 - [CHANGELOG.md](CHANGELOG.md): what changed since the original project
 - [design-system.md](docs/design-system.md): colours, type, themes and brand
 - [methods.md](docs/methods.md): how every quantity is calculated, with sources and limits
