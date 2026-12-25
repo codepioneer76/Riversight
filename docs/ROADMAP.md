@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before every session ends.
 
-**Last updated:** 24 December 2026 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
+**Last updated:** 25 December 2026 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
 
 ## Standing rules
 
@@ -48,6 +48,35 @@ the directive itself was attached.
 | 9 | River training laboratory | Infrastructure done; **calculations blocked until the methodology arrives** |
 | 10 | Distinctive and feature-rich | For the student to judge |
 
+## Next-generation directive (25 December 2026): twenty workspaces
+
+"Works" means every control does something real on the data it has. That data is simulated unless the student imports some.
+
+| # | Workspace in the directive | Name in the application | State |
+|---|---|---|---|
+| 1 | River Intelligence Command Center | Command center | Works |
+| 2 | Geospatial Intelligence Studio | GIS studio | Works. Real tiles still need a look on a normal connection |
+| 3 | Interactive 3D River Digital Twin | 3D reach | Works on synthetic terrain or an imported survey. It is not a validated twin |
+| 4 | Telemetry Operations Center | Telemetry | Works |
+| 5 | Station and Sensor Management | Stations and sensors | Works. Stations are demonstrations |
+| 6 | Bathymetric Laboratory | Bathymetric lab | Works, with imported surveys |
+| 7 | LAD Intelligence | Navigable depth | Works, with imported surveys |
+| 8 | Sediment Intelligence | Sediment | Works, with imported series and sieve analyses |
+| 9 | Hydraulic Engineering Laboratory | Hydraulic lab | Works, from FHWA HDS-4 |
+| 10 | River Training Works Design Studio | Design studio | Tools work; **the professor's method is blocked** |
+| 11 | Numerical Verification Laboratory | Verification | Works; river training has no examples yet |
+| 12 | Scenario Intelligence | Scenarios | Works. It rescales drawn curves; it is not a river model |
+| 13 | Data Intelligence Studio | Data studio | Works |
+| 14 | Predictive Intelligence | Forecast lab | Simple statistics work; **no trained model exists** |
+| 15 | Historical Analytics | Historical analytics | Works on the synthetic record |
+| 16 | Alerts and Incident Management | Alerts and incidents | Works in the browser; nothing is sent to anyone |
+| 17 | Scientific Research Workspace | Research library | Works |
+| 18 | Professional Reporting Center | Reports | Works |
+| 19 | System Configuration | Settings | Works |
+| 20 | Integration and Diagnostics Center | Diagnostics | Checks work; **no outside system is connected** |
+
+Pressure replay, a sample from the first version, is kept as a twenty-first page.
+
 ## Open items
 
 | Item | Waiting for |
@@ -59,14 +88,14 @@ the directive itself was attached.
 | HDS-4 example values against the printed manual | Someone with the page open; see the research library |
 | Uncommitted changes on the student's computer | Student to compare or upload |
 | puppeteer-core upgrade and the outdated PDF report | Decision on whether to keep the script |
-| Linking site data to method inputs | Methodology |
 | Automated browser tests in the repository | Later phase; checks so far were run by hand |
 
 ## Next steps
 
 1. When the methodology arrives, follow [river-training-module.md](river-training-module.md). It comes before everything else.
 2. Receive specification sections 7.6 to 39 as an attached file, and compare them with what now exists.
-3. Next wave, if nothing else arrives: import of several sections as one reach, so the 3D and depth workspaces can use real surveys.
+3. Move the browser checks into the repository, so they run with one command.
+4. If real observations arrive, import them in Data studio and let time series drive the history and forecast workspaces. Today those two read only the synthetic record.
 
 ## Decisions
 
@@ -85,9 +114,23 @@ the directive itself was attached.
 | three.js for the 3D reach | Loaded only when that workspace opens |
 | General hydraulics kept apart from the river training method | They are published, but they are not the professor's method |
 | Sections compared only within one set | Built-in sets use different height references |
+| Two clocks: a live feed and a 90-day record | A live feed cannot show a flood in a few minutes, and record times must never look like dates |
+| A method can be typed in, not only coded | The methodology can be entered and tested the day it arrives, by the student or the professor |
+| Statistical forecasts, no machine learning | There are no observations to train on. A model trained on drawn curves would only learn the drawing |
+| Limits cannot be edited in Settings | An invented number must not be taken for an official one |
+| Data stays in the browser, with backup files | No server or account has been specified |
 | Neutral attribution, naming no institution | Section 7.3; the PDF report and the project description name different ones |
 
 ## Session log
+
+### 25 December 2026, functional wave 2
+
+Built the shared clock, the desktop frame, the design studio and eight more workspaces; see [CHANGELOG.md](../CHANGELOG.md) for
+alpha.4. Type check, lint, 213 tests, the
+production build and `npm audit` pass. In Chromium: 59 interaction checks, and all twenty-one pages in both themes at 390, 768,
+1280, 1366, 1440 and 1920 px, with no page errors or sideways scrolling. Lowest measured text contrast is 5.2:1. Playback at
+one day per second held about 40 frames per second without a graphics card. Map tiles were again tested with stand-ins only.
+Not tested: Firefox, Safari, a screen reader, printing on paper, or real survey files.
 
 ### 24 December 2026, functional wave 1
 

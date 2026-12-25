@@ -79,7 +79,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        {mode === 'record' && <TimelineDock />}
+        {mode === 'record' && NAVIGATION_ITEMS.find((n) => n.path === pathname)?.timeline && <TimelineDock />}
         <StatusBar />
       </div>
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}

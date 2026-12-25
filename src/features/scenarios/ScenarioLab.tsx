@@ -19,13 +19,13 @@ import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { formatRecordTime } from '@/lib/formatters';
-import { RECORD_DAYS, SHAPE_FIELDS, recordFor, type RecordShape } from '@/lib/simulation/record';
+import { RECORD_DAYS, RECORD_END, SHAPE_FIELDS, dayLabel, dayTicks, recordFor, type RecordShape } from '@/lib/simulation/record';
 import { Inspector, InspectorSection } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
 import { indicators } from './indicators';
 
-const PICK = 'type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
+const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
 const FIELDS = Object.keys(SHAPE_FIELDS) as Array<keyof RecordShape>;
 
 export default function ScenarioLab() {
@@ -86,9 +86,9 @@ export default function ScenarioLab() {
             {compared.length === 0 ? <Pane title="Comparison"><p className="type-body text-ink-2">Tick up to three scenarios to compare them.</p></Pane> : <>
               <Pane title={`${m.label} at ${station.name.replace(' Station', '')}`} note={`${m.unit}, whole record`}>
                 <LineKey series={lines} />
-                <LinesChart rows={rows} series={lines} unit={m.unit} decimals={m.decimals} xFormat={formatRecordTime} hLines={[{ y: DEMO_THRESHOLDS[m.key].warning, label: `Demonstration warning ${DEMO_THRESHOLDS[m.key].warning}` }]} height={270} onPick={(x) => { telemetryStore.setMode('record'); telemetryStore.seek(x); }} />
+                <LinesChart rows={rows} series={lines} unit={m.unit} decimals={m.decimals} xFormat={formatRecordTime} tickFormat={dayLabel} xTicks={dayTicks(0, RECORD_END)} hLines={[{ y: DEMO_THRESHOLDS[m.key].warning, label: `Demonstration warning ${DEMO_THRESHOLDS[m.key].warning}` }]} height={270} onPick={(x) => { telemetryStore.setMode('record'); telemetryStore.seek(x); }} />
               </Pane>
-              <Pane title="Chosen range, closer" note={`${formatRecordTime(from)} to ${formatRecordTime(to)}`}><LinesChart rows={rows.filter((r) => r.x >= from && r.x <= to)} series={lines} unit={m.unit} decimals={m.decimals} xFormat={formatRecordTime} vLines={t.mode === 'record' ? [{ x: t.cursor, label: '' }] : []} height={210} /></Pane>
+              <Pane title="Chosen range, closer" note={`${formatRecordTime(from)} to ${formatRecordTime(to)}`}><LinesChart rows={rows.filter((r) => r.x >= from && r.x <= to)} series={lines} unit={m.unit} decimals={m.decimals} xFormat={formatRecordTime} tickFormat={dayLabel} xTicks={dayTicks(from, to)} vLines={t.mode === 'record' ? [{ x: t.cursor, label: '' }] : []} height={210} /></Pane>
               <Pane title="Side by side" note={`${station.name}. Differences are from ${compared[0].name}.`} pad={false} actions={<Button className="h-8" onClick={() => downloadText('Scenario comparison.csv', toCsv(['indicator', 'unit', ...compared.map((s) => s.name)], figures[0].map((x, i) => [x.label, x.unit, ...figures.map((g) => g[i].value)])), 'text/csv')}>Export</Button>}>
                 <Table inset caption="Scenario indicators" columns={[{ label: 'Indicator' }, ...compared.map((s) => ({ label: s.name, numeric: true }))]}>
                   {figures[0].map((x, i) => <tr key={x.id}><RowHead className="py-2">{x.label}{x.unit && <span className="type-unit ml-1.5 font-normal text-ink-2">{x.unit}</span>}</RowHead>{figures.map((g, k) => { const d = g[i].value - x.value; return <Cell key={compared[k].id} numeric className="py-2">{g[i].value.toLocaleString('en-IN', { minimumFractionDigits: x.decimals, maximumFractionDigits: x.decimals })}{k > 0 && Math.abs(d) >= 0.5 * 10 ** -x.decimals && <span className="type-caption ml-2 inline-block min-w-14 text-ink-2">{d > 0 ? '+' : '−'}{Math.abs(d).toLocaleString('en-IN', { maximumFractionDigits: x.decimals })}</span>}</Cell>; })}</tr>)}

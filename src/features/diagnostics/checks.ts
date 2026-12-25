@@ -51,7 +51,7 @@ export const CHECKS: Check[] = [
   }) })),
   { id: 'engine', group: 'Calculation', label: 'Calculation engine', run: async () => {
     const t = performance.now(), bad = SELF_TEST_CASES.filter((c) => verifyCase(SELF_TEST_METHOD, c).outcome !== 'passed').length;
-    return { outcome: bad ? 'failed' : 'ok', detail: bad ? `${bad} arithmetic checks failed` : `${SELF_TEST_CASES.length} arithmetic checks passed`, ms: performance.now() - t };
+    return { outcome: bad ? 'failed' : 'ok', detail: bad ? 'The known answers were not reproduced' : 'Rectangle arithmetic, units and iteration give the known answers', ms: performance.now() - t };
   } },
   { id: 'hds4', group: 'Calculation', label: 'Published hydraulics examples', run: async () => {
     const t = performance.now(), bad = HYDRAULIC_CASES.filter((c) => verifyCase(HYDRAULIC_METHODS.find((m) => m.id === c.methodologyId)!, c).outcome !== 'passed').length;

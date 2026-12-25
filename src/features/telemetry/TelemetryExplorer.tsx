@@ -104,8 +104,8 @@ function Explorer() {
                 );
               })}
             </Pane>
-            <Pane title="Statistics" note={`${base.length} readings for each station`} pad={false}>
-              <Table inset caption="Statistics for the period" columns={[{ label: 'Measure' }, { label: 'Station' }, ...['Latest', 'Lowest', '10th percentile', 'Median', '90th percentile', 'Highest', 'Mean', 'Std. deviation'].map((label) => ({ label, numeric: true })), { label: 'Trend' }, { label: 'Latest state' }]}>
+            <Pane title="Statistics" note={`${base.length} readings for each station. 10% and 90% are percentiles, SD is the standard deviation.`} pad={false}>
+              <Table inset caption="Statistics for the period" columns={[{ label: 'Measure' }, { label: 'Station' }, ...['Latest', 'Low', '10%', 'Median', '90%', 'High', 'Mean', 'SD'].map((label) => ({ label, numeric: true })), { label: 'Trend' }, { label: 'State' }]}>
                 {metrics.flatMap((m) => stations.filter((id) => has(id, m.key)).map((id) => {
                   const v = (data[id] ?? []).map((x) => x[m.key]), s = summarise(v), last = v[v.length - 1];
                   if (!s) return null;

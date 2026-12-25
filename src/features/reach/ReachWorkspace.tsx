@@ -34,7 +34,10 @@ function Reach() {
   const spurs = useSpurs(reach.id);
   const { resolved } = useTheme();
   const [layers, setLayers] = useState<Layer[]>(['water', 'channel', 'spurs']);
-  const [exaggeration, setExaggeration] = useState(25);
+  const [chosen, setChosen] = useState<{ id: string; value: number } | null>(null);
+  // Relief of a quarter of the width is easy to read. The synthetic reach is long and keeps its own value.
+  const natural = reach.synthetic ? 25 : Math.round(Math.min(40, Math.max(1, (0.25 * reach.width) / Math.max(0.1, reach.bed[1] - reach.bed[0]))));
+  const exaggeration = chosen?.id === reach.id ? chosen.value : natural;
   const [phase, setPhase] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<ReachScene | null>(null);
@@ -82,7 +85,7 @@ function Reach() {
         <div className="mb-2.5 grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-3">
           <RangeField label="Water level (stage)" unit="m" min={reach.stage[0]} max={reach.stage[1]} step={0.1} value={stage} onChange={(v) => setView({ stage: v })} />
           <SectionSlider />
-          <RangeField label="Heights enlarged" unit="×" min={1} max={40} step={1} value={exaggeration} onChange={setExaggeration} />
+          <RangeField label="Heights enlarged" unit="×" min={1} max={40} step={1} value={exaggeration} onChange={(value) => setChosen({ id: reach.id, value })} />
         </div>
         <DepthKey />
       </div>

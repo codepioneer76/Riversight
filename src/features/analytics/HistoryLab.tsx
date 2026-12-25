@@ -17,15 +17,14 @@ import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { formatDuration, formatRecordTime } from '@/lib/formatters';
-import { DAY, HOUR, recordFor, thin } from '@/lib/simulation/record';
+import { DAY, HOUR, dayLabel, dayTicks, recordFor, thin } from '@/lib/simulation/record';
 import { summarise } from '@/lib/stats';
 import { evaluateMetric } from '@/lib/thresholds/evaluate';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
 
-const PICK = 'type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
-const dayLabel = (t: number) => `Day ${Math.round(t / DAY)}`;
+const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
 
 export default function HistoryLab() {
   const t = useTelemetryState();
@@ -60,7 +59,7 @@ export default function HistoryLab() {
         <Button onClick={() => downloadText('Daily summary.csv', toCsv(['record_day', 'min', 'mean', 'p90', 'max', 'unit', 'note'], days.map((d) => [Math.round(d.t / DAY), d.min, d.mean, d.p90, d.max, m.unit, 'synthetic'])), 'text/csv')}><Download size={15} aria-hidden />Export daily values</Button></>}>
       <PaneGrid className="-m-4 lg:-m-5 xl:grid-cols-2">
         <Pane title={`${m.label} by day`} note={`${station.name}, ${formatRecordTime(t.from)} to ${formatRecordTime(t.to)}. Band: lowest to highest. Line: daily mean.`} className="xl:col-span-2">
-          <BandChart rows={days.map((d) => ({ x: d.t, band: [d.min, d.max], value: d.mean }))} bandName="Lowest to highest" valueName="Mean" unit={m.unit} decimals={m.decimals} xFormat={dayLabel} hLine={{ y: limit.warning, label: `Demonstration warning ${limit.warning}` }} vLine={t.mode === 'record' ? Math.floor(t.cursor / DAY) * DAY : undefined} onPick={(x) => show(x)} height={260} />
+          <BandChart rows={days.map((d) => ({ x: d.t, band: [d.min, d.max], value: d.mean }))} bandName="Lowest to highest" valueName="Mean" unit={m.unit} decimals={m.decimals} xFormat={dayLabel} xTicks={dayTicks(from, to)} hLine={{ y: limit.warning, label: `Demonstration warning ${limit.warning}` }} vLine={t.mode === 'record' ? Math.floor(t.cursor / DAY) * DAY : undefined} onPick={(x) => show(x)} height={260} />
         </Pane>
         <Pane title="Exceedance curve" note={`${beyond ? ((100 * beyond) / values.length).toFixed(1) : '0'}% of hours are past the warning limit`}>
           <LinesChart rows={thin(curve).map((c) => ({ x: c.percent, v: c.value }))} series={[{ key: 'v', name: m.shortLabel, color: SERIES[0] }]} unit={m.unit} decimals={m.decimals} xDomain={[0, 100]} xTicks={[0, 20, 40, 60, 80, 100]} xLabel="Share of hours at or above, %" yLabel={`${m.shortLabel}, ${m.unit}`} xFormat={(x) => String(Number(x.toFixed(1)))} hLines={[{ y: limit.warning, label: 'Warning' }]} height={270} />

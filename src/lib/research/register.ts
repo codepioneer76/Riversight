@@ -1,4 +1,5 @@
 /** Built from the methods themselves, so the register cannot disagree with what the program calculates. */
+import { AR_ORDER, HOLT } from '@/lib/analysis/forecast';
 import { HDS4, HYDRAULIC_METHODS } from '@/lib/hydraulics/hds4';
 
 export interface EquationEntry { id: string; title: string; equation: string; result: string; unit: string; source: string; usedIn: string[] }
@@ -11,11 +12,16 @@ export const EQUATIONS: EquationEntry[] = (() => {
     else out.push({ id: `${m.id}:${s.id}`, title: s.title, equation: s.equation, result: s.result.name, unit: s.result.unit === '1' ? 'none' : s.result.unit, source: `${s.source.documentId}, ${s.source.locator}`, usedIn: [m.title] });
   }
   const own = (id: string, title: string, equation: string, result: string, unit: string, source: string, usedIn: string) => out.push({ id, title, equation, result, unit, source, usedIn: [usedIn] });
-  own('geo', 'Distance on a sphere', 'haversine, mean Earth radius 6 371 008.8 m', 'Distance', 'm', 'Spherical geometry; IUGG mean radius', 'GIS workstation');
-  own('section', 'Area under a water level', 'A = Σ of trapezoids between survey points', 'Flow area', 'm²', 'Plane geometry', 'Section lab');
+  own('geo', 'Distance on a sphere', 'haversine, mean Earth radius 6 371 008.8 m', 'Distance', 'm', 'Spherical geometry; IUGG mean radius', 'GIS studio');
+  own('section', 'Area under a water level', 'A = Σ of trapezoids between survey points', 'Flow area', 'm²', 'Plane geometry', 'Bathymetric lab');
   own('load', 'Suspended load', 'Load = C·Q / 1000', 'Load', 'kg/s', 'Unit conversion', 'Sediment');
   own('d50', 'Grain size at a percentage', 'linear in log(size) between sieves', 'Dₙ', 'mm', 'Interpolation, no extrapolation', 'Sediment');
-  own('r', 'Correlation', 'r = Σ(x−x̄)(y−ȳ) / √(Σ(x−x̄)²·Σ(y−ȳ)²)', 'r', 'none', 'Pearson coefficient', 'Telemetry explorer');
+  own('r', 'Correlation', 'r = Σ(x−x̄)(y−ȳ) / √(Σ(x−x̄)²·Σ(y−ȳ)²)', 'r', 'none', 'Pearson coefficient', 'Telemetry, Data studio');
+  own('exceed', 'Exceedance', 'P = rank / (n + 1), largest value first', 'Share of hours', '%', 'Weibull plotting position', 'Historical analytics');
+  own('lag', 'Delay between two series', 'the shift k that gives the largest r(xₜ, yₜ₊ₖ)', 'Delay', 'h', 'Cross-correlation', 'Historical analytics');
+  own('holt', 'Damped trend forecast', `lₜ = αyₜ + (1−α)(lₜ₋₁ + φbₜ₋₁); bₜ = β(lₜ − lₜ₋₁) + (1−β)φbₜ₋₁; α ${HOLT.level}, β ${HOLT.trend}, φ ${HOLT.damping}`, 'Forecast', 'as measured', 'Holt smoothing with a damped trend. The three constants were chosen here and not fitted.', 'Forecast lab');
+  own('ar', 'Autoregression of changes', `Δyₜ = c + Σ aᵢ·Δyₜ₋ᵢ, i = 1 to ${AR_ORDER}, by least squares`, 'Forecast', 'as measured', 'Least squares with a small ridge of 0.1% of the mean diagonal', 'Forecast lab');
+  own('skill', 'Skill against no change', '1 − MAE / MAE of the last value repeated', 'Skill', 'none', 'Comparison with persistence', 'Forecast lab');
   return out;
 })();
 

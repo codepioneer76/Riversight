@@ -14,6 +14,8 @@ interface LinesChartProps {
   unit: string;
   decimals?: number;
   xFormat?: (x: number) => string;
+  /** For the axis, when it should be shorter than in the tooltip. */
+  tickFormat?: (x: number) => string;
   xScale?: 'linear' | 'log';
   xDomain?: [number | 'dataMin', number | 'dataMax'];
   xTicks?: number[];
@@ -29,13 +31,13 @@ interface LinesChartProps {
 const plain = (x: number) => String(Number(x.toPrecision(6)));
 
 /** Up to three lines on one pair of axes. Lines are named above the plot by LineKey. */
-export default function LinesChart({ rows, series, height = 260, xLabel, yLabel, unit, decimals = 2, xFormat = plain, xScale = 'linear', xDomain = ['dataMin', 'dataMax'], xTicks, yDomain = ['auto', 'auto'], reversedY, dots, hLines = [], vLines = [], bands = [], onPick }: LinesChartProps) {
+export default function LinesChart({ rows, series, height = 260, xLabel, yLabel, unit, decimals = 2, xFormat = plain, tickFormat = xFormat, xScale = 'linear', xDomain = ['dataMin', 'dataMax'], xTicks, yDomain = ['auto', 'auto'], reversedY, dots, hLines = [], vLines = [], bands = [], onPick }: LinesChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={rows} margin={{ top: 10, right: 24, left: 4, bottom: xLabel ? 20 : 4 }} style={onPick && { cursor: 'pointer' }}
         onClick={(s) => { if (onPick && s?.activeLabel !== undefined) onPick(Number(s.activeLabel)); }}>
         <CartesianGrid stroke={GRID} vertical={xScale === 'log'} />
-        <XAxis dataKey="x" type="number" scale={xScale} domain={xDomain} ticks={xTicks} allowDataOverflow={xScale === 'log'} tickFormatter={xFormat} minTickGap={36} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} label={xLabel ? { value: xLabel, position: 'insideBottom', offset: -12, ...AXIS_LABEL } : undefined} />
+        <XAxis dataKey="x" type="number" scale={xScale} domain={xDomain} ticks={xTicks} allowDataOverflow={xScale === 'log'} tickFormatter={tickFormat} minTickGap={36} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} label={xLabel ? { value: xLabel, position: 'insideBottom', offset: -12, ...AXIS_LABEL } : undefined} />
         <YAxis width={yLabel ? 62 : 52} domain={yDomain} reversed={reversedY} tick={AXIS_TICK} axisLine={false} tickLine={false} tickFormatter={plain} label={yLabel ? { value: yLabel, angle: -90, position: 'insideLeft', offset: 8, style: { textAnchor: 'middle' }, ...AXIS_LABEL } : undefined} />
         {bands.map((b) => <ReferenceArea key={b.from} x1={b.from} x2={b.to} fill="var(--rs-crit)" fillOpacity={0.12} />)}
         <Tooltip {...TOOLTIP} isAnimationActive={false} labelFormatter={(x) => xFormat(Number(x))} formatter={(v, n) => [`${Number(v).toFixed(decimals)} ${unit}`, n]} />

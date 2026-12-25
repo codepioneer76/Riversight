@@ -101,3 +101,11 @@ export function thin<T>(rows: T[], most = 400): T[] {
   const k = Math.ceil(rows.length / most);
   return k <= 1 ? rows : rows.filter((_, i) => i % k === 0 || i === rows.length - 1);
 }
+
+/** Whole days for the axis of a chart, about six of them. */
+export function dayTicks(from: number, to: number): number[] {
+  const days = (to - from) / DAY, step = [1, 2, 3, 5, 10, 15].find((d) => days / d <= 7) ?? 30;
+  const first = Math.ceil(from / DAY / step) * step;
+  return Array.from({ length: Math.max(0, Math.floor((to / DAY - first) / step + 1e-9) + 1) }, (_, i) => (first + i * step) * DAY);
+}
+export const dayLabel = (t: number) => `Day ${Math.round(t / DAY)}`;

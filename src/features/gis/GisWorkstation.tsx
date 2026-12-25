@@ -1,14 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Crosshair, Download, Eye, EyeOff, MapPin, MousePointer2, PenLine, Pentagon, Redo2, Table2, Trash2, Undo2, Upload } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useMap } from 'react-leaflet';
 import Button from '@/components/ui/Button';
 import { CONTROL } from '@/components/ui/Field';
+import Split, { ResizeHandle, usePaneSize } from '@/components/ui/Split';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { ThresholdStatus } from '@/components/ui/Status';
 import { BASEMAPS } from '@/config/siteConfig';
 import type { Station } from '@/types/station';
-import { mockStations } from '@/data/mockStations';
 import { RIVER_CENTRELINE, riverRouteGeoJSON, sedimentZones } from '@/data/riverGeoJSON';
 import StationInspector from '@/features/command/StationInspector';
 import { MapView } from '@/features/map/MapFrame';
@@ -52,6 +53,18 @@ export default function GisWorkstation() {
   const states = allStationStates(stations, confirmed, all);
   const least = tool === 'area' ? 3 : 2;
 
+  // A link from search opens one drawing or zone. Drawings are known only after the browser's storage is read.
+  const params = useSearchParams(), asked = params.toString();
+  const [opened, setOpened] = useState('');
+  if (asked !== opened) {
+    const zone = sedimentZones.find((z) => z.id === params.get('zone')), drawing = drawings.find((d) => d.id === params.get('drawing'));
+    if (zone || drawing || !asked) {
+      setOpened(asked);
+      if (zone) { setSelection({ type: 'zone', id: zone.id }); setTarget({ at: zone.ring[6], n: (target?.n ?? 0) + 1 }); }
+      if (drawing) { setSelection({ type: 'drawing', id: drawing.id }); setTarget({ at: drawing.coordinates[0], n: (target?.n ?? 0) + 1 }); }
+    }
+  }
+
   const select = (s: MapSelection) => { setSelection(s); if (s.type === 'station') updateWorkspace({ stationId: s.id }); };
   const choose = (t: Tool) => { setTool(t); setPoints([]); setUndone([]); };
   const addPoint = (p: LngLat) => { setPoints((list) => [...list, p]); setUndone([]); };
@@ -83,12 +96,12 @@ export default function GisWorkstation() {
   };
   const exportAll = () => downloadText('RIVERSIGHT map.geojson', JSON.stringify({
     type: 'FeatureCollection',
-    features: [...riverRouteGeoJSON.features, ...mockStations.map((s) => ({ type: 'Feature', properties: { name: s.name, code: s.code, demonstration: true }, geometry: { type: 'Point', coordinates: [s.longitude, s.latitude] } })), ...drawings.map(toFeature)],
+    features: [...riverRouteGeoJSON.features, ...stations.map((s) => ({ type: 'Feature', properties: { name: s.name, code: s.code, status: s.status, demonstration: true }, geometry: { type: 'Point', coordinates: [s.longitude, s.latitude] } })), ...drawings.map(toFeature)],
   }, null, 2), 'application/geo+json');
 
   return (
     <Workspace
-      fill title="GIS workstation"
+      fill title="GIS studio"
       data={{ kind: 'simulated', text: 'Stations and zones are demonstrations. The river line is traced from OpenStreetMap.' }}
       toolbar={
         <>
@@ -104,8 +117,8 @@ export default function GisWorkstation() {
       }
     >
       {message && <div role="status" className="type-meta flex items-center justify-between gap-4 border-b border-line bg-raised px-4 py-2 text-ink">{message}<button type="button" className="text-accent underline underline-offset-2" onClick={() => setMessage(null)}>Dismiss</button></div>}
-      <div className="flex min-h-0 flex-1 flex-col gap-px bg-line lg:flex-row">
-        <section aria-label="Layers" className="shrink-0 max-lg:order-last bg-surface lg:w-[236px] lg:overflow-y-auto">
+      <Split id="gis-layers" label="Width of the layer list" axis="x" sized="before" initial={236} min={190} max={420} className="[&>div:first-child]:max-lg:order-last" before={
+        <section aria-label="Layers" className="flex-1 bg-surface lg:overflow-y-auto">
           <div className="border-b border-line p-3.5">
             <label className="type-metric block text-ink-2">Background map
               <select value={prefs.basemap} onChange={(e) => update({ basemap: e.target.value })} className={cn(CONTROL, 'mt-1 h-9')}>{BASEMAPS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select>
@@ -127,7 +140,17 @@ export default function GisWorkstation() {
             ))}
           </ul>
         </section>
-        <div className="flex min-w-0 flex-1 flex-col bg-surface">
+      } after={<Stack table={table && (
+            <div className="min-h-0 flex-1 overflow-y-auto bg-surface max-lg:max-h-72">
+              <Table inset caption="Map features" columns={[{ label: 'Feature' }, { label: 'Kind' }, { label: 'Size or position' }, { label: 'River km', numeric: true }, { label: 'State' }]}>
+                {stations.map((s) => {
+                  const at: LngLat = [s.longitude, s.latitude], near = nearestOnPath(RIVER_CENTRELINE, at);
+                  return <tr key={s.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'station', id: s.id }); go(at); }}>{s.name}</PickButton></RowHead><Cell className="py-1.5">Station</Cell><Cell className="whitespace-nowrap py-1.5">{formatLatLng(at)}</Cell><Cell numeric className="py-1.5">{near.away < 1000 ? (near.along / 1000).toFixed(1) : 'Outside'}</Cell><Cell className="py-1.5"><ThresholdStatus state={states[s.id]} /></Cell></tr>;
+                })}
+                {sedimentZones.map((z) => <tr key={z.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'zone', id: z.id }); go(z.ring[6]); }}>{z.name}</PickButton></RowHead><Cell className="py-1.5">Sample zone</Cell><Cell className="py-1.5">{formatArea(polygonArea(z.ring))}</Cell><Cell numeric className="py-1.5">{z.fromKm} to {z.toKm}</Cell><Cell className="py-1.5">Sample</Cell></tr>)}
+                {drawings.map((d) => <tr key={d.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'drawing', id: d.id }); go(d.coordinates[0]); }}>{d.name}</PickButton></RowHead><Cell className="py-1.5">Drawing</Cell><Cell className="py-1.5">{measure(d.kind, d.coordinates)}</Cell><Cell numeric className="py-1.5">{(nearestOnPath(RIVER_CENTRELINE, d.coordinates[0]).along / 1000).toFixed(1)}</Cell><Cell className="py-1.5">Saved</Cell></tr>)}
+              </Table>
+            </div>)}>
           <div className="relative isolate min-h-[420px] flex-1 lg:min-h-0">
             <MapView stations={stations} states={states} labels={layers.values.visible ? stationLabels(stations, all, metric) : undefined} selection={selection} onSelect={select} imported={imported} draft={tool === 'select' ? null : { kind: tool, points, onPoint: addPoint }}><FlyTo target={target} /></MapView>
             {tool !== 'select' && (
@@ -141,22 +164,20 @@ export default function GisWorkstation() {
             )}
           </div>
           <MapKey />
-          {table && (
-            <div className="max-h-64 overflow-y-auto border-t border-line">
-              <Table inset caption="Map features" columns={[{ label: 'Feature' }, { label: 'Kind' }, { label: 'Size or position' }, { label: 'River km', numeric: true }, { label: 'State' }]}>
-                {stations.map((s) => {
-                  const at: LngLat = [s.longitude, s.latitude], near = nearestOnPath(RIVER_CENTRELINE, at);
-                  return <tr key={s.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'station', id: s.id }); go(at); }}>{s.name}</PickButton></RowHead><Cell className="py-1.5">Station</Cell><Cell className="py-1.5">{formatLatLng(at)}</Cell><Cell numeric className="py-1.5">{near.away < 1000 ? (near.along / 1000).toFixed(1) : 'Outside'}</Cell><Cell className="py-1.5"><ThresholdStatus state={states[s.id]} /></Cell></tr>;
-                })}
-                {sedimentZones.map((z) => <tr key={z.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'zone', id: z.id }); go(z.ring[6]); }}>{z.name}</PickButton></RowHead><Cell className="py-1.5">Sample zone</Cell><Cell className="py-1.5">{formatArea(polygonArea(z.ring))}</Cell><Cell numeric className="py-1.5">{z.fromKm} to {z.toKm}</Cell><Cell className="py-1.5">Sample</Cell></tr>)}
-                {drawings.map((d) => <tr key={d.id}><RowHead className="py-1.5"><PickButton onClick={() => { select({ type: 'drawing', id: d.id }); go(d.coordinates[0]); }}>{d.name}</PickButton></RowHead><Cell className="py-1.5">Drawing</Cell><Cell className="py-1.5">{measure(d.kind, d.coordinates)}</Cell><Cell numeric className="py-1.5">{(nearestOnPath(RIVER_CENTRELINE, d.coordinates[0]).along / 1000).toFixed(1)}</Cell><Cell className="py-1.5">Saved</Cell></tr>)}
-              </Table>
-            </div>
-          )}
-        </div>
-      </div>
+        </Stack>} />
       <SelectionInspector stations={stations} selection={selection} drawings={drawings} onChange={(next) => update({ drawings: next })} onSavePoint={(p) => save('point', [p])} onClear={() => setSelection(null)} />
     </Workspace>
+  );
+}
+
+/** The map, with the feature table below it when that is open. The map keeps its place in the tree, so opening the table does not reload it. */
+function Stack({ table, children }: { table: React.ReactNode; children: React.ReactNode }) {
+  const [size, onSize] = usePaneSize('gis-table', 240);
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+      {children}
+      {table && <><ResizeHandle label="Height of the feature table" axis="y" sized="after" size={size} min={120} max={560} initial={240} onSize={onSize} /><div className="flex min-h-0 flex-col border-line max-lg:border-t lg:h-(--pane) lg:max-h-[70%] lg:shrink-0" style={{ '--pane': `${size}px` } as React.CSSProperties}>{table}</div></>}
+    </div>
   );
 }
 

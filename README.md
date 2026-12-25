@@ -1,9 +1,9 @@
 # RIVERSIGHT
 
-River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.3.
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.4.
 
-**All monitoring data is simulated.** There is no sensor link, database or trained model. The River Training Works
-module is infrastructure only: its reference methodology has not been supplied, so it cannot calculate a design.
+**All monitoring data is simulated.** There is no sensor link, database or trained model. The design studio can enter, run and
+verify a river training method, but the reference methodology has not been supplied, so no design can be calculated.
 
 ## Run it
 
@@ -26,6 +26,10 @@ The background map is OpenStreetMap and needs no key. Its servers are shared and
 commercial provider before any heavy public use. To offer CARTO as well, copy `.env.example` to `.env.local` and add your key.
 If the map cannot load, a coordinate grid replaces it.
 
+## Your data
+
+Everything you import or write stays in one browser. Settings can download it all as a backup file and restore it elsewhere.
+
 ## Where things are
 
 | Path | Contents |
@@ -37,8 +41,10 @@ If the map cannot load, a coordinate grid replaces it.
 | `src/lib/hydraulics/` | Published open-channel methods (FHWA HDS-4) and their examples |
 | `src/lib/reach/`, `section/`, `sediment/`, `geo/`, `events/`, `datasets/` | Tested calculations behind each workspace |
 | `src/lib/` | Other pure functions: thresholds, bathymetry, pressure, API helpers |
-| `src/data/` | Simulated and sample data |
-| `src/hooks/telemetryStore.ts` | The one place to connect a real telemetry source |
+| `src/lib/simulation/record.ts` | The 90-day synthetic record |
+| `src/lib/analysis/`, `report/`, `backup.ts` | Data checks, history, forecasts, reports and backup files |
+| `src/data/` | Simulated and sample data, and the stores that keep the user's work in the browser |
+| `src/hooks/telemetryStore.ts` | The clock, range and readings everything shares. The one place to connect a real telemetry source |
 | `src/theme/`, `src/app/globals.css` | Themes and design tokens |
 | `src/config/demoThresholds.ts` | The one place status limits are defined |
 

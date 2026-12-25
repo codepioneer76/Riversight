@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Download, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { CONTROL, SelectField, TextArea, TextField } from '@/components/ui/Field';
@@ -24,9 +25,13 @@ const OPEN = [
 
 export default function ResearchLibrary() {
   const notes = useNotes();
-  const [query, setQuery] = useState('');
+  const params = useSearchParams(), asked = params.toString();
+  const [query, setQuery] = useState(params.get('q') ?? '');
   const [tag, setTag] = useState<NoteTag | ''>('');
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(params.get('note'));
+  // A second link from search, while this page is already open.
+  const [opened, setOpened] = useState(asked);
+  if (asked !== opened) { setOpened(asked); setQuery(params.get('q') ?? ''); setTag(''); setEditing(params.get('note')); }
   const [saved, setSaved] = useState(true);
   const match = (...t: string[]) => t.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const equations = EQUATIONS.filter((e) => match(e.title, e.equation, e.result, e.source, ...e.usedIn));

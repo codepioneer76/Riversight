@@ -40,7 +40,7 @@ export function openIncident(title: string, severity: Incident['severity'], even
   if (store.getSnapshot().length >= INCIDENT_LIMITS.incidents) return null;
   const now = new Date().toISOString(), id = crypto.randomUUID();
   const stations = new Set(events.map((e) => e.stationId));
-  store.set((l) => [{ id, title: title.slice(0, INCIDENT_LIMITS.title), status: 'open', severity, owner: '', stationId: stations.size === 1 ? [...stations][0] : null, events: events.slice(0, INCIDENT_LIMITS.events), notes: [], createdAt: now, updatedAt: now }, ...l]);
+  store.set((l) => [{ id, title: title.slice(0, INCIDENT_LIMITS.title), status: 'open', severity, owner: '', stationId: stations.size === 1 ? [...stations][0] : null, events: events.slice(0, INCIDENT_LIMITS.events), notes: events.length > INCIDENT_LIMITS.events ? [{ id: crypto.randomUUID(), text: `Holds the first ${INCIDENT_LIMITS.events} of the ${events.length} events that were shown.`, at: now }] : [], createdAt: now, updatedAt: now }, ...l]);
   return id;
 }
 export const changeIncident = (id: string, change: Partial<Omit<Incident, 'id'>>) => store.set((l) => l.map((i) => (i.id === id ? { ...i, ...change, updatedAt: new Date().toISOString() } : i)));

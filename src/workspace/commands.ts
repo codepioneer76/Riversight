@@ -51,7 +51,7 @@ export function savedItems(): Command[] {
     ...allRiverScenarios().map((r): Command => ({ id: `scenario:${r.id}`, group: 'Scenario', label: r.name, keywords: 'apply record simulation', action: { type: 'scenario', id: r.id } })),
     ...workspaceStore.getSnapshot().layouts.map((l): Command => ({ id: `layout:${l.id}`, group: 'Layout', label: l.name, keywords: 'saved arrangement', action: { type: 'layout', id: l.id } })),
     ...sedimentZones.map((z) => go('Sample zone', z.id, z.name, 'sediment', `/gis?zone=${z.id}`)),
-    ...EQUATIONS.map((e) => go('Equation', e.id, e.title, `${e.equation} ${e.source}`, `/research?q=${encodeURIComponent(e.title)}`)),
+    ...EQUATIONS.map((e) => go('Equation', e.id, e.title, `${e.equation} ${e.source} ${e.usedIn.join(' ')}`, `/research?q=${encodeURIComponent(e.title)}`)),
   ];
 }
 

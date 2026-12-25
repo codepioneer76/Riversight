@@ -48,14 +48,14 @@ const method = (id: string, title: string, parameters: ParameterDefinition[], st
 
 export const UNIFORM_FLOW = method('hds4-uniform-flow', 'Discharge at a given depth', [P.b, P.z, P.y, P.n, P.S], [
   ...geometry,
-  { id: 'V', title: 'Mean velocity', equation: 'V = (1/n)·R^(2/3)·S^(1/2)', source: at('p. 48, Eq. 13'), uses: ['R', 'n', 'S'], result: { id: 'V', symbol: 'V', name: 'Mean velocity', unit: 'm/s' }, evaluate: (v) => (v.R ** (2 / 3) * Math.sqrt(v.S)) / v.n },
+  { id: 'V', title: 'Mean velocity (Manning)', equation: 'V = (1/n)·R^(2/3)·S^(1/2)', source: at('p. 48, Eq. 13'), uses: ['R', 'n', 'S'], result: { id: 'V', symbol: 'V', name: 'Mean velocity', unit: 'm/s' }, evaluate: (v) => (v.R ** (2 / 3) * Math.sqrt(v.S)) / v.n },
   { id: 'Q', title: 'Discharge', equation: 'Q = V·A', source: at('p. 25, Eq. 3'), uses: ['V', 'A'], result: { id: 'Q', symbol: 'Q', name: 'Discharge', unit: 'm³/s' }, evaluate: (v) => v.V * v.A },
   froude,
 ]);
 
 export const NORMAL_DEPTH = method('hds4-normal-depth', 'Normal depth for a given discharge', [P.b, P.z, P.n, P.S, P.Q], [
   {
-    id: 'y', title: 'Normal depth, by iteration', equation: 'Q = (1/n)·A·R^(2/3)·S^(1/2), solved for y', source: at('p. 50, Eq. 17'), uses: ['b', 'z', 'n', 'S', 'Q'],
+    id: 'y', title: 'Normal depth (Manning), by iteration', equation: 'Q = (1/n)·A·R^(2/3)·S^(1/2), solved for y', source: at('p. 50, Eq. 17'), uses: ['b', 'z', 'n', 'S', 'Q'],
     result: { id: 'y', symbol: 'y', name: 'Normal depth', unit: 'm' },
     evaluate: (v) => solveDepth((y) => { const A = area(v.b, v.z, y); return manningQ(A, A / perimeter(v.b, v.z, y), v.n, v.S) - v.Q; }),
   },

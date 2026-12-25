@@ -12,7 +12,7 @@ export function Table({ columns, children, inset, caption }: { columns: Column[]
         <thead>
           <tr className="border-b border-line">
             {columns.map((c, i) => (
-              <th key={i} scope="col" className={cn('type-th py-2 pr-3 align-bottom text-ink-muted @lg:whitespace-nowrap @lg:pr-6', c.numeric && 'text-right', c.className)}>
+              <th key={i} scope="col" className={cn('type-th py-2 pr-3 align-bottom text-ink-muted @lg:whitespace-nowrap @lg:pr-4', c.numeric && 'text-right', c.className)}>
                 {c.hidden ? <span className="sr-only">{c.label}</span> : c.label}
               </th>
             ))}
@@ -25,9 +25,9 @@ export function Table({ columns, children, inset, caption }: { columns: Column[]
 }
 
 export function RowHead({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="row" className={cn('type-td py-2.5 pr-3 font-medium text-ink @lg:pr-6', className)} {...rest} />;
+  return <th scope="row" className={cn('type-td py-2.5 pr-3 font-medium text-ink @lg:pr-4', className)} {...rest} />;
 }
 
 export function Cell({ numeric, className, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
-  return <td className={cn('type-td py-2.5 pr-3 text-ink-2 @lg:pr-6', numeric && 'whitespace-nowrap text-right text-ink', className)} {...rest} />;
+  return <td className={cn('type-td py-2.5 pr-3 text-ink-2 @lg:pr-4', numeric && 'whitespace-nowrap text-right text-ink', className)} {...rest} />;
 }

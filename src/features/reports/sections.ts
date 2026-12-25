@@ -16,7 +16,7 @@ import { analyseNavigation } from '@/lib/reach/navigation';
 import type { Block } from '@/lib/report/document';
 import type { ReachStation } from '@/lib/reach/syntheticReach';
 import { REFERENCE_CASES, compileDraft, summarise as summariseCases, verifyCase, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
-import { DAY, HOUR, recordFor, type RecordShape } from '@/lib/simulation/record';
+import { HOUR, dayLabel, dayTicks, recordFor, type RecordShape } from '@/lib/simulation/record';
 import { summarise } from '@/lib/stats';
 import type { Station } from '@/types/station';
 import type { RiverScenario } from '@/data/scenarioStore';
@@ -49,9 +49,8 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
     rows: s.status !== 'active' ? [['Not reporting', '', '', '', '']] : SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => { const v = summarise(slice(s.id, c).map((r) => r[m.key]))!; return [m.label, m.unit, v.min.toFixed(m.decimals), v.mean.toFixed(m.decimals), v.max.toFixed(m.decimals)]; }) })),
   chart: (c) => {
     const m = SENSOR_METRICS.find((x) => x.key === c.metric)!, every = Math.max(1, Math.round((c.to - c.from) / HOUR / 350));
-    const days = (c.to - c.from) / DAY, step = days > 45 ? 15 : days > 14 ? 5 : days > 6 ? 2 : 1, first = Math.ceil(c.from / DAY / step) * step;
     const L = DEMO_THRESHOLDS[c.metric];
-    return [{ type: 'figure', caption: m.label, unit: m.unit, limit: { value: L.warning, label: `Demonstration warning ${L.warning}` }, xLabels: Array.from({ length: Math.floor((c.to / DAY - first) / step) + 1 }, (_, i): [number, string] => [(first + i * step) * DAY, `Day ${first + i * step}`]),
+    return [{ type: 'figure', caption: m.label, unit: m.unit, limit: { value: L.warning, label: `Demonstration warning ${L.warning}` }, xLabels: dayTicks(c.from, c.to).map((t): [number, string] => [t, dayLabel(t)]),
       series: c.stations.filter((s) => s.status === 'active' && s.sensors.includes(c.metric)).slice(0, 6).map((s) => ({ name: short(s), points: slice(s.id, c).filter((_, i) => i % every === 0).map((r): [number, number] => [r.timestamp, r[c.metric]]) })) }];
   },
   events: (c) => {

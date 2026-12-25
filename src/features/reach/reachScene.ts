@@ -32,7 +32,7 @@ export function createReachScene(host: HTMLElement, source: Reach, onStation: (i
   const [xa, xb] = range(reach.map((s) => s.x)), [ya, yb] = range(reach.map((s) => s.y));
   const cx = (xa + xb) / 2, cy = (ya + yb) / 2;
   /** Marks, camera and margins are sized for the synthetic reach and scale with the reach shown. */
-  const k = Math.max(xb - xa, yb - ya, source.width) / 5000;
+  const k = (source.synthetic ? Math.max(xb - xa, yb - ya) : source.length + 2 * source.width) / 5000;
   /** Width of drawn ground on each side of the survey, m. */
   const MARGIN = source.width * 0.64;
   /** Heights are drawn from here, so a survey far above sea level is not lifted off the scene. */

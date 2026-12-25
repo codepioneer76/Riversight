@@ -24,6 +24,9 @@ RIVERSIGHT should look like a river surveyor's instrument, not a dashboard templ
 
 - `Workspace` gives each page its title, data statement and toolbar. `Pane` and `PaneGrid` dock its parts edge to edge, with
   one-pixel rules and no gaps. Cards (`Panel`) remain only in the older sample pages.
+- `Split` puts two panes side by side with a border the user can drag, or move with the arrow keys. Sizes are saved with the layout.
+- The timeline appears below the workspace when the 90-day record is on and the page has readings. It is the only place to
+  choose the range and the clock.
 - Details of whatever is selected go in the `Inspector`, not in the workspace. It stacks below the page on small screens.
 - From 1024 px up, the window does not scroll; panes do.
 
@@ -31,27 +34,30 @@ RIVERSIGHT should look like a river surveyor's instrument, not a dashboard templ
 
 | Role | Tailwind name | Dark | Light |
 |---|---|---|---|
-| Primary background | `canvas` | #0a1420 | #eaeff3 |
-| Secondary background | `chrome` | #0d1a29 | #f7f9fb |
-| Panel | `surface` | #112132 | #ffffff |
-| Elevated surface | `raised` | #182c41 | #ffffff |
-| Interactive surface | `interactive` | #1d344c | #e3eaf0 |
-| Primary text | `ink` | #e9f0f6 | #0f2133 |
-| Secondary text | `ink-2` | #b0c1d0 | #3f566b |
-| Muted text | `ink-muted` | #8ea3b6 | #546b80 |
-| Border | `line` | #21374d | #d3dde6 |
-| Control border | `line-strong` | #6e8ca7 | #6b8296 |
-| Focus ring | `focus` | #7fdcea | #0a6779 |
-| Primary accent | `accent` | #4cc3d4 | #0a6779 |
-| Secondary accent | `accent-2` | #54b8a2 | #0c6b5e |
+| Primary background | `canvas` | #111413 | #e8ebe8 |
+| Secondary background | `chrome` | #171b1a | #f3f5f2 |
+| Panel | `surface` | #1c2120 | #fcfdfb |
+| Elevated surface | `raised` | #262c2a | #ffffff |
+| Interactive surface | `interactive` | #2d3532 | #e0e5e0 |
+| Primary text | `ink` | #eef2ef | #16211d |
+| Secondary text | `ink-2` | #bfc9c4 | #43524c |
+| Muted text | `ink-muted` | #9caaa3 | #54635d |
+| Border | `line` | #2f3735 | #d0d7d1 |
+| Control border | `line-strong` | #788781 | #6d7d76 |
+| Focus ring | `focus` | #93e4d8 | #0b635f |
+| Primary accent | `accent` | #5bcdc6 | #0b635f |
+| Secondary accent | `accent-2` | #8fc07a | #3f6b1f |
 | Success | `ok` | #58c08f | #17694a |
 | Warning | `warn` | #e3a83f | #855000 |
 | Critical | `crit` | #f2817a | #ae2a22 |
 | Informational | `info` | #79b2f2 | #1d5ba6 |
-| Unavailable | `unavailable` | #93a6b7 | #54687a |
+| Unavailable | `unavailable` | #a0aca6 | #55625d |
 | Simulated data | `simulated` | #b3abf0 | #564aa8 |
 | Unverified result | `unverified` | #e39cc6 | #963c74 |
 | Chart series | `series-1` to `series-3` | #2aa5b8, #d18a2c, #8b7fe0 | #0081a0, #b86a10, #6a5bc4 |
+
+The dark theme is graphite and the light one is chart paper. Their backgrounds are neutral, so that
+colour is left for water depth, chart series and states.
 
 Every text token has at least 4.5:1 contrast on every surface, checked by `tokens.test.ts`. The series colours passed a
 colour-vision-deficiency check in both themes. Three is the tested limit; validate again before adding a fourth.
@@ -63,7 +69,7 @@ step is darker than the one before.
 
 Dark is the default. Light and "match system" are also offered, and the choice is saved in the browser. A short script in
 `<head>` sets the theme before the first paint. Charts and map overlays use the tokens directly; OpenStreetMap has
-one light style, which a CSS filter darkens. The 3D view reads the tokens again when the theme changes. Use `useTheme()`
+one light style, which a CSS filter darkens. Reports are drawn for white paper and ignore the theme. The 3D view reads the tokens again when the theme changes. Use `useTheme()`
 only where CSS cannot do the job.
 
 ## Type

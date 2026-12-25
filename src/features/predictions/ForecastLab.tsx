@@ -18,13 +18,13 @@ import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { formatRecordTime } from '@/lib/formatters';
-import { HOUR, recordFor } from '@/lib/simulation/record';
+import { HOUR, dayLabel, dayTicks, recordFor } from '@/lib/simulation/record';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
 
 const DATA = { kind: 'simulated', text: 'Simple statistics tested on the synthetic record. No trained model, and no forecast for any river.' } as const;
-const PICK = 'type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
+const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
 
 export default function ForecastLab() {
   const t = useTelemetryState();
@@ -65,7 +65,7 @@ export default function ForecastLab() {
         <Pane title={`${m.label}, ${horizon} hours from ${formatRecordTime(origin * HOUR)}`} note={station.name}
           actions={<ToggleGroup label="Method" options={FORECAST_METHODS.map((x) => ({ value: x.id, label: x.label }))} selected={[methodId]} onToggle={setMethodId} />}>
           <LineKey series={[{ key: 'a', name: 'Forecast', color: SERIES[0] }, { key: 'b', name: 'What the record shows', color: SERIES[1], dashed: true }]} />
-          <BandChart rows={rows} bandName="8 in 10 past errors" valueName="Forecast" otherName="Record" unit={m.unit} decimals={m.decimals} xFormat={formatRecordTime} vLine={origin * HOUR} height={300} />
+          <BandChart rows={rows} bandName="8 in 10 past errors" valueName="Forecast" otherName="Record" unit={m.unit} decimals={m.decimals} xFormat={formatRecordTime} tickFormat={dayLabel} xTicks={dayTicks(rows[0].x, rows[rows.length - 1].x)} vLine={origin * HOUR} height={300} />
           <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
             <RangeField label="Forecast made at, hour of the record" unit="h" min={window} max={values.length - 2} step={1} value={origin} onChange={(h) => telemetryStore.seek(h * HOUR)} />
             <RangeField label="How far ahead" unit="h" min={6} max={72} step={1} value={horizon} onChange={setHorizon} />
@@ -73,13 +73,13 @@ export default function ForecastLab() {
           </div>
         </Pane>
         <PaneGrid className="xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Pane title="Which method does best here?" note={`Mean absolute error in ${m.unit}, over ${chosen.runs} past forecasts`} pad={false}>
+          <Pane title="Which method does best here?" note={`Mean absolute error in ${m.unit}, over ${chosen.runs} past forecasts. The last column compares the error at ${horizon} h.`} pad={false}>
             {chosen.runs === 0 ? <p className="type-body p-4 text-ink-2">The range is too short for this window and horizon. Widen it on the timeline.</p> : (
-              <Table inset caption="Error of each method" columns={[{ label: 'Method' }, ...leads.map((h) => ({ label: `${h} h ahead`, numeric: true })), { label: `Better than no change at ${horizon} h?` }]}>
+              <Table inset caption="Error of each method" columns={[{ label: 'Method' }, ...leads.map((h) => ({ label: `${h} h ahead`, numeric: true })), { label: 'Against no change' }]}>
                 {tests.map(({ method: x, test }) => { const k = skill(test.byLead[horizon - 1].mae, reference.byLead[horizon - 1].mae); return (
                   <tr key={x.id} className={x.id === methodId ? 'bg-interactive/50' : undefined}><RowHead><button type="button" onClick={() => setMethodId(x.id)} className="text-left text-accent underline-offset-2 hover:underline">{x.label}</button></RowHead>
                     {leads.map((h, i) => <Cell key={h} numeric className={best[i] === x.id ? 'font-semibold' : undefined}>{test.byLead[h - 1].mae.toFixed(m.decimals + 1)}{best[i] === x.id && <span className="type-caption ml-1.5 font-normal text-ok">best</span>}</Cell>)}
-                    <Cell>{x.id === 'persistence' ? 'The reference' : k === null ? 'Not defined' : <Status tone={k > 0.02 ? 'ok' : k < -0.02 ? 'crit' : 'unavailable'}>{k > 0.02 ? `${(k * 100).toFixed(0)}% smaller error` : k < -0.02 ? `${(-k * 100).toFixed(0)}% larger error` : 'About the same'}</Status>}</Cell></tr>); })}
+                    <Cell>{x.id === 'persistence' ? 'The reference' : k === null ? 'Not defined' : <Status tone={k > 0.02 ? 'ok' : k < -0.02 ? 'crit' : 'unavailable'}>{k > 0.02 ? `${(k * 100).toFixed(0)}% smaller` : k < -0.02 ? `${(-k * 100).toFixed(0)}% larger` : 'About the same'}</Status>}</Cell></tr>); })}
               </Table>)}
           </Pane>
           <Pane title="Error grows with time" note={`${method.label} against no change`}>

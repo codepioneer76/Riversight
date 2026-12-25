@@ -33,7 +33,7 @@ const STAGES: Array<{ id: Stage; label: string; detail: string; icon: React.Elem
   { id: 'data', label: 'Site data', detail: 'Values and their sources', icon: ClipboardList },
   { id: 'calculate', label: 'Calculate', detail: 'Inputs, steps and sensitivity', icon: Calculator },
   { id: 'verify', label: 'Verify', detail: 'Against published answers', icon: ShieldCheck },
-  { id: 'layout', label: 'Layout sketch', detail: 'Walls on the synthetic reach', icon: Ruler },
+  { id: 'layout', label: 'Layout sketch', detail: 'Walls on the reach in use', icon: Ruler },
   { id: 'compare', label: 'Compare cases', detail: 'Site data side by side', icon: GitCompareArrows },
   { id: 'report', label: 'Report', detail: 'Everything in one file', icon: FileText },
   { id: 'engine', label: 'Engine check', detail: 'Arithmetic self-test', icon: Wrench },

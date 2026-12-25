@@ -31,8 +31,8 @@ export default function IncidentBoard({ selected, onSelect }: { selected: string
       after={i ? (
         <div key={i.id} className="animate-reveal flex-1 divide-y divide-line overflow-y-auto bg-surface">
           <div className="space-y-3 p-4">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_11rem_9rem_12rem]">
-              <TextField label="Title" maxLength={INCIDENT_LIMITS.title} value={i.title} onChange={(e) => change({ title: e.target.value })} error={i.title.trim() ? undefined : 'Enter a title, or the incident will not be kept.'} />
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <TextField label="Title" className="md:col-span-3" maxLength={INCIDENT_LIMITS.title} value={i.title} onChange={(e) => change({ title: e.target.value })} error={i.title.trim() ? undefined : 'Enter a title, or the incident will not be kept.'} />
               <SelectField label="Status" value={i.status} onChange={(e) => { const status = e.target.value as IncidentStatus; change({ status, notes: [{ id: crypto.randomUUID(), text: `Status changed to ${INCIDENT_STATUS[status].toLowerCase()}.`, at: new Date().toISOString() }, ...i.notes].slice(0, INCIDENT_LIMITS.notes) }); }}>{Object.entries(INCIDENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>
               <SelectField label="Severity" value={i.severity} onChange={(e) => change({ severity: e.target.value as Incident['severity'] })}><option value="warning">Warning</option><option value="critical">Critical</option></SelectField>
               <TextField label="Responsible" maxLength={INCIDENT_LIMITS.owner} value={i.owner} onChange={(e) => change({ owner: e.target.value })} />

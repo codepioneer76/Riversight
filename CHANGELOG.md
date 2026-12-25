@@ -1,5 +1,52 @@
 # Changelog
 
+## 2.0.0-alpha.4 (25 December 2026)
+
+Second functional wave, from the next-generation product directive.
+
+### One clock for the whole application
+
+- **A 90-day synthetic record**, hourly for every station, with floods near days 14, 37 and 44, a sediment wave near day 63 and
+  a dry spell near day 80. Its times are day numbers, never dates
+- Play, pause, step and change speed on a timeline. The map, charts, tables, events and reports all follow the same clock and
+  range. The live simulated feed is still there
+
+### Desktop frame
+
+- Resizable panes, movable and resizable Command center panels, four ready layouts and your own saved ones
+- Keyboard shortcuts (press `?`), which can be turned off. Search now finds your datasets, notes, incidents, drawings, cases
+  and scenarios, and every equation
+- New graphite and chart-paper themes in place of dark blue
+
+### River training works design studio
+
+- **Type a method in from its reference:** inputs with units, equations, limits, examples and the source of each. The program
+  checks units and order, draws the dependency graph, runs the steps with a full trace and compares with the examples
+- Formulas are read by a small parser that accepts arithmetic only. Nothing typed is run as code
+- A typed-in method is always "under review". **The professor's method is still empty and blocked**
+
+### New and rebuilt workspaces
+
+| Workspace | What it does |
+|---|---|
+| Stations and sensors | Switch stations and sensors off for the whole application, check data for stuck values, spikes and gaps, keep a log |
+| Historical analytics | Daily range, exceedance curve, distribution, network over time, delay between stations, spells past a limit |
+| Forecast lab | Four simple methods, each tested on past data only, with error by hours ahead and comparison with "no change" |
+| Alerts and incidents | Group events into an incident with status, responsible person and dated log |
+| Scenarios | Change flood size, sediment, dry spell and arrival; compare up to three; apply one everywhere |
+| Data studio | Filter, sort, chart, relate and profile a dataset; save the result; extract part of the record |
+| Reports | Choose and order ten sections, preview, download as HTML or Markdown, print or save as PDF |
+| Settings | Theme, start page, shortcuts, layouts, backup, restore and delete |
+| Integration and diagnostics | Runs real checks of routes, storage, 3D, map tiles and calculations, and lists what is not connected |
+
+- **Reach surveys:** import several cross-sections with their chainage, at any height reference, and the 3D, navigable depth,
+  bathymetric and wall-sketch tools use them in place of the synthetic reach
+
+### Replaced or removed
+
+- The fixed sample charts on the analytics page and the fixed sample table on the predictions page. Their figures were invented.
+  The `/api/predictions` samples remain, labelled, because the route existed before
+
 ## 2.0.0-alpha.3 (24 December 2026)
 
 First functional development wave, from the product quality directive.
