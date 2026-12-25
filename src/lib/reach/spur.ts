@@ -4,10 +4,13 @@
  * predict flow, scour or stability, and it gives no design guidance.
  */
 import { elevationAt, sectionProperties, type GroundPoint } from '@/lib/section/geometry';
-import { REACH, syntheticReach, type ReachStation } from './syntheticReach';
+import { nearestStation } from './reach';
+import { REACH, type ReachStation } from './syntheticReach';
 
 export interface Spur {
   id: string;
+  /** The reach it is sketched on. */
+  reachId: string;
   name: string;
   bank: 'left' | 'right';
   chainage: number;
@@ -44,8 +47,8 @@ function rootOf(points: GroundPoint[], bank: Spur['bank'], crest: number): numbe
 }
 
 /** Null when the crest is below the whole section or the wall would reach past the far side of the survey. */
-export function spurGeometry(spur: Spur, stage: number, reach: ReachStation[] = syntheticReach): SpurGeometry | null {
-  const station = reach[Math.min(reach.length - 1, Math.max(0, Math.round(spur.chainage / REACH.spacing)))];
+export function spurGeometry(spur: Spur, stage: number, reach: ReachStation[]): SpurGeometry | null {
+  const station = reach[nearestStation(reach, spur.chainage)];
   const ground = station.section;
   const root = rootOf(ground, spur.bank, spur.crest);
   if (root === null) return null;
@@ -68,7 +71,7 @@ export function spurGeometry(spur: Spur, stage: number, reach: ReachStation[] = 
 }
 
 /** Plan position of a point at a distance across a section. */
-export const planPoint = (s: ReachStation, across: number): [number, number] => [s.x + s.nx * (across - REACH.halfWidth), s.y + s.ny * (across - REACH.halfWidth)];
+export const planPoint = (s: ReachStation, across: number): [number, number] => { const d = across - (s.centre ?? REACH.halfWidth); return [s.x + s.nx * d, s.y + s.ny * d]; };
 
 /** The wall's two ends in plan. The downstream direction is square to the section. */
 export function spurAxis(spur: Spur, g: SpurGeometry): [[number, number], [number, number]] {

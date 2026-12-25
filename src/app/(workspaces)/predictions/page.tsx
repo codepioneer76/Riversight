@@ -1,8 +1,7 @@
-import PredictionTable from '@/features/predictions/PredictionTable';
-import Workspace from '@/workspace/Workspace';
+import ForecastLab from '@/features/predictions/ForecastLab';
 
-export const metadata = { title: 'Model output layouts | RIVERSIGHT' };
+export const metadata = { title: 'Forecast lab | RIVERSIGHT' };
 
 export default function Page() {
-  return <Workspace title="Model output layouts" data={{ kind: 'simulated', text: 'Fixed sample records. No model is trained or connected, so no accuracy is shown. Nothing here is a forecast.' }}><PredictionTable /></Workspace>;
+  return <ForecastLab />;
 }

@@ -9,38 +9,42 @@ import Pane, { PaneGrid } from '@/components/ui/Pane';
 import RangeField from '@/components/ui/RangeField';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
-import { STAGE_RANGE, useReachView } from '@/data/reachStore';
+import { useReachView } from '@/data/reachStore';
 import DepthKey from '@/features/reach/DepthKey';
 import PlanMap from '@/features/reach/PlanMap';
+import { ReachSelect, reachData } from '@/features/reach/ReachControls';
 import SectionChart from '@/features/section/SectionChart';
 import { useHydrated } from '@/hooks/useHydrated';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { analyseNavigation } from '@/lib/reach/navigation';
-import { REACH, REACH_LENGTH, syntheticReach } from '@/lib/reach/syntheticReach';
+import { nearestStation } from '@/lib/reach/reach';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 
 const DATA = { kind: 'simulated', text: 'Synthetic reach. Do not use for navigation.' } as const;
-const STAGES = Array.from({ length: 15 }, (_, i) => STAGE_RANGE[0] + (i * (STAGE_RANGE[1] - STAGE_RANGE[0])) / 14);
 
 export default function DepthWorkspace() {
   return useHydrated() ? <Depth /> : <Workspace title="Navigable depth" data={DATA}><Loading label="Loading reach" /></Workspace>;
 }
 
 function Depth() {
-  const { stage, station, channelWidth, draught, clearance, setView } = useReachView();
+  const { reach, stage, station, channelWidth, draught, clearance, setView } = useReachView();
   const required = draught + clearance;
-  const nav = useMemo(() => analyseNavigation(syntheticReach, channelWidth, required, stage)!, [channelWidth, required, stage]);
-  const byStage = useMemo(() => STAGES.map((x) => { const r = analyseNavigation(syntheticReach, channelWidth, required, x)!; return { x, least: r.controlling.depth, share: r.available * 100 }; }), [channelWidth, required]);
+  const nav = useMemo(() => analyseNavigation(reach.stations, channelWidth, required, stage), [reach, channelWidth, required, stage]);
+  const byStage = useMemo(() => Array.from({ length: 15 }, (_, i) => { const x = reach.stage[0] + (i * (reach.stage[1] - reach.stage[0])) / 14, r = analyseNavigation(reach.stations, channelWidth, required, x); return { x, share: r && r.available * 100 }; }), [reach, channelWidth, required]);
+  const data = reachData(reach, 'Do not use for navigation.');
+  if (!nav) return <Workspace title="Navigable depth" data={data} toolbar={<ReachSelect />}><p role="alert" className="type-body mb-4 text-ink">A {channelWidth} m channel is wider than at least one section of this survey.</p><RangeField className="max-w-sm" label="Channel width needed" unit="m" min={10} max={200} step={5} value={channelWidth} onChange={(v) => setView({ channelWidth: v })} /></Workspace>;
   const needed = stage + required - nav.controlling.depth;
   const here = nav.profile[station];
   const ok = nav.controlling.depth >= required;
-  const pick = (chainage: number) => setView({ station: Math.round(chainage / REACH.spacing) });
+  // Each section stands for the ground halfway to its neighbours.
+  const half = ({ from, to }: { from: number; to: number }) => { const s = reach.stations, a = nearestStation(s, from), b = nearestStation(s, to); return { from: a > 0 ? (s[a - 1].chainage + from) / 2 : from, to: b < s.length - 1 ? (s[b + 1].chainage + to) / 2 : to }; };
+  const pick = (chainage: number) => setView({ station: nearestStation(reach.stations, chainage) });
 
   return (
-    <Workspace title="Navigable depth" data={DATA}
-      toolbar={<><Status tone={ok ? 'ok' : 'crit'}>{ok ? 'Requirement met along the whole reach' : `Below requirement in ${nav.shortfalls.length} place${nav.shortfalls.length === 1 ? '' : 's'}`}</Status>
+    <Workspace title="Navigable depth" data={data}
+      toolbar={<><ReachSelect /><Status tone={ok ? 'ok' : 'crit'}>{ok ? 'Requirement met along the whole reach' : `Below requirement in ${nav.shortfalls.length} place${nav.shortfalls.length === 1 ? '' : 's'}`}</Status>
         <Button onClick={() => downloadText('Navigable depth.csv', toCsv(['chainage_m', 'available_depth_m', 'channel_from_m', 'channel_to_m', 'required_depth_m'], nav.profile.map((p) => [p.chainage, p.depth, p.from, p.to, required])), 'text/csv')}><Download size={15} aria-hidden />Export</Button></>}>
       <PaneGrid className="-m-4 lg:-m-5">
         <PaneGrid className="xl:grid-cols-[300px_minmax(0,1fr)]">
@@ -49,21 +53,21 @@ function Depth() {
               <RangeField label="Channel width needed" unit="m" min={10} max={200} step={5} value={channelWidth} onChange={(v) => setView({ channelWidth: v })} />
               <RangeField label="Vessel draught" unit="m" min={0.5} max={6} step={0.1} value={draught} onChange={(v) => setView({ draught: v })} />
               <RangeField label="Clearance under keel" unit="m" min={0} max={3} step={0.1} value={clearance} onChange={(v) => setView({ clearance: v })} />
-              <RangeField label="Water level (stage)" unit="m" min={STAGE_RANGE[0]} max={STAGE_RANGE[1]} step={0.1} value={stage} onChange={(v) => setView({ stage: v })} />
+              <RangeField label="Water level (stage)" unit="m" min={reach.stage[0]} max={reach.stage[1]} step={0.1} value={stage} onChange={(v) => setView({ stage: v })} />
             </div>
           </Pane>
           <Pane title="Channel in plan" note="Red marks where the depth is too small">
-            <PlanMap stage={stage} station={station} onStation={(i) => setView({ station: i })} navigation={nav} required={required} />
+            <PlanMap reach={reach} stage={stage} station={station} onStation={(i) => setView({ station: i })} navigation={nav} required={required} />
             <div className="mt-2"><DepthKey /></div>
           </Pane>
         </PaneGrid>
         <Pane title="Least available depth along the reach" note="Best position for the channel at each section. Click to move the section.">
-          <LinesChart rows={nav.profile.map((p) => ({ x: p.chainage, depth: p.depth }))} series={[{ key: 'depth', name: 'Available depth', color: SERIES[0] }]} unit="m" xLabel="Distance downstream, m" yLabel="Depth, m" xDomain={[0, REACH_LENGTH]} yDomain={[Math.min(0, Math.floor(nav.controlling.depth)), 'auto']} xFormat={(x) => `${x} m`}
-            hLines={[{ y: required, label: `Required ${required.toFixed(1)} m` }]} vLines={[{ x: here.chainage, label: 'Section' }]} bands={nav.shortfalls.map((s) => ({ from: Math.max(0, s.from - REACH.spacing / 2), to: Math.min(REACH_LENGTH, s.to + REACH.spacing / 2) }))} onPick={pick} height={250} />
+          <LinesChart rows={nav.profile.map((p) => ({ x: p.chainage, depth: p.depth }))} series={[{ key: 'depth', name: 'Available depth', color: SERIES[0] }]} unit="m" xLabel="Distance downstream, m" yLabel="Depth, m" xDomain={[reach.stations[0].chainage, reach.stations[reach.stations.length - 1].chainage]} yDomain={[Math.min(0, Math.floor(nav.controlling.depth)), 'auto']} xFormat={(x) => `${x} m`}
+            hLines={[{ y: required, label: `Required ${required.toFixed(1)} m` }]} vLines={[{ x: here.chainage, label: 'Section' }]} bands={nav.shortfalls.map((s) => half(s))} onPick={pick} height={250} />
         </Pane>
         <PaneGrid className="xl:grid-cols-2">
           <Pane title={`Section at ${here.chainage} m`} note={`${here.depth.toFixed(2)} m available`} actions={<Button className="h-8" onClick={() => setView({ station: nav.controlling.index })}>Go to shallowest</Button>}>
-            <SectionChart name="Channel section" points={syntheticReach[station].section} waterLevel={stage} onWaterLevel={(v) => setView({ stage: Math.min(STAGE_RANGE[1], Math.max(STAGE_RANGE[0], v)) })} channel={here} height={260} />
+            <SectionChart name="Channel section" points={reach.stations[station].section} waterLevel={stage} onWaterLevel={(v) => setView({ stage: Math.min(reach.stage[1], Math.max(reach.stage[0], v)) })} channel={here} height={260} />
           </Pane>
           <Pane title="Share of the reach with enough depth" note="At each water level">
             <LinesChart rows={byStage} series={[{ key: 'share', name: 'Sections with enough depth', color: SERIES[0] }]} unit="%" decimals={0} yDomain={[0, 100]} xLabel="Stage, m" yLabel="Sections, %" xFormat={(x) => `${x.toFixed(1)}`} vLines={[{ x: stage, label: `${stage.toFixed(1)} m` }]} onPick={(x) => setView({ stage: Math.round(x * 10) / 10 })} height={260} />

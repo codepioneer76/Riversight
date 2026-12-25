@@ -140,7 +140,7 @@ describe('sketched walls', () => {
   // A box channel 100 m wide with vertical-looking banks, bed at −4 m, banks at +5 m.
   const section = [{ distance: 0, elevation: 5 }, { distance: 0.001, elevation: -4 }, { distance: 99.999, elevation: -4 }, { distance: 100, elevation: 5 }];
   const reach = [{ index: 0, chainage: 0, x: 0, y: 0, nx: 0, ny: -1, section }];
-  const spur: Spur = { id: 's', name: 'Wall', bank: 'left', chainage: 0, length: 20, angle: 90, crest: 1, crestWidth: 3 };
+  const spur: Spur = { id: 's', reachId: 'synthetic', name: 'Wall', bank: 'left', chainage: 0, length: 20, angle: 90, crest: 1, crestWidth: 3 };
   it('covers length × depth when square to the bank and above water', () => {
     const g = spurGeometry(spur, 0, reach)!;
     expect(g.projection).toBeCloseTo(20, 9);

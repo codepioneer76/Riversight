@@ -153,7 +153,7 @@ describe('data import', () => {
     expect(toCsv(['n', 'v'], [['=HYPERLINK("x")', -1]])).toBe('n,v\r\n"\'=HYPERLINK(""x"")",-1\r\n');
   });
   it('drops damaged stored data', () => {
-    const d = { id: '1', name: 'n', kind: 'gradation', source: 's', columns: ['size', 'finer'], rows: [[1, 2]], importedAt: 'x' };
+    const d = { id: '1', name: 'n', kind: 'gradation', source: 's', columns: ['size', 'finer'], rows: [[0.1, 5], [0.5, 60], [2, 100]], importedAt: 'x' };
     expect(readDataset(d)).toEqual(d);
     expect(readDataset({ ...d, rows: [[1]] })).toBeNull();
     expect(readDataset({ ...d, kind: 'toString' })).toBeNull();

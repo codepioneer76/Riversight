@@ -11,14 +11,14 @@ import RangeField from '@/components/ui/RangeField';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import ToggleGroup from '@/components/ui/ToggleGroup';
-import { STAGE_RANGE, useReachView } from '@/data/reachStore';
+import { useReachView } from '@/data/reachStore';
 import DepthKey from '@/features/reach/DepthKey';
 import PlanMap from '@/features/reach/PlanMap';
+import { ReachSelect, SectionSlider } from '@/features/reach/ReachControls';
 import { useHydrated } from '@/hooks/useHydrated';
 import { toCsv } from '@/lib/datasets/csv';
 import { depthBands } from '@/lib/bathymetry';
 import { downloadText, fileName } from '@/lib/download';
-import { REACH, REACH_LENGTH } from '@/lib/reach/syntheticReach';
 import { sectionChange, sectionProperties, type SectionProperties } from '@/lib/section/geometry';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
@@ -26,17 +26,17 @@ import SectionChart from './SectionChart';
 import SectionSelect from './SectionSelect';
 import { useSectionSources } from './sectionSources';
 
-const DATA = { kind: 'simulated', text: 'Built-in sections are synthetic. Import your own survey in the data manager.' } as const;
+const DATA = { kind: 'simulated', text: 'Built-in sections are synthetic. Import your own survey in the data studio.' } as const;
 const CURVES = { area: ['Flow area', 'm²'], topWidth: ['Water width', 'm'], hydraulicRadius: ['Hydraulic radius', 'm'], wettedPerimeter: ['Wetted perimeter', 'm'] } as const;
 type Curve = keyof typeof CURVES;
 
 export default function SectionLab() {
-  return useHydrated() ? <Lab /> : <Workspace title="Section lab" data={DATA}><Loading label="Loading sections" /></Workspace>;
+  return useHydrated() ? <Lab /> : <Workspace title="Bathymetric lab" data={DATA}><Loading label="Loading sections" /></Workspace>;
 }
 
 function Lab() {
   const sources = useSectionSources();
-  const { stage, station, setView } = useReachView();
+  const { reach, stage, station, setView } = useReachView();
   const [id, setId] = useState('reach');
   const [otherId, setOtherId] = useState('');
   const [levels, setLevels] = useState<Record<string, number>>({});
@@ -47,7 +47,7 @@ function Lab() {
   const other = comparable.find((s) => s.id === otherId) ?? null;
   const isReach = source.id === 'reach';
   const elevations = source.points.map((p) => p.elevation);
-  const [low, high] = isReach ? STAGE_RANGE : [Math.floor(Math.min(...elevations) * 10) / 10, Math.ceil(Math.max(...elevations) * 10) / 10];
+  const [low, high] = isReach ? reach.stage : [Math.floor(Math.min(...elevations) * 10) / 10, Math.ceil(Math.max(...elevations) * 10) / 10];
   const level = isReach ? stage : (levels[source.id] ?? source.waterLevel);
   const setLevel = (v: number) => { const x = Math.min(high, Math.max(low, v)); if (isReach) setView({ stage: x }); else setLevels({ ...levels, [source.id]: x }); };
   const p = sectionProperties(source.points, level);
@@ -59,8 +59,8 @@ function Lab() {
   }, [source.points]);
 
   return (
-    <Workspace title="Section lab" data={DATA}
-      toolbar={<Button onClick={() => downloadText(fileName(`${source.name} geometry`, 'csv'), toCsv(['stage_m', 'area_m2', 'top_width_m', 'hydraulic_radius_m', 'wetted_perimeter_m'], rows.map((r) => [r.x, r.area, r.topWidth, r.hydraulicRadius, r.wettedPerimeter])), 'text/csv')}><Download size={15} aria-hidden />Export geometry</Button>}>
+    <Workspace title="Bathymetric lab" data={DATA}
+      toolbar={<><ReachSelect /><Button onClick={() => downloadText(fileName(`${source.name} geometry`, 'csv'), toCsv(['stage_m', 'area_m2', 'top_width_m', 'hydraulic_radius_m', 'wetted_perimeter_m'], rows.map((r) => [r.x, r.area, r.topWidth, r.hydraulicRadius, r.wettedPerimeter])), 'text/csv')}><Download size={15} aria-hidden />Export geometry</Button></>}>
       <PaneGrid className="-m-4 lg:-m-5 xl:grid-cols-2">
         <Pane title="Cross-section" note={source.origin} className="xl:col-span-2">
           <div className="mb-3 grid grid-cols-1 items-end gap-x-6 gap-y-3 md:grid-cols-3">
@@ -78,8 +78,8 @@ function Lab() {
         </Pane>
         {isReach ? (
           <Pane title="Where this section is" note="Drag along the reach to move it">
-            <PlanMap stage={stage} station={station} onStation={(i) => setView({ station: i })} />
-            <RangeField className="mb-3 mt-3" label="Distance downstream" unit="m" min={0} max={REACH_LENGTH} step={REACH.spacing} value={station * REACH.spacing} onChange={(v) => setView({ station: Math.round(v / REACH.spacing) })} />
+            <PlanMap reach={reach} stage={stage} station={station} onStation={(i) => setView({ station: i })} />
+            <SectionSlider className="mb-3 mt-3" />
             <DepthKey />
           </Pane>
         ) : (

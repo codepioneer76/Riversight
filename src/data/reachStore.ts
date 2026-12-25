@@ -1,29 +1,37 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { allDatasets, useDatasets } from '@/data/datasetStore';
 import { createPersistentStore } from '@/lib/persistentStore';
-import { REACH } from '@/lib/reach/syntheticReach';
+import { SYNTHETIC, SYNTHETIC_ID, surveyReach, type Reach } from '@/lib/reach/reach';
 
-/** What the 3D, section, depth and hydraulics workspaces are looking at, so they always agree. */
-export interface ReachView { stage: number; station: number; channelWidth: number; draught: number; clearance: number }
+/** What the 3D, section, depth and design workspaces are looking at, so they always agree. */
+export interface ReachView { reachId: string; stage: number; station: number; channelWidth: number; draught: number; clearance: number }
 
-export const STAGE_RANGE = [-3, 4] as const;
-const INITIAL: ReachView = { stage: 0, station: 31, channelWidth: 60, draught: 2, clearance: 0.5 };
+const INITIAL: ReachView = { reachId: SYNTHETIC_ID, stage: 0, station: 31, channelWidth: 60, draught: 2, clearance: 0.5 };
 const clamp = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
+// The water level and section are fitted to the reach when they are used, because a survey can be removed.
 const store = createPersistentStore<ReachView>('riversight.reach.v1', INITIAL, (x) => {
   const r = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
   return {
-    stage: clamp(r.stage, STAGE_RANGE[0], STAGE_RANGE[1], INITIAL.stage),
-    station: Math.round(clamp(r.station, 0, REACH.stations - 1, INITIAL.station)),
+    reachId: typeof r.reachId === 'string' ? r.reachId : SYNTHETIC_ID,
+    stage: clamp(r.stage, -1000, 10_000, INITIAL.stage),
+    station: Math.round(clamp(r.station, 0, 10_000, INITIAL.station)),
     channelWidth: clamp(r.channelWidth, 10, 200, INITIAL.channelWidth),
     draught: clamp(r.draught, 0.5, 6, INITIAL.draught),
     clearance: clamp(r.clearance, 0, 3, INITIAL.clearance),
   };
 });
 
-const setView = (change: Partial<ReachView>) => store.set((v) => ({ ...v, ...change }));
+const setView = (change: Partial<Omit<ReachView, 'reachId'>>) => store.set((v) => ({ ...v, ...change }));
+export function selectReach(id: string) {
+  const d = allDatasets().find((x) => x.id === id && x.kind === 'reach-survey'), reach = d ? surveyReach(d) : SYNTHETIC;
+  store.set((v) => ({ ...v, reachId: reach.id, stage: reach.start, station: Math.floor(reach.stations.length / 4) }));
+}
 
 export function useReachView() {
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
-  return { ...view, setView };
+  const survey = useDatasets().find((d) => d.id === view.reachId && d.kind === 'reach-survey');
+  const reach: Reach = survey ? surveyReach(survey) : SYNTHETIC;
+  return { ...view, reach, stage: clamp(view.stage, ...reach.stage, reach.start), station: Math.min(view.station, reach.stations.length - 1), setView };
 }

@@ -22,6 +22,10 @@ export interface ReachStation {
   nx: number;
   ny: number;
   section: GroundPoint[];
+  /** Evenly spaced points for drawing, when the survey is not evenly spaced. */
+  mesh?: GroundPoint[];
+  /** Distance across the section that lies on the centreline. Half the synthetic width unless given. */
+  centre?: number;
 }
 
 function bedElevation(i: number, u: number): number {

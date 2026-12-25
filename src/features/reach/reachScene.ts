@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { DEPTH_CLASSES, DEPTH_LIMITS } from '@/lib/reach/depthScale';
 import type { NavigationResult } from '@/lib/reach/navigation';
 import { planPoint, spurAxis, spurGeometry, type Spur } from '@/lib/reach/spur';
-import { BED_RANGE, REACH, syntheticReach as reach } from '@/lib/reach/syntheticReach';
+import type { Reach } from '@/lib/reach/reach';
+import { REACH } from '@/lib/reach/syntheticReach';
 
 export interface SceneView {
   stage: number;
@@ -24,15 +25,21 @@ export interface ReachScene {
   dispose: () => void;
 }
 
-/** Width of drawn ground on each side of the survey, m. */
-const MARGIN = 230;
-const cx = (Math.min(...reach.map((s) => s.x)) + Math.max(...reach.map((s) => s.x))) / 2;
-const cy = (Math.min(...reach.map((s) => s.y)) + Math.max(...reach.map((s) => s.y))) / 2;
-/** Plan metres to scene units: x east, y up, z south. */
-const place = ([x, y]: [number, number], up: number) => new THREE.Vector3(x - cx, up, cy - y);
-
 /** Throws when WebGL is not available. Draws only when something changes, so it costs nothing at rest. */
-export function createReachScene(host: HTMLElement, onStation: (i: number) => void): ReachScene {
+export function createReachScene(host: HTMLElement, source: Reach, onStation: (i: number) => void): ReachScene {
+  const reach = source.stations;
+  const range = (v: number[]) => [Math.min(...v), Math.max(...v)];
+  const [xa, xb] = range(reach.map((s) => s.x)), [ya, yb] = range(reach.map((s) => s.y));
+  const cx = (xa + xb) / 2, cy = (ya + yb) / 2;
+  /** Marks, camera and margins are sized for the synthetic reach and scale with the reach shown. */
+  const k = Math.max(xb - xa, yb - ya, source.width) / 5000;
+  /** Width of drawn ground on each side of the survey, m. */
+  const MARGIN = source.width * 0.64;
+  /** Heights are drawn from here, so a survey far above sea level is not lifted off the scene. */
+  const datum = source.start;
+  /** Plan metres to scene units: x east, y up, z south. */
+  const place = ([x, y]: [number, number], up: number) => new THREE.Vector3(x - cx, up, cy - y);
+
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   const canvas = renderer.domElement;
@@ -40,11 +47,11 @@ export function createReachScene(host: HTMLElement, onStation: (i: number) => vo
   canvas.style.display = 'block';
   host.append(canvas);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 10, 40000);
+  const camera = new THREE.PerspectiveCamera(38, 1, 10 * k, 40000 * k);
   const controls = new OrbitControls(camera, canvas);
   controls.maxPolarAngle = Math.PI * 0.49;
-  controls.minDistance = 150;
-  controls.maxDistance = 14000;
+  controls.minDistance = 150 * k;
+  controls.maxDistance = 14000 * k;
   scene.add(new THREE.HemisphereLight(undefined, undefined, 1.5));
   const sun = new THREE.DirectionalLight(undefined, 2.2);
   sun.position.set(-0.6, 1, 0.5);
@@ -93,12 +100,12 @@ export function createReachScene(host: HTMLElement, onStation: (i: number) => vo
     view = v;
     const css = getComputedStyle(document.documentElement);
     const token = (n: string) => new THREE.Color(css.getPropertyValue(n).trim());
-    const up = (e: number) => e * v.exaggeration;
+    const up = (e: number) => (e - datum) * v.exaggeration;
     scene.background = token('--rs-canvas');
     const ramp = DEPTH_CLASSES.map((c) => token(c.token));
     const mids = [0, ...DEPTH_LIMITS.map((l, i) => (l + (DEPTH_LIMITS[i - 1] ?? 0)) / 2), 7];
     const position = ground.getAttribute('position'), color = ground.getAttribute('color'), c = new THREE.Color();
-    reach.forEach((s, i) => s.section.forEach((p, j) => {
+    reach.forEach((s, i) => (s.mesh ?? s.section).forEach((p, j) => {
       const at = place(planPoint(s, p.distance), up(p.elevation)), n = i * across + j, depth = v.stage - p.elevation;
       position.setXYZ(n, at.x, at.y, at.z);
       if (depth <= 0) c.copy(ramp[0]);
@@ -115,30 +122,31 @@ export function createReachScene(host: HTMLElement, onStation: (i: number) => vo
     wire.visible = v.mesh;
     (wire.material as THREE.MeshBasicMaterial).color = token('--rs-ink');
 
-    const edge = (side: 0 | 1, out: number, e: number) => reach.map((r) => { const q = r.section[side ? across - 1 : 0]; return place(planPoint(r, q.distance + (side ? out : -out)), up(e === 0 ? q.elevation : e)); });
-    const base = BED_RANGE[0] - 1.5;
+    const edge = (side: 0 | 1, out: number, e: number | null) => reach.map((r) => { const q = r.section[side ? r.section.length - 1 : 0]; return place(planPoint(r, q.distance + (side ? out : -out)), up(e ?? q.elevation)); });
+    const base = source.bed[0] - 1.5;
     const pairs = (a: THREE.Vector3[], b: THREE.Vector3[]) => a.map((x, i): [THREE.Vector3, THREE.Vector3] => [x, b[i]]);
-    const end = (i: number) => { const r = reach[i]; const top = [edge(0, MARGIN, 0)[i], ...r.section.map((q) => place(planPoint(r, q.distance), up(q.elevation))), edge(1, MARGIN, 0)[i]]; return pairs(top, top.map((t) => t.clone().setY(up(base)))); };
+    const end = (i: number) => { const r = reach[i]; const top = [edge(0, MARGIN, null)[i], ...(r.mesh ?? r.section).map((q) => place(planPoint(r, q.distance), up(q.elevation))), edge(1, MARGIN, null)[i]]; return pairs(top, top.map((t) => t.clone().setY(up(base)))); };
     plain.geometry.dispose();
-    plain.geometry = join(strip(pairs(edge(0, 0, 0), edge(0, MARGIN, 0))), strip(pairs(edge(1, 0, 0), edge(1, MARGIN, 0))));
+    plain.geometry = join(strip(pairs(edge(0, 0, null), edge(0, MARGIN, null))), strip(pairs(edge(1, 0, null), edge(1, MARGIN, null))));
     plain.material.color = ramp[0].clone().multiplyScalar(0.8);
     block.geometry.dispose();
-    block.geometry = join(strip(pairs(edge(0, MARGIN, 0), edge(0, MARGIN, base))), strip(pairs(edge(1, MARGIN, 0), edge(1, MARGIN, base))), strip(end(0)), strip(end(reach.length - 1)));
+    block.geometry = join(strip(pairs(edge(0, MARGIN, null), edge(0, MARGIN, base))), strip(pairs(edge(1, MARGIN, null), edge(1, MARGIN, base))), strip(end(0)), strip(end(reach.length - 1)));
     block.material.color = ramp[0].clone().multiplyScalar(0.45);
 
     water.visible = v.water;
     water.geometry.dispose();
-    water.geometry = strip(reach.map((s) => [place(planPoint(s, 0), up(v.stage)), place(planPoint(s, 360), up(v.stage))]));
+    water.geometry = strip(reach.map((s) => [place(planPoint(s, s.section[0].distance), up(v.stage)), place(planPoint(s, s.section[s.section.length - 1].distance), up(v.stage))]));
     (water.material as THREE.MeshStandardMaterial).color = token('--rs-series-1');
 
     clear();
     const s = reach[v.station];
-    const lift = 6;
+    const lift = 6 * k;
     const line = new THREE.CatmullRomCurve3(s.section.map((p) => place(planPoint(s, p.distance), up(Math.max(p.elevation, v.water ? v.stage : -Infinity)) + lift)), false, 'centripetal');
-    extras.add(new THREE.Mesh(new THREE.TubeGeometry(line, 120, 7, 6), new THREE.MeshBasicMaterial({ color: token('--rs-series-2') })));
-    for (let i = 10; i < reach.length; i += 20) {
-      const r = reach[i], cone = new THREE.Mesh(new THREE.ConeGeometry(17, 78, 4), new THREE.MeshBasicMaterial({ color: token('--rs-ink') }));
-      cone.position.copy(place([r.x, r.y], up(v.stage) + 24));
+    extras.add(new THREE.Mesh(new THREE.TubeGeometry(line, 120, 7 * k, 6), new THREE.MeshBasicMaterial({ color: token('--rs-series-2') })));
+    const every = Math.max(1, Math.round(reach.length / 6));
+    for (let i = Math.floor(every / 2); i < reach.length; i += every) {
+      const r = reach[i], cone = new THREE.Mesh(new THREE.ConeGeometry(17 * k, 78 * k, 4), new THREE.MeshBasicMaterial({ color: token('--rs-ink') }));
+      cone.position.copy(place([r.x, r.y], up(v.stage) + 24 * k));
       cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-r.ny, 0, -r.nx));
       extras.add(cone);
     }
@@ -147,16 +155,16 @@ export function createReachScene(host: HTMLElement, onStation: (i: number) => vo
       for (const short of [false, true]) {
         const pieces = profile.slice(1).flatMap((b, i) => { const a = profile[i]; return (a.depth < v.required || b.depth < v.required) === short ? [[a, b]] : []; });
         if (pieces.length === 0) continue;
-        const pts = pieces.flatMap(([a, b]) => { const q = (p: typeof a, d: number) => place(planPoint(reach[p.index], d), up(v.stage) + 4); return [q(a, a.from), q(a, a.to), q(b, b.to), q(a, a.from), q(b, b.to), q(b, b.from)]; });
+        const pts = pieces.flatMap(([a, b]) => { const q = (p: typeof a, d: number) => place(planPoint(reach[p.index], d), up(v.stage) + 4 * k); return [q(a, a.from), q(a, a.to), q(b, b.to), q(a, a.from), q(b, b.to), q(b, b.from)]; });
         extras.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(pts), new THREE.MeshBasicMaterial({ color: token(short ? '--rs-crit' : '--rs-ok'), transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })));
       }
     }
     for (const spur of v.spurs) {
-      const g = spurGeometry(spur, v.stage);
+      const g = spurGeometry(spur, v.stage, reach);
       if (!g) continue;
       const [a, b] = spurAxis(spur, g).map((p) => place(p, 0));
       const low = Math.min(...g.station.section.map((p) => p.elevation)) - 0.5;
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), up(spur.crest - low), Math.max(spur.crestWidth, 4)), new THREE.MeshStandardMaterial({ color: token('--rs-unverified'), roughness: 0.9 }));
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), (spur.crest - low) * v.exaggeration, Math.max(spur.crestWidth, 4)), new THREE.MeshStandardMaterial({ color: token('--rs-unverified'), roughness: 0.9 }));
       wall.position.copy(a).lerp(b, 0.5).setY(up((spur.crest + low) / 2));
       wall.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
       extras.add(wall);
@@ -169,10 +177,10 @@ export function createReachScene(host: HTMLElement, onStation: (i: number) => vo
     const down = new THREE.Vector3(-s.ny, 0, -s.nx);
     const wide = Math.max(1, 1.75 / camera.aspect);
     const [eye, target] = {
-      overview: [new THREE.Vector3(-3150, 2500, 3000).multiplyScalar(wide), new THREE.Vector3(-330, -150, 60)],
-      plan: [new THREE.Vector3(0, 4700 * wide, 1), new THREE.Vector3()],
-      upstream: [place([reach[0].x, reach[0].y], 0).add(new THREE.Vector3(-900, 650, 250)), place([reach[24].x, reach[24].y], 0)],
-      section: [here.clone().addScaledVector(down, -620).setY(300), here],
+      overview: [new THREE.Vector3(-3150, 2500, 3000).multiplyScalar(wide * k), new THREE.Vector3(-330, -150, 60).multiplyScalar(k)],
+      plan: [new THREE.Vector3(0, 4700 * wide * k, 1), new THREE.Vector3()],
+      upstream: [place([reach[0].x, reach[0].y], 0).add(new THREE.Vector3(-900, 650, 250).multiplyScalar(k)), place([reach[Math.floor(reach.length / 5)].x, reach[Math.floor(reach.length / 5)].y], 0)],
+      section: [here.clone().addScaledVector(down, -620 * k).setY(300 * k), here],
     }[preset];
     camera.position.copy(eye);
     controls.target.copy(target);
