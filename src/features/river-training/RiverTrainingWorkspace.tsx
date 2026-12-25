@@ -1,13 +1,21 @@
 'use client';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { BookOpenCheck, Calculator, ClipboardList, Download, FileText, GitCompareArrows, GraduationCap, Plus, Ruler, ShieldCheck, Trash2, Upload, Wrench } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import Loading from '@/components/brand/Loading';
-import Panel from '@/components/ui/Panel';
-import Tabs from '@/components/ui/Tabs';
-import Workspace from '@/workspace/Workspace';
+import Button from '@/components/ui/Button';
+import Split from '@/components/ui/Split';
+import { OFFICIAL, addDraft, removeDraft, selectMethod, useMethods } from '@/data/methodStore';
 import { useHydrated } from '@/hooks/useHydrated';
-import { REFERENCE_CASES, RIVER_TRAINING_METHODOLOGY as method, runCalculation, verifyCase } from '@/lib/river-training';
+import { cn } from '@/lib/cn';
+import { downloadText, fileName } from '@/lib/download';
+import { DRAFT_LIMITS, emptyDraft, exportDraft, importDraft, practiceDraft, verifyCase, type MethodDraft } from '@/lib/river-training';
+import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
+import Workspace from '@/workspace/Workspace';
+import CalculatePanel, { useCaseRun } from './CalculatePanel';
 import ComparePanel from './ComparePanel';
 import EngineCheck from './EngineCheck';
+import MethodEditor from './MethodEditor';
 import MethodPanel from './MethodPanel';
 import Readiness from './Readiness';
 import ReportPanel from './ReportPanel';
@@ -16,46 +24,102 @@ import SiteDataPanel from './SiteDataPanel';
 import SpurSketch from './SpurSketch';
 import TraceTable from './TraceTable';
 import VerificationTable from './VerificationTable';
+import { showNumber } from './format';
 import { scenarioStore } from './scenarioStore';
 
-const result = runCalculation(method, {});
-const verification = REFERENCE_CASES.map((c) => verifyCase(method, c));
+type Stage = 'method' | 'data' | 'calculate' | 'verify' | 'layout' | 'compare' | 'report' | 'engine';
+const STAGES: Array<{ id: Stage; label: string; detail: string; icon: React.ElementType }> = [
+  { id: 'method', label: 'Methodology', detail: 'Reference, inputs, equations, examples', icon: BookOpenCheck },
+  { id: 'data', label: 'Site data', detail: 'Values and their sources', icon: ClipboardList },
+  { id: 'calculate', label: 'Calculate', detail: 'Inputs, steps and sensitivity', icon: Calculator },
+  { id: 'verify', label: 'Verify', detail: 'Against published answers', icon: ShieldCheck },
+  { id: 'layout', label: 'Layout sketch', detail: 'Walls on the synthetic reach', icon: Ruler },
+  { id: 'compare', label: 'Compare cases', detail: 'Site data side by side', icon: GitCompareArrows },
+  { id: 'report', label: 'Report', detail: 'Everything in one file', icon: FileText },
+  { id: 'engine', label: 'Engine check', detail: 'Arithmetic self-test', icon: Wrench },
+];
+const DATA = { kind: 'unverified', text: 'The professor’s methodology is not supplied. Type a method in from its reference; the program provides no equations.' } as const;
+const TITLE = 'River training works design studio';
 
 export default function RiverTrainingWorkspace() {
-  // Scenarios live in browser storage, which the server cannot see.
-  const ready = useHydrated();
+  // Cases and methods live in browser storage, which the server cannot see.
+  return useHydrated() ? <Studio /> : <Workspace title={TITLE} data={DATA}><Loading label="Loading studio" /></Workspace>;
+}
+
+function Studio() {
+  const { scenarios, activeId, problem } = useSyncExternalStore(scenarioStore.subscribe, scenarioStore.getSnapshot, scenarioStore.getServerSnapshot);
+  const asked = useSearchParams().get('case');
+  const [stage, setStage] = useState<Stage>(asked ? 'data' : 'method');
+  const book = useMethods();
+  const { method, draft, cases, problems } = book.active;
+  useEffect(() => { if (asked && scenarioStore.getSnapshot().scenarios.some((s) => s.id === asked)) scenarioStore.select(asked); }, [asked]);
+  const scenario = scenarios.find((s) => s.id === activeId) ?? null;
+  const run = useCaseRun(scenario, method);
+  const reports = useMemo(() => (method ? cases.map((c) => verifyCase(method, c)) : []), [method, cases]);
+  const needCase = <Pad><p className="type-body text-ink-2">Create an engineering case above to start.</p></Pad>;
+  const blocked = <Pad><p className="type-body text-ink-2">Fix the problems listed in the Methodology stage first. The calculation stays blocked until every equation is complete and has a source.</p></Pad>;
+  const errors = problems.filter((p) => p.level === 'error');
+  const result = run.result;
+
+  const content: Record<Stage, ReactNode> = {
+    method: draft ? <MethodEditor key={draft.id} draft={draft} problems={problems} /> : <Pad><MethodPanel method={method!} /></Pad>,
+    data: scenario ? <Pad><SiteDataPanel key={scenario.id} scenario={scenario} /></Pad> : needCase,
+    calculate: !method ? blocked : method.status === 'awaiting-reference' ? <Pad><TraceTable result={result!} /></Pad> : scenario ? <CalculatePanel key={`${scenario.id}${method.id}`} scenario={scenario} method={method} run={run} /> : needCase,
+    verify: method ? <Pad><VerificationTable reports={reports} /></Pad> : blocked,
+    layout: <Pad><SpurSketch /></Pad>,
+    compare: scenario ? <Pad><ComparePanel scenarios={scenarios} active={scenario} /></Pad> : needCase,
+    report: scenario && method ? <Pad>{result ? <ReportPanel scenario={scenario} method={method} result={result} verification={reports} /> : <p className="type-body text-ink-2">Fill in the inputs in the Calculate stage first.</p>}</Pad> : scenario ? blocked : needCase,
+    engine: <Pad><EngineCheck /></Pad>,
+  };
+
   return (
-    <Workspace title="River training works laboratory" data={{ kind: 'unverified', text: 'Design calculations are blocked until the reference methodology is supplied.' }}>
-      <div className="-m-4 lg:-m-5"><Readiness /><div className="p-4 lg:p-5">{ready ? <Laboratory /> : <Loading label="Loading scenarios" />}</div></div>
+    <Workspace title={TITLE} data={DATA} fill toolbar={<MethodBar drafts={book.drafts} activeId={book.activeId} draft={draft} onNew={() => setStage('method')} />}>
+      <Readiness active={book.active} reports={reports} />
+      {problem && <p role="alert" className="type-warning border-b border-line px-4 py-2 text-crit">{problem}</p>}
+      <Split id="studio-rail" label="Width of the stage list" axis="x" sized="before" initial={172} min={140} max={340}
+        before={
+          <nav aria-label="Stages" className="flex-1 overflow-y-auto bg-chrome py-2">
+            <ul className="max-lg:flex max-lg:overflow-x-auto">{STAGES.map(({ id, label, detail, icon: Icon }) => (
+              <li key={id} className="shrink-0"><button type="button" title={detail} aria-current={stage === id ? 'step' : undefined} onClick={() => setStage(id)} className={cn('flex w-full items-center gap-3 border-l-2 px-4 py-2.5 text-left -outline-offset-2', stage === id ? 'border-accent bg-interactive' : 'border-transparent hover:bg-interactive/60')}>
+                <Icon size={17} aria-hidden className={cn('shrink-0', stage === id ? 'text-accent' : 'text-ink-2')} /><span><span className={cn('type-td block text-ink', stage === id && 'font-semibold')}>{label}{id === 'method' && errors.length > 0 && <span className="type-caption ml-1.5 font-normal text-crit" title={`${errors.length} to fix`}>({errors.length})</span>}</span></span>
+              </button></li>))}</ul>
+          </nav>
+        }
+        after={<div className="flex-1 overflow-y-auto bg-surface">{stage !== 'method' && stage !== 'layout' && stage !== 'engine' && stage !== 'verify' && <div className="border-b border-line bg-chrome px-4 py-3"><ScenarioBar scenarios={scenarios} active={scenario} /></div>}<div key={stage} className="animate-reveal">{content[stage]}</div></div>} />
+      <Inspector title={draft?.title ?? 'River training works design'} subtitle={draft ? `Your method, version ${draft.version}` : 'The professor’s method'}>
+        {draft && <InspectorSection title="Problems">{problems.length === 0 ? <p className="type-body text-ink-2">None. The method can run.</p> : <ul className="type-caption space-y-2">{problems.slice(0, 30).map((p, i) => <li key={i} className={cn('border-l-2 pl-2.5', p.level === 'error' ? 'border-crit' : 'border-warn')}><strong className="font-semibold text-ink">{p.where}.</strong> <span className="text-ink-2">{p.message}</span></li>)}</ul>}</InspectorSection>}
+        {result?.status === 'completed' && scenario && <InspectorSection title={`Results for ${scenario.name}`}><PropertyList items={result.trace.map((t) => [t.result.name, showNumber(Number(t.result.value.toPrecision(5))), t.result.unit === '1' ? undefined : t.result.unit])} /></InspectorSection>}
+        {!draft && <InspectorSection title="When the methodology arrives"><ol className="type-body list-decimal space-y-1.5 pl-5 text-ink-2"><li>Choose New method and enter the document.</li><li>Copy its inputs and equations, each with a page number.</li><li>Copy its solved examples with their answers.</li><li>Open Verify to see whether the program reproduces them.</li></ol></InspectorSection>}
+        <InspectorSection title="What this can and cannot show"><p className="type-caption text-ink-2">Reproducing published examples shows that a method was copied correctly. It does not show that a design is safe in a real river. That needs field evidence and a qualified engineer.</p></InspectorSection>
+      </Inspector>
     </Workspace>
   );
 }
+const Pad = ({ children }: { children: ReactNode }) => <div className="p-4 lg:p-5">{children}</div>;
 
-function Laboratory() {
-  const { scenarios, activeId, problem } = useSyncExternalStore(scenarioStore.subscribe, scenarioStore.getSnapshot, scenarioStore.getServerSnapshot);
-  const [tab, setTab] = useState(activeId ? 'data' : 'layout');
-  const scenario = scenarios.find((s) => s.id === activeId) ?? null;
-  const needScenario = <p className="type-body text-ink-2">Create a scenario above to start.</p>;
-
+function MethodBar({ drafts, activeId, draft, onNew }: { drafts: MethodDraft[]; activeId: string; draft: MethodDraft | null; onNew: () => void }) {
+  const file = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const add = (d: MethodDraft) => { const ok = addDraft(d); setMessage(ok ? '' : `You can keep ${DRAFT_LIMITS.drafts} methods. Delete one first.`); if (ok) onNew(); };
+  const stamp = () => [crypto.randomUUID(), new Date().toISOString()] as const;
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    const r = f.size > 1_000_000 ? { ok: false as const, error: 'The file is too large to be a method.' } : importDraft(await f.text());
+    if (r.ok) add({ ...r.draft, id: crypto.randomUUID() }); else setMessage(r.error);
+  };
   return (
-    <div className="space-y-5">
-      {problem && <p role="alert" className="type-warning text-crit">{problem}</p>}
-      <ScenarioBar scenarios={scenarios} active={scenario} />
-      <Panel flush>
-        <Tabs
-          label="River training workspace" active={tab} onChange={setTab}
-          tabs={[
-            { id: 'data', label: 'Site data', content: scenario ? <SiteDataPanel key={scenario.id} scenario={scenario} /> : needScenario },
-            { id: 'layout', label: 'Layout sketch', content: <SpurSketch /> },
-            { id: 'compare', label: 'Compare', content: scenario ? <ComparePanel scenarios={scenarios} active={scenario} /> : needScenario },
-            { id: 'method', label: 'Method', content: <MethodPanel method={method} /> },
-            { id: 'calculation', label: 'Calculation', content: <TraceTable result={result} /> },
-            { id: 'verification', label: 'Verification', content: <VerificationTable reports={verification} /> },
-            { id: 'report', label: 'Report', content: scenario ? <ReportPanel scenario={scenario} method={method} result={result} verification={verification} /> : needScenario },
-            { id: 'engine', label: 'Engine check', content: <EngineCheck /> },
-          ]}
-        />
-      </Panel>
-    </div>
+    <>
+      <label className="type-metric flex items-center gap-2 text-ink-2">Method
+        <select value={activeId} onChange={(e) => { setConfirming(false); selectMethod(e.target.value); }} className="type-td h-9 max-w-64 rounded-control border border-line-strong bg-canvas px-2 text-ink"><option value={OFFICIAL}>Professor’s method (not supplied)</option>{drafts.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</select>
+      </label>
+      <Button variant={drafts.length ? 'secondary' : 'primary'} onClick={() => { const [id, now] = stamp(); add(emptyDraft(id, `Method ${drafts.length + 1}`, now)); }}><Plus size={15} aria-hidden />New method</Button>
+      <Button onClick={() => { const [id, now] = stamp(); add(practiceDraft(id, now)); }} title="Rectangle arithmetic, to learn the editor"><GraduationCap size={15} aria-hidden />Practice</Button>
+      <Button aria-label="Import method" title="Import method" className="px-2.5" onClick={() => file.current?.click()}><Upload size={15} /></Button>
+      <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Method file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      {draft && <Button aria-label="Export method" title="Export method" className="px-2.5" onClick={() => downloadText(fileName(draft.title, 'json'), exportDraft(draft), 'application/json')}><Download size={15} /></Button>}
+      {draft && (confirming ? <><Button variant="danger" onClick={() => { removeDraft(draft.id); setConfirming(false); }}>Delete method</Button><Button onClick={() => setConfirming(false)}>Keep it</Button></> : <Button variant="danger" aria-label="Delete method" title="Delete method" className="px-2.5" onClick={() => setConfirming(true)}><Trash2 size={15} /></Button>)}
+      {message && <p role="alert" className="type-caption basis-full text-crit">{message}</p>}
+    </>
   );
 }

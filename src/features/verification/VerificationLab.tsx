@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Download, Play } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Pane, { PaneGrid } from '@/components/ui/Pane';
@@ -7,19 +7,20 @@ import Status, { type Tone } from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import ToggleGroup from '@/components/ui/ToggleGroup';
 import { siteConfig } from '@/config/siteConfig';
+import { useMethods } from '@/data/methodStore';
 import VerificationTable from '@/features/river-training/VerificationTable';
 import TraceTable from '@/features/river-training/TraceTable';
 import { downloadText } from '@/lib/download';
 import { toCsv } from '@/lib/datasets/csv';
 import { HYDRAULIC_CASES, HYDRAULIC_METHODS } from '@/lib/hydraulics/hds4';
-import { REFERENCE_CASES, RIVER_TRAINING_METHODOLOGY, runCalculation, summarise, verifyCase, type CaseReport, type Comparison, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
+import { REFERENCE_CASES, compileDraft, RIVER_TRAINING_METHODOLOGY, runCalculation, summarise, verifyCase, type CaseReport, type Comparison, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
 import { SELF_TEST_CASES, SELF_TEST_METHOD } from '@/lib/river-training/selfTest';
 import { cn } from '@/lib/cn';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 
 interface Suite { id: string; title: string; about: string; methods: MethodologyDefinition[]; cases: ReferenceCase[] }
-const SUITES: Suite[] = [
+const BUILT_IN: Suite[] = [
   { id: 'rtw', title: 'River training works', about: 'The professor’s methodology', methods: [RIVER_TRAINING_METHODOLOGY], cases: REFERENCE_CASES },
   { id: 'hds4', title: 'Open-channel hydraulics', about: 'Published examples, FHWA HDS-4 (2001)', methods: HYDRAULIC_METHODS, cases: HYDRAULIC_CASES },
   { id: 'engine', title: 'Calculation engine', about: 'Rectangle arithmetic, not engineering', methods: [SELF_TEST_METHOD], cases: SELF_TEST_CASES },
@@ -29,12 +30,14 @@ const run = (s: Suite) => s.cases.map((c) => verifyCase(methodOf(s, c), c));
 type Filter = 'all' | 'passed' | 'failed';
 
 export default function VerificationLab() {
+  const { drafts } = useMethods();
+  const SUITES = useMemo(() => [...BUILT_IN, ...drafts.flatMap((d): Suite[] => { const c = compileDraft(d); return c.method ? [{ id: d.id, title: d.title, about: `Your method, version ${d.version}`, methods: [c.method], cases: c.cases }] : []; })], [drafts]);
   const [results, setResults] = useState<Record<string, CaseReport[]>>({});
   const [ranAt, setRanAt] = useState<string | null>(null);
   const [active, setActive] = useState('hds4');
   const [caseId, setCaseId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
-  const suite = SUITES.find((s) => s.id === active)!;
+  const suite = SUITES.find((s) => s.id === active) ?? SUITES[0];
   const reports = results[active];
   const shown = (reports ?? []).filter((r) => filter === 'all' || r.outcome === filter);
   const chosen = suite.cases.find((c) => c.id === caseId) ?? suite.cases[0];

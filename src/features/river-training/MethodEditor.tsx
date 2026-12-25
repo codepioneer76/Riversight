@@ -1,0 +1,130 @@
+'use client';
+import { useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import Button from '@/components/ui/Button';
+import { CONTROL, TextField } from '@/components/ui/Field';
+import Pane, { PaneGrid } from '@/components/ui/Pane';
+import { changeDraft } from '@/data/methodStore';
+import { cn } from '@/lib/cn';
+import { DRAFT_LIMITS, UNITS, dimensionOf, unitsFor, type DraftCase, type DraftParameter, type DraftProblem, type DraftStep, type MethodDraft, type Unit } from '@/lib/river-training';
+import { FUNCTION_NAMES } from '@/lib/river-training/expression';
+import MethodGraph from './MethodGraph';
+
+const ALL_UNITS = Object.keys(UNITS) as Unit[];
+const small = cn(CONTROL, 'h-8 px-2');
+export const UnitSelect = ({ value, onChange, label, units = ALL_UNITS, className }: { value: Unit; onChange: (u: Unit) => void; label: string; units?: Unit[]; className?: string }) =>
+  <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as Unit)} className={cn(small, className)}>{units.map((u) => <option key={u} value={u}>{u === '1' ? 'none' : u}</option>)}</select>;
+
+const IconButton = ({ label, children, ...rest }: { label: string; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
+  <button type="button" aria-label={label} title={label} className="grid size-8 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-interactive hover:text-ink disabled:opacity-35" {...rest}>{children}</button>;
+
+const swap = <T,>(l: T[], i: number, d: number) => { const n = [...l]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; };
+const replace = <T extends { key: string }>(l: T[], key: string, c: Partial<T>) => l.map((x) => (x.key === key ? { ...x, ...c } : x));
+
+export default function MethodEditor({ draft: d, problems }: { draft: MethodDraft; problems: DraftProblem[] }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const set = (c: Partial<MethodDraft>) => changeDraft(d.id, c);
+  const ref = (c: Partial<MethodDraft['reference']>) => set({ reference: { ...d.reference, ...c } });
+  const about = (where: string) => problems.filter((p) => p.where === where);
+  const select = (id: string) => { setSelected(id); document.getElementById(`symbol-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+
+  return (
+    <PaneGrid>
+      <Pane title="Reference document" note="Everything below must come from it">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_2fr_1fr_6rem]">
+          <TextField label="Title" maxLength={300} value={d.reference.title} onChange={(e) => ref({ title: e.target.value })} />
+          <TextField label="Authors or organization" maxLength={300} value={d.reference.authors} onChange={(e) => ref({ authors: e.target.value })} />
+          <TextField label="Edition" maxLength={300} value={d.reference.edition} onChange={(e) => ref({ edition: e.target.value })} />
+          <TextField label="Year" inputMode="numeric" maxLength={4} value={d.reference.year} onChange={(e) => ref({ year: e.target.value })} />
+          <TextField label="Name of this method" maxLength={300} value={d.title} onChange={(e) => { if (e.target.value.trim()) set({ title: e.target.value }); }} />
+          <TextField label="Version of your transcription" maxLength={20} value={d.version} onChange={(e) => set({ version: e.target.value })} />
+        </div>
+        <Problems list={about('Reference')} />
+      </Pane>
+      <Pane title="How the values connect" note="Rounded: inputs. Square: results. Choose one to find it."><MethodGraph draft={d} selected={selected} onSelect={select} /></Pane>
+      <Pane title="Inputs" note={String(d.parameters.length)} pad={false} actions={<Button className="h-8" disabled={d.parameters.length >= DRAFT_LIMITS.parameters} onClick={() => set({ parameters: [...d.parameters, { key: crypto.randomUUID(), id: '', name: '', unit: 'm', locator: '', min: '', max: '' }] })}><Plus size={14} aria-hidden />Add input</Button>}>
+        {d.parameters.length === 0 ? <p className="type-body p-4 text-ink-2">Add each quantity the method needs, with the symbol used in the equations.</p> : (
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Inputs">
+            <table className="w-full min-w-[680px]"><thead><tr className="border-b border-line text-left">{['Symbol', 'Name', 'Unit', 'Page or table', 'Lowest', 'Highest', ''].map((h) => <th key={h} scope="col" className="type-th px-2 py-1.5 text-ink-muted first:pl-4">{h || <span className="sr-only">Remove</span>}</th>)}</tr></thead>
+              <tbody className="divide-y divide-line">{d.parameters.map((p) => { const change = (c: Partial<DraftParameter>) => set({ parameters: replace(d.parameters, p.key, c) }); const bad = about(`Input ${p.id || '?'}`); return (
+                <tr key={p.key} id={`symbol-${p.id}`} className={cn('align-top', selected === p.id && p.id && 'bg-interactive/50')}>
+                  <td className="w-24 py-1.5 pl-4 pr-2"><input aria-label="Symbol" maxLength={32} value={p.id} onChange={(e) => change({ id: e.target.value.trim() })} className={cn(small, 'font-semibold')} /></td>
+                  <td className="px-2 py-1.5"><input aria-label={`Name of ${p.id}`} maxLength={300} value={p.name} onChange={(e) => change({ name: e.target.value })} className={small} /><Problems list={bad} /></td>
+                  <td className="w-32 px-2 py-1.5"><UnitSelect label={`Unit of ${p.id}`} value={p.unit} onChange={(unit) => change({ unit })} /></td>
+                  <td className="w-40 px-2 py-1.5"><input aria-label={`Source of ${p.id}`} placeholder="p. 12, Table 3" maxLength={300} value={p.locator} onChange={(e) => change({ locator: e.target.value })} className={small} /></td>
+                  {(['min', 'max'] as const).map((k) => <td key={k} className="w-24 px-2 py-1.5"><input aria-label={`${k === 'min' ? 'Lowest' : 'Highest'} ${p.id}`} inputMode="decimal" maxLength={40} value={p[k]} onChange={(e) => change({ [k]: e.target.value })} className={small} /></td>)}
+                  <td className="w-10 py-1.5 pr-3"><IconButton label={`Remove input ${p.id}`} onClick={() => set({ parameters: d.parameters.filter((x) => x.key !== p.key) })}><Trash2 size={15} /></IconButton></td>
+                </tr>); })}</tbody></table>
+          </div>
+        )}
+      </Pane>
+      <Pane title="Equations" note="Calculated from top to bottom" pad={false} actions={<Button className="h-8" disabled={d.steps.length >= DRAFT_LIMITS.steps} onClick={() => set({ steps: [...d.steps, { key: crypto.randomUUID(), id: '', name: '', unit: 'm', locator: '', equation: '', expression: '', solve: null }] })}><Plus size={14} aria-hidden />Add equation</Button>}>
+        {d.steps.length === 0 && <p className="type-body p-4 text-ink-2">Add each equation in the order the reference uses it.</p>}
+        <ol className="divide-y divide-line">{d.steps.map((s, i) => <StepRow key={s.key} step={s} index={i} count={d.steps.length} active={selected === s.id && s.id !== ''} problems={about(`Equation for ${s.id || '?'}`)} onChange={(c) => set({ steps: replace(d.steps, s.key, c) })} onMove={(by) => set({ steps: swap(d.steps, i, by) })} onRemove={() => set({ steps: d.steps.filter((x) => x.key !== s.key) })} />)}</ol>
+        <p className="type-caption border-t border-line px-4 py-2.5 text-ink-2">Write every multiplication with *, powers with ^, and brackets where the print shows a fraction bar. Functions: {FUNCTION_NAMES.join(', ')}. Example: if(x &gt; 2, a, b).</p>
+        <Problems list={about('Equations')} className="px-4 pb-3" />
+      </Pane>
+      <Pane title="Solved examples from the reference" note={String(d.cases.length)} pad={false} actions={<Button className="h-8" disabled={d.cases.length >= DRAFT_LIMITS.cases || !d.steps.length} onClick={() => set({ cases: [...d.cases, { key: crypto.randomUUID(), title: `Example ${d.cases.length + 1}`, locator: '', inputs: Object.fromEntries(d.parameters.map((p) => [p.id, { value: '', unit: p.unit }])), expected: [] }] })}><Plus size={14} aria-hidden />Add example</Button>}>
+        {d.cases.length === 0 && <p className="type-body p-4 text-ink-2">Copy the inputs and answers of each published example. The Verify stage then checks whether the program reproduces them.</p>}
+        <ul className="divide-y divide-line">{d.cases.map((c, i) => <CaseRow key={c.key} draft={d} c={c} problems={about(c.title.trim() || `Example ${i + 1}`)} onChange={(x) => set({ cases: replace(d.cases, c.key, x) })} onRemove={() => set({ cases: d.cases.filter((y) => y.key !== c.key) })} />)}</ul>
+      </Pane>
+    </PaneGrid>
+  );
+}
+
+export function Problems({ list, className }: { list: DraftProblem[]; className?: string }) {
+  if (list.length === 0) return null;
+  return <ul className={cn('type-caption mt-1.5 space-y-0.5', className)}>{list.map((p, i) => <li key={i} className={p.level === 'error' ? 'text-crit' : 'text-warn'}>{p.level === 'hint' && 'Check: '}{p.message}</li>)}</ul>;
+}
+
+function StepRow({ step: s, index, count, active, problems, onChange, onMove, onRemove }: { step: DraftStep; index: number; count: number; active: boolean; problems: DraftProblem[]; onChange: (c: Partial<DraftStep>) => void; onMove: (by: number) => void; onRemove: () => void }) {
+  return (
+    <li id={`symbol-${s.id}`} className={cn('flex gap-3 px-4 py-3', active && 'bg-interactive/50')}>
+      <span className="type-td w-5 pt-1.5 text-right text-ink-muted">{index + 1}</span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-[6rem_minmax(0,1fr)_8rem_11rem]">
+          <Labelled text="Symbol"><input maxLength={32} value={s.id} onChange={(e) => onChange({ id: e.target.value.trim() })} className={cn(small, 'font-semibold')} /></Labelled>
+          <Labelled text="Result"><input maxLength={300} value={s.name} onChange={(e) => onChange({ name: e.target.value })} className={small} /></Labelled>
+          <Labelled text="Unit"><UnitSelect label={`Unit of ${s.id}`} value={s.unit} onChange={(unit) => onChange({ unit })} /></Labelled>
+          <Labelled text="Page and equation number"><input maxLength={300} placeholder="p. 14, Eq. 2.3" value={s.locator} onChange={(e) => onChange({ locator: e.target.value })} className={small} /></Labelled>
+        </div>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          <Labelled text="As printed"><input maxLength={1000} value={s.equation} onChange={(e) => onChange({ equation: e.target.value })} className={cn(small, 'type-equation')} /></Labelled>
+          <Labelled text={s.solve ? 'Expression that must equal zero' : `Formula for ${s.id || 'the result'}`}><input maxLength={1000} spellCheck={false} value={s.expression} onChange={(e) => onChange({ expression: e.target.value })} className={cn(small, 'type-equation')} /></Labelled>
+        </div>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <label className="type-meta flex h-8 items-center gap-2 text-ink-2"><input type="checkbox" checked={s.solve !== null} onChange={(e) => onChange({ solve: e.target.checked ? { low: '', high: '', tolerance: '' } : null })} className="size-4 accent-(--rs-accent)" />Solve by iteration</label>
+          {s.solve && (['low', 'high', 'tolerance'] as const).map((k) => <Labelled key={k} text={{ low: 'Between', high: 'and', tolerance: 'Tolerance' }[k]} className="w-28"><input maxLength={300} value={s.solve![k]} onChange={(e) => onChange({ solve: { ...s.solve!, [k]: e.target.value } })} className={small} /></Labelled>)}
+        </div>
+        <Problems list={problems} />
+      </div>
+      <div className="flex flex-col"><IconButton label={`Move equation ${index + 1} up`} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={15} /></IconButton><IconButton label={`Move equation ${index + 1} down`} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown size={15} /></IconButton><IconButton label={`Remove equation ${index + 1}`} onClick={onRemove}><Trash2 size={15} /></IconButton></div>
+    </li>
+  );
+}
+const Labelled = ({ text, className, children }: { text: string; className?: string; children: ReactNode }) => <label className={cn('type-caption block min-w-0 text-ink-2', className)}>{text}<span className="mt-0.5 block">{children}</span></label>;
+
+function CaseRow({ draft: d, c, problems, onChange, onRemove }: { draft: MethodDraft; c: DraftCase; problems: DraftProblem[]; onChange: (c: Partial<DraftCase>) => void; onRemove: () => void }) {
+  const expect = (i: number, x: Partial<DraftCase['expected'][number]>) => onChange({ expected: c.expected.map((e, j) => (j === i ? { ...e, ...x } : e)) });
+  return (
+    <li className="space-y-3 px-4 py-3.5">
+      <div className="flex items-end gap-2"><Labelled text="Title" className="flex-1"><input maxLength={300} value={c.title} onChange={(e) => onChange({ title: e.target.value })} className={small} /></Labelled><Labelled text="Page or example number" className="w-48"><input maxLength={300} value={c.locator} onChange={(e) => onChange({ locator: e.target.value })} className={small} /></Labelled><IconButton label={`Remove ${c.title}`} onClick={onRemove}><Trash2 size={15} /></IconButton></div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div><p className="type-th mb-1 text-ink-muted">Given</p><div className="space-y-1.5">{d.parameters.filter((p) => p.id).map((p) => { const q = c.inputs[p.id] ?? { value: '', unit: p.unit }; return <div key={p.key} className="grid grid-cols-[3.5rem_1fr_6.5rem] items-center gap-2"><span className="type-td font-semibold text-ink">{p.id}</span><input aria-label={`${c.title}, ${p.id}`} inputMode="decimal" maxLength={40} value={q.value} onChange={(e) => onChange({ inputs: { ...c.inputs, [p.id]: { ...q, value: e.target.value } } })} className={small} /><UnitSelect label={`${c.title}, unit of ${p.id}`} units={unitsFor(dimensionOf(p.unit))} value={q.unit} onChange={(unit) => onChange({ inputs: { ...c.inputs, [p.id]: { ...q, unit } } })} /></div>; })}</div></div>
+        <div><p className="type-th mb-1 text-ink-muted">Published answers</p>
+          <div className="space-y-1.5">{c.expected.map((e, i) => { const s = d.steps.find((x) => x.id === e.id); return (
+            <div key={i} className="grid grid-cols-[5rem_1fr_5.5rem] items-center gap-2 border-l-2 border-line pl-2.5 sm:grid-cols-[5rem_1fr_5.5rem_5rem_4.5rem_2rem]">
+              <select aria-label="Result" value={e.id} onChange={(x) => expect(i, { id: x.target.value, unit: d.steps.find((y) => y.id === x.target.value)?.unit ?? e.unit })} className={small}><option value="">Choose</option>{d.steps.filter((x) => x.id).map((x) => <option key={x.key} value={x.id}>{x.id}</option>)}</select>
+              <input aria-label={`Published ${e.id}`} inputMode="decimal" maxLength={40} value={e.value} onChange={(x) => expect(i, { value: x.target.value })} className={small} />
+              <UnitSelect label={`Unit of published ${e.id}`} units={s ? unitsFor(dimensionOf(s.unit)) : ALL_UNITS} value={e.unit} onChange={(unit) => expect(i, { unit })} />
+              <input aria-label={`Tolerance for ${e.id}`} placeholder="Within" inputMode="decimal" maxLength={40} value={e.tolerance} onChange={(x) => expect(i, { tolerance: x.target.value })} className={small} />
+              <select aria-label={`Kind of tolerance for ${e.id}`} value={e.relative ? 'r' : 'a'} onChange={(x) => expect(i, { relative: x.target.value === 'r' })} className={small}><option value="a">{e.unit === '1' ? 'units' : e.unit}</option><option value="r">%</option></select>
+              <IconButton label={`Remove answer ${e.id}`} onClick={() => onChange({ expected: c.expected.filter((_, j) => j !== i) })}><Trash2 size={14} /></IconButton>
+              <input aria-label={`Reason for the tolerance of ${e.id}`} placeholder="Why this tolerance is fair" maxLength={300} value={e.reason} onChange={(x) => expect(i, { reason: x.target.value })} className={cn(small, 'col-span-full')} />
+            </div>); })}</div>
+          <Button className="mt-2 h-8" onClick={() => onChange({ expected: [...c.expected, { id: '', value: '', unit: '1', tolerance: '', relative: true, reason: '' }] })}><Plus size={14} aria-hidden />Add answer</Button></div>
+      </div>
+      <Problems list={problems} />
+    </li>
+  );
+}

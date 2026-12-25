@@ -23,9 +23,9 @@ function load(): ScenarioState {
     const scenarios = list.map(readScenario).filter((s): s is Scenario => s !== null);
     const activeId = scenarios.find((s) => s.id === file.activeId)?.id ?? scenarios[0]?.id ?? null;
     const lost = list.length - scenarios.length;
-    return { scenarios, activeId, problem: lost > 0 ? `${lost} saved scenario(s) could not be read.` : null };
+    return { scenarios, activeId, problem: lost > 0 ? `${lost} saved case(s) could not be read.` : null };
   } catch {
-    return { ...EMPTY, problem: 'Saved scenarios could not be read in this browser.' };
+    return { ...EMPTY, problem: 'Saved cases could not be read in this browser.' };
   }
 }
 
@@ -34,7 +34,7 @@ function commit(next: Omit<ScenarioState, 'problem'>) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    problem = 'This browser could not save your changes. Export the scenario to keep it.';
+    problem = 'This browser could not save your changes. Export the case to keep it.';
   }
   state = { ...next, problem };
   listeners.forEach((l) => l());
@@ -66,7 +66,7 @@ export const scenarioStore = {
     return true;
   },
   create(): boolean {
-    return scenarioStore.add(createScenario(`Scenario ${state.scenarios.length + 1}`, crypto.randomUUID(), now()));
+    return scenarioStore.add(createScenario(`Case ${state.scenarios.length + 1}`, crypto.randomUUID(), now()));
   },
   duplicate(s: Scenario): boolean {
     const t = now();
