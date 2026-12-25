@@ -1,16 +1,17 @@
 'use client';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { Download, FileUp, Trash2 } from 'lucide-react';
 import Loading from '@/components/brand/Loading';
 import Button from '@/components/ui/Button';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import ToggleGroup from '@/components/ui/ToggleGroup';
 import { BASEMAPS, siteConfig } from '@/config/siteConfig';
-import { DEMO_THRESHOLDS } from '@/config/demoThresholds';
+import { COLLECTIONS } from '@/data/collections';
 import { useMapPreferences } from '@/features/map/mapStore';
 import { useHydrated } from '@/hooks/useHydrated';
-import { createBackup, readBackup, restoreBackup, storedItems } from '@/lib/backup';
-import { NAVIGATION_ITEMS, SENSOR_METRICS } from '@/lib/constants';
+import { createBackup, deleteEverything, readBackup, restoreBackup, storedCollections, storedItems, type Backup, type StoredItem } from '@/lib/backup';
+import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { downloadText } from '@/lib/download';
 import type { ThemePreference } from '@/theme/theme';
 import { useTheme } from '@/theme/useTheme';
@@ -22,7 +23,7 @@ import { applyLayout, removeLayout, useWorkspace } from '@/workspace/workspaceSt
 
 const DATA = { kind: 'none', text: 'Settings and your work are kept in this browser only. There are no accounts and nothing is sent anywhere.' } as const;
 const SELECT = 'type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
-const size = (b: number) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(b < 10_240 ? 1 : 0)} KB`);
+const size = (b: number) => (b < 1024 ? `${b} B` : `${(b < 1_048_576 ? b / 1024 : b / 1_048_576).toFixed(b < 10_240 || b >= 1_048_576 ? 1 : 0)} ${b < 1_048_576 ? 'KB' : 'MB'}`);
 
 export default function SettingsWorkspace() {
   return useHydrated() ? <Settings /> : <Workspace title="Settings" data={DATA}><Loading label="Reading settings" /></Workspace>;
@@ -40,17 +41,19 @@ function Settings() {
   const file = useRef<HTMLInputElement>(null);
   const [, refresh] = useState(0);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, setPending] = useState<{ items: Array<[string, string]>; createdAt: string } | null>(null);
+  const [pending, setPending] = useState<Backup | null>(null), [busy, setBusy] = useState(false);
+  const [database, setDatabase] = useState<StoredItem[]>([]), [room, setRoom] = useState<number | null>(null);
+  useEffect(() => { void storedCollections(COLLECTIONS).then(setDatabase); void navigator.storage?.estimate?.().then((e) => setRoom(e.quota ?? null)); }, []);
   const [resetting, setResetting] = useState(false);
-  const items = storedItems(localStorage), total = items.reduce((a, b) => a + b.bytes, 0);
+  const items = [...database.filter((d) => d.count), ...storedItems(localStorage)].sort((a, b) => b.bytes - a.bytes), total = items.reduce((a, b) => a + b.bytes, 0);
 
   const take = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > 12_000_000) return setMessage({ ok: false, text: 'The file is too large to be a backup.' });
+    if (f.size > 300_000_000) return setMessage({ ok: false, text: 'The file is too large to be a backup.' });
     const r = readBackup(await f.text());
     if (r.ok) { setPending(r); setMessage(null); } else setMessage({ ok: false, text: r.error });
   };
-  const restore = () => { if (restoreBackup(localStorage, pending!.items)) location.reload(); else { setPending(null); setMessage({ ok: false, text: 'This browser has no room for the backup. Your data was left as it was.' }); } };
+  const restore = async () => { setBusy(true); const r = await restoreBackup(localStorage, COLLECTIONS, pending!); if (r.ok) location.reload(); else { setBusy(false); setPending(null); setMessage({ ok: false, text: 'This browser has no room for the backup. Your data was left as it was.' }); } };
 
   return (
     <Workspace title="Settings" data={DATA}>
@@ -72,22 +75,21 @@ function Settings() {
           <ul className="divide-y divide-line">{[...LAYOUT_PRESETS.map((l) => ({ id: l.id, name: l.name, detail: l.detail, own: false, arrangement: l.arrangement })), ...layouts.map((l) => ({ id: l.id, name: l.name, detail: `Saved by you, ${l.tabs.length} tab${l.tabs.length === 1 ? '' : 's'}`, own: true, arrangement: l }))].map((l) => <li key={l.id} className="flex items-center gap-3 py-1.5"><span className="min-w-0 flex-1"><span className="type-td block text-ink">{l.name}</span><span className="type-caption block text-ink-2">{l.detail}</span></span><Button className="h-8" onClick={() => { applyLayout(l.arrangement); setMessage({ ok: true, text: `${l.name} is in use.` }); }}>Use</Button>{l.own && <Button variant="danger" className="h-8" aria-label={`Delete layout ${l.name}`} onClick={() => removeLayout(l.id)}><Trash2 size={14} /></Button>}</li>)}</ul>
         </Group>
         <Group title="Limits" note="Used for colours, events and alerts.">
-          <Table caption="Demonstration limits" columns={[{ label: 'Measure' }, { label: 'Warning', numeric: true }, { label: 'Critical', numeric: true }, { label: 'Unit' }]}>{SENSOR_METRICS.map((m) => { const L = DEMO_THRESHOLDS[m.key], low = L.direction === 'low-is-worse'; return <tr key={m.key}><RowHead className="py-1.5">{m.label}</RowHead><Cell numeric className="py-1.5">{low ? '≤' : '≥'} {L.warning}</Cell><Cell numeric className="py-1.5">{low ? '≤' : '≥'} {L.critical}</Cell><Cell className="py-1.5">{m.unit}</Cell></tr>; })}</Table>
-          <p className="type-caption text-ink-2">These are demonstration values with no source. They cannot be edited here, so that an invented number is never taken for an official one. They will be replaced when an authoritative source is supplied.</p>
+          <p className="type-body max-w-[75ch] text-ink-2">Limits are alert rules. Demonstration rules apply only to simulated readings and have no source. Your own rules apply to your data, and each one states where its limit comes from. <Link href="/alerts" className="text-accent underline underline-offset-2">Open Alerts and incidents</Link> and choose Rules.</p>
         </Group>
-        <Group title="Your data" note={`${size(total)} in this browser. Most browsers allow about 10 MB.`}>
-          <Table caption="Stored data" columns={[{ label: 'What' }, { label: 'Size', numeric: true }]}>{items.map((i) => <tr key={i.key}><RowHead className="py-1.5">{i.label}</RowHead><Cell numeric className="py-1.5">{size(i.bytes)}</Cell></tr>)}</Table>
+        <Group title="Your data" note={`${size(total)} in this browser.${room ? ` It offers this site up to about ${size(room)}, less when the disk is nearly full.` : ''}`}>
+          <Table caption="Stored data" columns={[{ label: 'What' }, { label: 'Size', numeric: true }]}>{items.map((i) => <tr key={i.key}><RowHead className="py-1.5">{i.label}{i.count !== undefined && <span className="ml-2 font-normal text-ink-2">{i.count}</span>}</RowHead><Cell numeric className="py-1.5">{size(i.bytes)}</Cell></tr>)}</Table>
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => { downloadText(`RIVERSIGHT backup ${new Date().toISOString().slice(0, 10)}.json`, createBackup(localStorage, siteConfig.version, new Date().toISOString()), 'application/json'); refresh((n) => n + 1); }}><Download size={15} aria-hidden />Download backup</Button>
+            <Button variant="primary" onClick={async () => { downloadText(`RIVERSIGHT backup ${new Date().toISOString().slice(0, 10)}.json`, await createBackup(localStorage, COLLECTIONS, siteConfig.version, new Date().toISOString()), 'application/json'); refresh((n) => n + 1); }}><Download size={15} aria-hidden />Download backup</Button>
             <Button onClick={() => file.current?.click()}><FileUp size={15} aria-hidden />Restore a backup</Button><input ref={file} type="file" accept=".json,application/json" hidden aria-label="Backup file" onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} />
             <Button variant="danger" onClick={() => setResetting(true)}><Trash2 size={15} aria-hidden />Delete everything</Button>
           </div>
-          {pending && <div role="alert" className="space-y-2 border-l-2 border-warn pl-3"><p className="type-body text-ink">Replace everything in this browser with the backup of {pending.createdAt}? It holds {pending.items.length} items. What is here now will be lost.</p><div className="flex gap-2"><Button variant="danger" onClick={restore}>Replace my data</Button><Button onClick={() => setPending(null)}>Cancel</Button></div></div>}
-          {resetting && <div role="alert" className="space-y-2 border-l-2 border-crit pl-3"><p className="type-body text-ink">Delete all datasets, notes, cases, incidents and settings from this browser? This cannot be undone. Download a backup first if you may need them.</p><div className="flex gap-2"><Button variant="danger" onClick={() => { items.forEach((i) => localStorage.removeItem(i.key)); location.reload(); }}>Delete everything</Button><Button onClick={() => setResetting(false)}>Keep my data</Button></div></div>}
+          {pending && <div role="alert" className="space-y-2 border-l-2 border-warn pl-3"><p className="type-body text-ink">Replace everything in this browser with the backup of {pending.createdAt}? It holds {Object.entries(pending.collections).filter(([, l]) => l.length).map(([k, l]) => `${COLLECTIONS[k]?.label.toLowerCase() ?? k}: ${l.length}`).join(', ') || 'no datasets'}, and {pending.items.length} other items. What is here now will be lost.</p><div className="flex gap-2"><Button variant="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Replacing' : 'Replace my data'}</Button><Button onClick={() => setPending(null)}>Cancel</Button></div></div>}
+          {resetting && <div role="alert" className="space-y-2 border-l-2 border-crit pl-3"><p className="type-body text-ink">Delete all datasets, map layers, stations, rules, runs, notes, cases, incidents and settings from this browser? This cannot be undone. Download a backup first if you may need them.</p><div className="flex gap-2"><Button variant="danger" onClick={async () => { await deleteEverything(localStorage, COLLECTIONS); location.reload(); }}>Delete everything</Button><Button onClick={() => setResetting(false)}>Keep my data</Button></div></div>}
           {message && <p role="status" className={`type-body ${message.ok ? 'text-ink' : 'text-crit'}`}>{message.text}</p>}
         </Group>
       </div>
-      <Inspector title={siteConfig.name} subtitle={`Version ${siteConfig.version}`}><InspectorSection><p className="type-body text-ink-2">{siteConfig.description}</p><p className="type-caption mt-3 text-ink-2">{siteConfig.attribution}</p></InspectorSection><InspectorSection title="In this browser"><PropertyList items={[['Items stored', items.length], ['Space used', size(total)], ['Saved layouts', layouts.length]]} /></InspectorSection></Inspector>
+      <Inspector title={siteConfig.name} subtitle={`Version ${siteConfig.version}`}><InspectorSection><p className="type-body text-ink-2">{siteConfig.description}</p><p className="type-caption mt-3 text-ink-2">{siteConfig.attribution}</p></InspectorSection><InspectorSection title="In this browser"><PropertyList items={[['Kinds of data stored', items.length], ['Space used', size(total)], ['Saved layouts', layouts.length]]} /></InspectorSection></Inspector>
     </Workspace>
   );
 }

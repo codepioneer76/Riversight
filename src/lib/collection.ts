@@ -16,6 +16,8 @@ export interface Collection<T extends { id: string }> {
   move: (id: string, by: -1 | 1) => Promise<boolean>;
   /** Replaces the whole list, as when restoring a backup. */
   replace: (items: T[]) => Promise<boolean>;
+  /** The check that every saved item must pass, for files that hold items of this kind. */
+  check: (x: unknown) => T | null;
 }
 
 const DB = 'riversight', STORE = 'items', CHANNEL = 'riversight-collections';
@@ -81,6 +83,7 @@ export function createCollection<T extends { id: string }>(name: string, read: (
   return {
     subscribe(l) { listeners.add(l); void load(); return () => { listeners.delete(l); }; },
     getSnapshot: () => items,
+    check: read,
     getServerSnapshot: () => NONE,
     ready: load,
     isReady: () => done,
