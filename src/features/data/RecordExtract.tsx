@@ -6,7 +6,7 @@ import ToggleGroup from '@/components/ui/ToggleGroup';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import { addDataset } from '@/data/datasetStore';
 import { useRiverScenarios } from '@/data/scenarioStore';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useTelemetryFrame } from '@/hooks/useTelemetry';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { newDataset } from '@/lib/datasets/dataset';
 import { formatRecordTime } from '@/lib/formatters';
@@ -16,7 +16,7 @@ const COLUMN: Record<ThresholdMetric, string> = Object.fromEntries(SENSOR_METRIC
 
 /** Turns part of the synthetic record into a dataset that every data tool can use. */
 export default function RecordExtract({ onDone }: { onDone: (id: string, message: string) => void }) {
-  const t = useTelemetryState();
+  const t = useTelemetryFrame();
   // While imported data is shown, the timeline of the record is kept aside.
   const { from, to } = t.mode === 'data' && t.otherSpan ? t.otherSpan : t, demo = t.allStations.filter((s) => !s.own);
   const scenarios = useRiverScenarios();

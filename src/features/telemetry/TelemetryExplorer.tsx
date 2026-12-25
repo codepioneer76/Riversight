@@ -15,7 +15,7 @@ import { useAnalysis } from '@/data/analysisStore';
 import { generateHistoricalData } from '@/data/mockTelemetry';
 import StationInspector from '@/features/command/StationInspector';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { computeTrend, useDataLabel, useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
+import { computeTrend, useDataLabel, useRangeReadings, useTelemetryFrame } from '@/hooks/useTelemetry';
 import { useHydrated } from '@/hooks/useHydrated';
 import { SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
@@ -42,7 +42,7 @@ export default function TelemetryExplorer() {
 function Explorer() {
   const router = useRouter();
   const askedId = useSearchParams().get('station');
-  const { stations: network, mode, from, to, cursor, archive, rules } = useTelemetryState();
+  const { stations: network, mode, from, to, archive, rules } = useTelemetryFrame();
   const label = useDataLabel(TEXT);
   const all = useRangeReadings();
   const long = mode !== 'live';
@@ -69,7 +69,6 @@ function Explorer() {
   // Charts, statistics, correlation and exports all start from these same prepared series.
   const ready = (id: string, m: ThresholdMetric) => prepare(data[id] ?? [], m, long ? archive.step(id, m) : step, long ? { dropFlagged, period } : { dropFlagged, period: null });
   const views = metrics.map((m) => ({ m, series: stations.filter((id) => has(id, m.key)).map((id) => ({ id, p: ready(id, m.key) })) }));
-  const clock = long ? [{ x: cursor, label: '' }] : [];
   const seek = long ? telemetryStore.seek : undefined, zoom = long ? telemetryStore.setRange : undefined;
   const own = data[primary.id] ?? [], span = own.length > 1 ? own[own.length - 1].timestamp - own[0].timestamp : 0;
   const [a, b] = pair, first = stations[0];
@@ -110,7 +109,7 @@ function Explorer() {
                 return (
                   <div key={m.key} id={m.key} className="min-h-[236px] bg-surface px-4 py-2.5">
                     <h3 className="type-metric text-ink-2">{m.label}, {m.unit}{silent.length > 0 && shown.length > 0 && <span className="text-ink-muted"> (nothing from {silent.map((s) => s.name).join(', ')})</span>}</h3>
-                    {rows.length > 0 ? <LinesChart rows={rows} series={shown} unit={m.unit} decimals={m.decimals} xFormat={format} tickFormat={long ? (t) => axisLabel(t, x0, x1) : format} xTicks={long ? axisTicks(x0, x1) : undefined} height={196} vLines={clock} onPick={seek} onZoom={zoom} syncId="telemetry" breaks={long} hLines={lines.map((l) => ({ y: l.value, label: l.label }))} gaps={shown.length === 1 ? list.find((x) => x.id === shown[0].key)!.p.gaps : []} />
+                    {rows.length > 0 ? <LinesChart rows={rows} series={shown} unit={m.unit} decimals={m.decimals} xFormat={format} tickFormat={long ? (t) => axisLabel(t, x0, x1) : format} xTicks={long ? axisTicks(x0, x1) : undefined} height={196} clock={long} onPick={seek} onZoom={zoom} syncId="telemetry" breaks={long} hLines={lines.map((l) => ({ y: l.value, label: l.label }))} gaps={shown.length === 1 ? list.find((x) => x.id === shown[0].key)!.p.gaps : []} />
                       : <p className="type-body py-8 text-ink-2">{list.length === 0 ? 'None of these stations measures this.' : 'No readings in this range.'}</p>}
                   </div>
                 );
@@ -130,7 +129,7 @@ function Explorer() {
             <Pane title="Compare two measures" note={`${findStation(first)!.name}, in time order`} actions={([0, 1] as const).map((k) => <label key={k} className="type-metric flex items-center gap-2 text-ink-2">{k ? 'Against' : 'Plot'}<select value={pair[k]} onChange={(e) => change({ pair: k ? [a, e.target.value as ThresholdMetric] : [e.target.value as ThresholdMetric, b] })} className={PICK}>{SENSOR_METRICS.map((m) => <option key={m.key} value={m.key} disabled={!sensors.includes(m)}>{m.shortLabel}</option>)}</select></label>)}>
               {paired.length > 2 ? (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
-                  <div className="space-y-1">{([['a', a], ['b', b]] as const).map(([k, key], i) => { const m = SENSOR_METRICS.find((x) => x.key === key)!; return <div key={k}><p className="type-metric text-ink-2">{m.label}, {m.unit}</p><LinesChart rows={chartRows({ v: paired.map((x) => ({ t: x.t, v: x[k] })) }, Math.max(A!.step, B!.step))} series={[{ key: 'v', name: m.shortLabel, color: SERIES[i] }]} unit={m.unit} decimals={m.decimals} xFormat={format} tickFormat={long ? (t) => axisLabel(t, paired[0].t, paired[paired.length - 1].t) : format} xTicks={long ? axisTicks(paired[0].t, paired[paired.length - 1].t) : undefined} height={120} vLines={clock} onPick={seek} onZoom={zoom} syncId="pair" /></div>; })}</div>
+                  <div className="space-y-1">{([['a', a], ['b', b]] as const).map(([k, key], i) => { const m = SENSOR_METRICS.find((x) => x.key === key)!; return <div key={k}><p className="type-metric text-ink-2">{m.label}, {m.unit}</p><LinesChart rows={chartRows({ v: paired.map((x) => ({ t: x.t, v: x[k] })) }, Math.max(A!.step, B!.step))} series={[{ key: 'v', name: m.shortLabel, color: SERIES[i] }]} unit={m.unit} decimals={m.decimals} xFormat={format} tickFormat={long ? (t) => axisLabel(t, paired[0].t, paired[paired.length - 1].t) : format} xTicks={long ? axisTicks(paired[0].t, paired[paired.length - 1].t) : undefined} height={120} clock={long} onPick={seek} onZoom={zoom} syncId="pair" /></div>; })}</div>
                   <div><p className="type-metric text-ink-2">Correlation, r</p><p className="type-value-lg text-ink">{r === null ? 'n/a' : r.toFixed(2)}</p><p className="type-caption mt-1 text-ink-2">Pearson coefficient from {paired.length} pairs measured at the same time. {mode === 'data' ? 'Two measures that rise together need not cause each other, and neighbouring readings are alike, so this is a description and not a test.' : long ? 'The record is drawn so that measures rise and fall together, so a strong value here describes the drawing, not a river.' : 'The live simulation has no physical link between measures, so a strong value comes from a simulated condition moving both, or from chance.'}</p></div>
                 </div>
               ) : <p className="type-body text-ink-2">{a === b ? 'Choose two different measures.' : `Choose two measures that ${primary.name} has at the same times. A mean of each day can bring uneven readings together.`}</p>}

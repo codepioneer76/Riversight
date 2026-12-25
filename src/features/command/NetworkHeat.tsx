@@ -1,6 +1,7 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { ThresholdMetric } from '@/config/demoThresholds';
+import ClockLine from '@/components/charts/ClockLine';
 import { useSize } from '@/hooks/useSize';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { formatTimestamp } from '@/lib/formatters';
@@ -13,10 +14,10 @@ import type { TelemetryReading } from '@/types/telemetry';
 
 const LABEL = 92, ROW = 30, CLASSES = 6;
 
-interface NetworkHeatProps { stations: Station[]; data: Record<string, TelemetryReading[]>; metric: ThresholdMetric; rules: RuleBook; stationId?: string; cursor?: number; onPick: (stationId: string, time: number) => void }
+interface NetworkHeatProps { stations: Station[]; data: Record<string, TelemetryReading[]>; metric: ThresholdMetric; rules: RuleBook; stationId?: string; clock?: boolean; onPick: (stationId: string, time: number) => void }
 
 /** Stations against time. Each cell is the mean of the readings in its part of the time axis; a hollow cell has none. Marks above a row show where a rule is met. */
-export default function NetworkHeat({ stations, data, metric, rules, stationId, cursor, onPick }: NetworkHeatProps) {
+function NetworkHeat({ stations, data, metric, rules, stationId, clock, onPick }: NetworkHeatProps) {
   const [ref, { width }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<{ row: number; col: number } | null>(null);
   const m = SENSOR_METRICS.find((x) => x.key === metric)!;
@@ -45,7 +46,7 @@ export default function NetworkHeat({ stations, data, metric, rules, stationId, 
   const limits = rules.for(stationId ?? rows[0].s.id, metric);
   return (
     <div>
-      <div ref={ref} className="w-full">
+      <div ref={ref} className="relative w-full">
         {width > 0 && (
           <svg width={width} height={rows.length * ROW + 22} role="img" aria-label={`${m.label} at ${rows.length} stations over time, from ${grid.lo.toFixed(m.decimals)} to ${grid.hi.toFixed(m.decimals)} ${m.unit}`} className="block cursor-crosshair"
             onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(), col = Math.floor((e.clientX - b.left - LABEL) / w), row = Math.floor((e.clientY - b.top) / ROW); setAt(col >= 0 && col < cols && row >= 0 && row < rows.length ? { row, col } : null); }} onPointerLeave={() => setAt(null)}
@@ -59,10 +60,10 @@ export default function NetworkHeat({ stations, data, metric, rules, stationId, 
               </g>
             ))}
             {ticks.map((t, i) => <text key={t} x={X(t)} y={rows.length * ROW + 16} fontSize="12" textAnchor={!long && i === 0 ? 'start' : X(t) > width - 24 ? 'end' : 'middle'} fill="var(--rs-ink-muted)">{long ? axisLabel(t, first, last) : formatTimestamp(t)}</text>)}
-            {cursor !== undefined && cursor >= first && cursor <= last && <line x1={X(cursor)} x2={X(cursor)} y1="0" y2={rows.length * ROW} stroke="var(--rs-ink)" strokeWidth="1.75" />}
             {here && at && <rect x={LABEL + at.col * w} y={at.row * ROW + 6} width={w} height={ROW - 8} fill="none" stroke="var(--rs-ink)" strokeWidth="1.5" />}
           </svg>
         )}
+        {clock && width > 0 && <ClockLine from={first} to={last} left={LABEL} right={0} top={0} bottom={22} />}
       </div>
       <div className="type-caption mt-1.5 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
         <span className="flex items-center gap-1.5">{grid.lo.toFixed(m.decimals)}<span aria-hidden className="flex">{Array.from({ length: CLASSES }, (_, k) => <span key={k} className="h-3 w-4" style={{ background: `var(--rs-depth-${k + 1})` }} />)}</span>{grid.hi.toFixed(m.decimals)} {m.unit}</span>
@@ -72,3 +73,5 @@ export default function NetworkHeat({ stations, data, metric, rules, stationId, 
     </div>
   );
 }
+
+export default memo(NetworkHeat);

@@ -27,6 +27,8 @@ RIVERSIGHT should look like a river surveyor's instrument, not a dashboard templ
 - `Split` puts two panes side by side with a border the user can drag, or move with the arrow keys. Sizes are saved with the layout.
 - The timeline appears below the workspace when the 90-day record is on and the page has readings. It is the only place to
   choose the range and the clock.
+- The clock line is a layer over a chart, not part of it, so playing the record does not redraw charts. A component that need
+  not follow the clock uses `useTelemetryFrame` in place of `useTelemetryState`.
 - Details of whatever is selected go in the `Inspector`, not in the workspace. It stacks below the page on small screens.
 - From 1024 px up, the window does not scroll; panes do.
 
@@ -96,7 +98,7 @@ IBM Plex Sans (SIL Open Font License) at two widths, served from the application
 
 | File | Use |
 |---|---|
-| `src/components/brand/Symbol.tsx` | Symbol in the interface |
+| `src/components/brand/BrandSymbol.tsx` | Symbol in the interface |
 | `src/components/brand/Wordmark.tsx` | Symbol with name |
 | `src/components/brand/Loading.tsx` | Loading mark |
 | `src/app/icon.svg`, `favicon.ico`, `apple-icon.png` | Browser and device icons |

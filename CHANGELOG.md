@@ -39,6 +39,9 @@ The completion drive: imported data in every workspace, and gaps from the checkl
 
 - Distances and areas on the map now use the WGS 84 ellipsoid instead of a sphere
 - Status limits became alert rules. The demonstration values are unchanged and apply to simulated readings only
+- Playback no longer redraws the charts, only the clock line over them. With the processor slowed four times, telemetry playback
+  went from 4 to about 58 frames per second
+- Clicking a chart now uses the place of the pointer, which also works on touch screens
 - On a phone, the simulated condition is chosen in the menu, because it no longer fits in the top bar
 
 ### Quality

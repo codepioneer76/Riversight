@@ -16,7 +16,7 @@ export function computeTrend(values: number[]): Trend {
 }
 
 const useStore = () => useSyncExternalStore(telemetryStore.subscribe, telemetryStore.getSnapshot, telemetryStore.getServerSnapshot);
-const NONE: TelemetryReading[] = [];
+const NONE: TelemetryReading[] = [], NOTHING: Record<string, TelemetryReading[]> = {};
 
 export function useTelemetry(stationId: string) {
   const { history: all, ...rest } = useStore();
@@ -25,17 +25,22 @@ export function useTelemetry(stationId: string) {
 }
 
 export const useTelemetryState = useStore;
+/** Everything but the clock, the readings up to it and their events. A component that uses this is not redrawn while the clock plays. */
+export const useTelemetryFrame = () => useSyncExternalStore(telemetryStore.subscribe, telemetryStore.getFrame, telemetryStore.getServerFrame);
+/** Only the clock. For small parts that follow it, so that what is around them need not redraw. */
+export const useCursor = () => useSyncExternalStore(telemetryStore.subscribe, () => telemetryStore.getSnapshot().cursor, () => telemetryStore.getServerSnapshot().cursor);
 
 /** Readings that charts and statistics cover: the chosen range, or the last minutes of the live feed. */
 export function useRangeReadings(): Record<string, TelemetryReading[]> {
-  const { mode, history, stations, archive, from, to } = useStore();
+  const { mode, stations, archive, from, to } = useTelemetryFrame();
+  const history = useSyncExternalStore(telemetryStore.subscribe, () => { const s = telemetryStore.getSnapshot(); return s.mode === 'live' ? s.history : NOTHING; }, () => NOTHING);
   const range = useMemo(() => (mode === 'live' ? null : Object.fromEntries(stations.filter((s) => s.status === 'active').map((s) => [s.id, between(archive.rows(s.id), from, to)]))), [mode, stations, archive, from, to]);
   return range ?? history;
 }
 
 /** What the readings on screen are, for the heading of a workspace. */
 export function useDataLabel(simulated: string): { kind: 'simulated' | 'imported'; text: string } {
-  const { mode, stations, archive } = useStore();
+  const { mode, stations, archive } = useTelemetryFrame();
   if (mode !== 'data') return { kind: 'simulated', text: simulated };
   const sources = stations.flatMap((s) => archive.sources(s.id)), natures = new Set(sources.map((s) => s.nature));
   const said = natures.size === 1 ? { observed: 'stated by you to be observations', model: 'stated by you to be model output', simulated: 'simulated, as you stated', unstated: 'with nothing stated about how they were made' }[sources[0].nature] : 'of more than one kind; see each station';

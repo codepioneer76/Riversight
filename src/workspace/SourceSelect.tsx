@@ -1,7 +1,7 @@
 'use client';
 import { useRiverScenarios } from '@/data/scenarioStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useTelemetryFrame } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { CONDITIONS, isCondition, type ConditionId } from '@/lib/simulation/conditions';
 
@@ -9,7 +9,7 @@ const SELECT = 'type-meta h-9 max-w-44 rounded-control border border-line-strong
 
 /** The condition of the live feed, or the scenario of the record. Imported data has neither. In the top bar, and in the menu on a phone. */
 export default function SourceSelect({ className }: { className?: string }) {
-  const { condition, mode, scenarioId } = useTelemetryState(), scenarios = useRiverScenarios();
+  const { condition, mode, scenarioId } = useTelemetryFrame(), scenarios = useRiverScenarios();
   if (mode === 'data') return null;
   if (mode === 'live') return (
     <select aria-label="Simulated condition" title="Simulated condition" value={condition.to} onChange={(e) => { if (isCondition(e.target.value)) telemetryStore.setCondition(e.target.value); }} className={cn(SELECT, className)}>

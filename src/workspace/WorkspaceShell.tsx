@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ResizeHandle, usePaneSize } from '@/components/ui/Split';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useTelemetryFrame } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { HOUR } from '@/lib/simulation/record';
@@ -31,7 +31,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const router = useRouter();
   const { inspectorOpen } = useWorkspace();
-  const { mode } = useTelemetryState();
+  const { mode } = useTelemetryFrame();
   const [inspectorWidth, setInspectorWidth] = usePaneSize('inspector', 320);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 

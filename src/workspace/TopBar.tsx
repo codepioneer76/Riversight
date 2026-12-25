@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Wordmark from '@/components/brand/Wordmark';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useTelemetryFrame } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import ThemeControl from '@/theme/ThemeControl';
 import LayoutMenu, { ICON_BUTTON } from './LayoutMenu';
@@ -13,7 +13,7 @@ import { showMode } from './showMode';
 import SourceSelect from './SourceSelect';
 
 export default function TopBar({ onOpenMenu, onOpenPalette }: { onOpenMenu: () => void; onOpenPalette: () => void }) {
-  const { isLive, mode, hasData, stations } = useTelemetryState();
+  const { isLive, mode, hasData, stations } = useTelemetryFrame();
   const router = useRouter();
   const { inspectorOpen, home, update } = useWorkspace();
   return (

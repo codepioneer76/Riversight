@@ -119,3 +119,23 @@ test('on a phone the simulated condition is chosen in the menu', async ({ page }
   await page.getByLabel('Simulated condition').last().selectOption('low');
   await expect(page.locator('footer').getByText('Low water')).toBeAttached();
 });
+
+test('the clock line stands where a chart was clicked, and it moves without redrawing the charts', async ({ page }) => {
+  await open(page, '/telemetry', 'Telemetry');
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  const chart = main(page).locator('.recharts-wrapper').first(), line = main(page).locator('[data-clock]').first();
+  for (const share of [0.2, 0.5, 0.9]) {
+    const box = (await chart.boundingBox())!, x = box.x + 56 + (box.width - 80) * share;
+    await page.mouse.click(x, box.y + 60);
+    await expect.poll(async () => Math.abs((await line.boundingBox())!.x - x)).toBeLessThan(4);
+  }
+  await chart.evaluate((el) => { const seen = { n: 0 }; (window as unknown as { seen: { n: number } }).seen = seen; new MutationObserver((l) => { seen.n += l.length; }).observe(el, { childList: true, subtree: true, attributes: true }); });
+  await page.mouse.move(5, 300);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { (window as unknown as { seen: { n: number } }).seen.n = 0; });
+  await page.getByRole('button', { name: 'Back one hour' }).click();
+  const before = (await line.boundingBox())!.x;
+  for (let i = 0; i < 30; i++) await page.getByRole('button', { name: 'Back one hour' }).click();
+  expect((await line.boundingBox())!.x).toBeLessThan(before);
+  expect(await page.evaluate(() => (window as unknown as { seen: { n: number } }).seen.n)).toBe(0);
+});

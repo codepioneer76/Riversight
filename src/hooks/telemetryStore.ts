@@ -89,6 +89,11 @@ export function readTimeline(x: unknown): Timeline {
 const saved = createPersistentStore<Timeline>('riversight.timeline.v1', TIMELINE, readTimeline);
 
 const MAX_EVENTS = 300;
+/** The state without what changes each time the clock moves. */
+export type TelemetryFrame = Omit<TelemetryState, 'cursor' | 'history' | 'events' | 'confirmed'>;
+const MOVING = new Set<string>(['cursor', 'history', 'events', 'confirmed'] satisfies Array<keyof TelemetryState>);
+const frameOf = (s: TelemetryState) => Object.fromEntries(Object.entries(s).filter(([k]) => !MOVING.has(k))) as unknown as TelemetryFrame;
+
 const EMPTY: TelemetryState = { ...TIMELINE, isLive: true, playing: false, condition: BASELINE, history: {}, events: [], confirmed: {}, stations: mockStations, allStations: mockStations, archive: simulatedArchive(AS_DRAWN), waiting: false, hasData: false, rules: DEMO_BOOK };
 const listeners = new Set<() => void>();
 let state: TelemetryState = EMPTY;
@@ -256,9 +261,19 @@ function handle(ids: string[], close: boolean) {
   publish({ events: change(state.events) });
 }
 
+const EMPTY_FRAME = frameOf(EMPTY);
+let frame = EMPTY_FRAME;
+
 export const telemetryStore = {
   getSnapshot: () => state,
   getServerSnapshot: () => EMPTY,
+  /** The same object as long as only the clock and the readings up to it have changed. */
+  getFrame() {
+    const next = frameOf(state);
+    if ((Object.keys(next) as Array<keyof TelemetryFrame>).some((k) => !Object.is(next[k], frame[k]))) frame = next;
+    return frame;
+  },
+  getServerFrame: () => EMPTY_FRAME,
   subscribe(listener: () => void) {
     if (!loaded) load();
     listeners.add(listener);

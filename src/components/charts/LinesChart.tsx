@@ -1,6 +1,7 @@
 'use client';
-import { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import ClockLine from './ClockLine';
+import { usePlotPointer } from './usePlotPointer';
 import { AXIS_LABEL, AXIS_LINE, AXIS_TICK, GRID, REFERENCE, TOOLTIP } from './theme';
 
 export interface Series { key: string; name: string; color: string; dashed?: boolean }
@@ -25,6 +26,8 @@ interface LinesChartProps {
   dots?: boolean;
   hLines?: Array<{ y: number; label: string }>;
   vLines?: Array<{ x: number; label: string }>;
+  /** Marks the shared clock. */
+  clock?: boolean;
   bands?: Array<{ from: number; to: number }>;
   /** Periods without readings, shaded in grey. */
   gaps?: Array<{ from: number; to: number }>;
@@ -40,22 +43,13 @@ interface LinesChartProps {
 const plain = (x: number) => String(Number(x.toPrecision(6)));
 
 /** Up to three lines on one pair of axes. Lines are named above the plot by LineKey. */
-export default function LinesChart({ rows, series, height = 260, xLabel, yLabel, unit, decimals = 2, xFormat = plain, tickFormat = xFormat, xScale = 'linear', xDomain = ['dataMin', 'dataMax'], xTicks, yDomain = ['auto', 'auto'], reversedY, dots, hLines = [], vLines = [], bands = [], gaps = [], breaks, syncId, onPick, onZoom }: LinesChartProps) {
-  const [drag, setDrag] = useState<{ a: number; b: number } | null>(null);
-  const label = (s: unknown) => { const v = (s as { activeLabel?: string | number } | null)?.activeLabel; return v === undefined ? null : Number(v); };
-  const release = () => {
-    if (!drag) return;
-    setDrag(null);
-    const [a, b] = [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)];
-    if (a !== b) onZoom?.(a, b); else onPick?.(a);
-  };
-  return (
+export default function LinesChart({ rows, series, height = 260, xLabel, yLabel, unit, decimals = 2, xFormat = plain, tickFormat = xFormat, xScale = 'linear', xDomain = ['dataMin', 'dataMax'], xTicks, yDomain = ['auto', 'auto'], reversedY, dots, hLines = [], vLines = [], clock, bands = [], gaps = [], breaks, syncId, onPick, onZoom }: LinesChartProps) {
+  // The spaces are the chart's margins, its vertical axis and the 30 px that Recharts gives a horizontal one.
+  const left = yLabel ? 66 : 56, right = 24, from = typeof xDomain[0] === 'number' ? xDomain[0] : rows[0]?.x ?? 0, to = typeof xDomain[1] === 'number' ? xDomain[1] : rows.at(-1)?.x ?? 0;
+  const { drag, handlers } = usePlotPointer({ from, to, left, right, xs: rows.map((r) => r.x), onPick, onZoom });
+  const plot = (
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={rows} syncId={syncId} syncMethod="value" margin={{ top: 10, right: 24, left: 4, bottom: xLabel ? 20 : 4 }} style={{ ...(onPick && { cursor: onZoom ? 'crosshair' : 'pointer' }), userSelect: 'none' }}
-        onClick={(s) => { const x = label(s); if (!onZoom && onPick && x !== null) onPick(x); }}
-        onMouseDown={(s) => { const x = label(s); if (onZoom && x !== null) setDrag({ a: x, b: x }); }}
-        onMouseMove={(s) => { const x = label(s); if (drag && x !== null && x !== drag.b) setDrag({ ...drag, b: x }); }}
-        onMouseUp={release} onMouseLeave={() => setDrag(null)}>
+      <LineChart data={rows} syncId={syncId} syncMethod="value" margin={{ top: 10, right: 24, left: 4, bottom: xLabel ? 20 : 4 }} style={{ ...(onPick && { cursor: onZoom ? 'crosshair' : 'pointer' }), userSelect: 'none' }}>
         <CartesianGrid stroke={GRID} vertical={xScale === 'log'} />
         <XAxis dataKey="x" type="number" scale={xScale} domain={xDomain} ticks={xTicks} allowDataOverflow={xScale === 'log' || xDomain[0] !== 'dataMin'} tickFormatter={tickFormat} minTickGap={36} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} label={xLabel ? { value: xLabel, position: 'insideBottom', offset: -12, ...AXIS_LABEL } : undefined} />
         <YAxis width={yLabel ? 62 : 52} domain={yDomain} reversed={reversedY} tick={AXIS_TICK} axisLine={false} tickLine={false} tickFormatter={plain} label={yLabel ? { value: yLabel, angle: -90, position: 'insideLeft', offset: 8, style: { textAnchor: 'middle' }, ...AXIS_LABEL } : undefined} />
@@ -65,10 +59,11 @@ export default function LinesChart({ rows, series, height = 260, xLabel, yLabel,
         {hLines.map((l) => <ReferenceLine key={l.label} y={l.y} stroke={REFERENCE} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', fill: REFERENCE, fontSize: 12 }} />)}
         {vLines.map((l) => <ReferenceLine key={l.label} x={l.x} stroke="var(--rs-ink)" strokeWidth={1.25} label={{ value: l.label, position: 'insideTopRight', fill: REFERENCE, fontSize: 12 }} />)}
         {series.map((s) => <Line key={s.key} dataKey={s.key} name={s.name} type="linear" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '6 4' : undefined} dot={dots ? { r: 3.5, fill: s.color, strokeWidth: 0 } : false} connectNulls={!breaks} isAnimationActive={false} activeDot={{ r: 4, stroke: 'var(--rs-surface)', strokeWidth: 2 }} />)}
-        {drag && drag.a !== drag.b && <ReferenceArea x1={drag.a} x2={drag.b} fill="var(--rs-accent)" fillOpacity={0.18} />}
+        {drag && <ReferenceArea x1={drag.a} x2={drag.b} fill="var(--rs-accent)" fillOpacity={0.18} />}
       </LineChart>
     </ResponsiveContainer>
   );
+  return <div className="relative" {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={left} right={right} top={10} bottom={xLabel ? 50 : 34} />}</div>;
 }
 
 export function LineKey({ series }: { series: Series[] }) {

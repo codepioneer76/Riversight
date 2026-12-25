@@ -14,7 +14,7 @@ import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { useDatasets } from '@/data/datasetStore';
 import { sedimentZones } from '@/data/riverGeoJSON';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useDataLabel, useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
+import { useDataLabel, useRangeReadings, useTelemetryFrame } from '@/hooks/useTelemetry';
 import type { TelemetryReading } from '@/types/telemetry';
 import { NATURES, type Dataset } from '@/lib/datasets/dataset';
 import { usualStep } from '@/lib/series/archive';
@@ -47,7 +47,7 @@ export default function SedimentWorkspace() {
   const [columns, setColumns] = useState<[Pick, Pick]>([[0, ''], [0, '']]);
   const label = useDataLabel('Concentration and discharge are drawn or generated, so any link between them is part of the drawing.');
   const dataset = series.find((d) => d.id === source) ?? null;
-  const { stations, mode, cursor, archive } = useTelemetryState();
+  const { stations, mode, archive } = useTelemetryFrame();
   const usable = stations.filter((s) => s.status === 'active' && s.sensors.includes('discharge') && s.sensors.includes('sedimentConcentration'));
   const station = usable.find((s) => s.id === stationId) ?? usable[0];
   const history = useRangeReadings()[station?.id ?? ''] ?? NONE;
@@ -83,7 +83,7 @@ export default function SedimentWorkspace() {
           </div><p className="type-caption mt-2 text-ink-2">Taken from the dataset where it states them. Values are converted to mg/L and m³/s.</p></Pane>
         )}
         <Pane title="Suspended load" note="kg/s" className="xl:col-span-2">
-          {loads.length > 1 ? <TimeSeriesChart cursor={record ? cursor : undefined} onPick={record ? telemetryStore.seek : undefined} data={thin(loads).map((l) => ({ timestamp: l.timestamp, value: l.load }))} name="Suspended load" unit="kg/s" decimals={0} height={250} /> : <p className="type-body text-ink-2">{dataset ? 'Choose both columns and their units to calculate the load.' : mode === 'live' ? 'Waiting for readings.' : 'No reading has both values in this range.'}</p>}
+          {loads.length > 1 ? <TimeSeriesChart clock={record} onPick={record ? telemetryStore.seek : undefined} data={thin(loads).map((l) => ({ timestamp: l.timestamp, value: l.load }))} name="Suspended load" unit="kg/s" decimals={0} height={250} /> : <p className="type-body text-ink-2">{dataset ? 'Choose both columns and their units to calculate the load.' : mode === 'live' ? 'Waiting for readings.' : 'No reading has both values in this range.'}</p>}
         </Pane>
         <Pane title="Concentration and discharge" note={r === null ? undefined : `r = ${r.toFixed(2)}, ${both.length} readings with both`}>
           <ResponsiveContainer width="100%" height={250}>

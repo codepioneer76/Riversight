@@ -2,7 +2,6 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, GripVertical, SlidersHorizontal, X } from 'lucide-react';
 import Link from 'next/link';
-import TimeSeriesChart from '@/components/charts/TimeSeriesChart';
 import Button from '@/components/ui/Button';
 import Status from '@/components/ui/Status';
 import ToggleGroup from '@/components/ui/ToggleGroup';
@@ -13,10 +12,8 @@ import { MapView } from '@/features/map/MapFrame';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useDataLabel, useRangeReadings, useTelemetry } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
-import { SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
+import { SENSOR_METRICS } from '@/lib/constants';
 import { formatDuration } from '@/lib/formatters';
-import { limitLines } from '@/lib/rules/rules';
-import { latestOf, sample } from '@/lib/series/archive';
 import { formatMoment, formatSpan } from '@/lib/timeAxis';
 import { allStationStates, stationLabels } from '@/lib/stationState';
 import Workspace from '@/workspace/Workspace';
@@ -25,6 +22,7 @@ import EventList from './EventList';
 import NetworkHeat from './NetworkHeat';
 import NetworkMatrix from './NetworkMatrix';
 import StationInspector from './StationInspector';
+import Strips from './Strips';
 
 const PANELS = (Object.keys(COMMAND_PANELS) as CommandPanel[]).map((value) => ({ value, label: COMMAND_PANELS[value] }));
 /** Written out so that Tailwind finds them. */
@@ -32,7 +30,7 @@ const SPAN: Record<number, string> = { 3: 'xl:col-span-3', 4: 'xl:col-span-4', 6
 
 export default function CommandCenter() {
   const { stationId, panels, widths, update } = useWorkspace();
-  const { all, confirmed, events, history, stations, allStations, mode, cursor, from, to, metric, rules, archive } = useTelemetry(stationId);
+  const { all, confirmed, events, stations, allStations, mode, cursor, from, to, metric, rules } = useTelemetry(stationId);
   const range = useRangeReadings();
   const incidents = useIncidents().filter((i) => i.status !== 'resolved');
   const [arranging, setArranging] = useState(false);
@@ -46,7 +44,6 @@ export default function CommandCenter() {
   const onMap = [...stations, ...allStations.filter((s) => s.own && !stations.some((x) => x.id === s.id))];
   const pick = (id: string, m?: ThresholdMetric) => { update({ stationId: id }); if (m) telemetryStore.setMetric(m); };
   const seek = record ? telemetryStore.seek : undefined;
-  const strips = SENSOR_METRICS.filter((m) => station.sensors.includes(m.key)).sort((a, b) => Number(b.key === metric) - Number(a.key === metric)).slice(0, 4);
   const own = range[station.id] ?? [];
   const period = record ? formatSpan(from, to) : `Last ${formatDuration(own.length > 1 ? own.at(-1)!.timestamp - own[0].timestamp : 0)}`;
   const docked = panels.filter((p) => DOCKED_PANELS.includes(p));
@@ -71,7 +68,7 @@ export default function CommandCenter() {
     heat: {
       title: 'Network over time', note: period, bodyClass: 'p-4',
       actions: <select aria-label="Measure" value={metric} onChange={(e) => telemetryStore.setMetric(e.target.value as ThresholdMetric)} className="type-meta h-8 rounded-control border border-line-strong/60 bg-canvas px-2 text-ink">{SENSOR_METRICS.map((m) => <option key={m.key} value={m.key}>{m.shortLabel}</option>)}</select>,
-      body: <NetworkHeat rules={rules} stations={stations} data={range} metric={metric} stationId={stationId} cursor={record ? cursor : undefined} onPick={(id, t) => { pick(id); seek?.(t); }} />,
+      body: <NetworkHeat rules={rules} stations={stations} data={range} metric={metric} stationId={stationId} clock={record} onPick={(id, t) => { pick(id); seek?.(t); }} />,
     },
     incidents: {
       title: 'Open incidents', note: String(incidents.length), actions: <Link href="/alerts" className="type-meta text-accent underline underline-offset-2">Manage</Link>, bodyClass: 'overflow-y-auto',
@@ -80,18 +77,7 @@ export default function CommandCenter() {
     },
     strips: {
       title: station.name, note: `${period}.${record ? ' Click a strip to move the clock.' : ''}`, bodyClass: 'grid grid-cols-1 gap-px bg-line xl:grid-cols-2',
-      body: station.status !== 'active' ? <p className="type-body bg-surface p-4 text-ink-2 xl:col-span-2">{station.name} is not reporting. Choose another station.</p> : strips.map((m) => {
-        const { rows } = sample(range, [station.id], m.key, record ? archive.step(station.id, m.key) : TELEMETRY_UPDATE_INTERVAL, 360), values = rows.flatMap((r) => (r[station.id] === null ? [] : [r[station.id] as number]));
-        const last = latestOf(history, m.key);
-        // A limit far from the values would flatten the curve, so only near ones are drawn.
-        const lines = limitLines(rules.for(station.id, m.key)).filter((l) => l.severity === 'warning' && values.length > 0 && (l.side === 'above' ? Math.max(...values) > l.value * 0.6 : Math.min(...values) < l.value * 1.4));
-        return (
-          <div key={m.key} className="min-h-[186px] bg-surface px-4 py-2.5">
-            <h3 className={cn('type-metric flex items-baseline justify-between', m.key === metric ? 'text-ink' : 'text-ink-2')}>{m.label}{last && <span className="type-td font-semibold text-ink">{last.value.toFixed(m.decimals)} <span className="type-unit font-normal text-ink-2">{m.unit}</span></span>}</h3>
-            {rows.length === 0 ? <p className="type-caption py-6 text-ink-2">No readings in this range.</p> : <TimeSeriesChart data={rows.map((r) => ({ timestamp: r.x, value: r[station.id] }))} syncId="command" height={146} unit={m.unit} name={m.label} decimals={m.decimals} cursor={record ? cursor : undefined} onPick={seek} limits={lines.map((l) => ({ value: l.value, label: `Warning ${l.value}` }))} />}
-          </div>
-        );
-      }),
+      body: station.status !== 'active' ? <p className="type-body bg-surface p-4 text-ink-2 xl:col-span-2">{station.name} is not reporting. Choose another station.</p> : <Strips station={station} />,
     },
   };
 

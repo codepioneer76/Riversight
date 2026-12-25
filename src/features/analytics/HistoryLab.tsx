@@ -14,7 +14,7 @@ import type { ThresholdMetric } from '@/config/demoThresholds';
 import { useAnalysis } from '@/data/analysisStore';
 import NetworkHeat from '@/features/command/NetworkHeat';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
+import { useDataLabel, useTelemetryFrame } from '@/hooks/useTelemetry';
 import { aggregate, episodes, exceedance, histogram, lagCorrelation } from '@/lib/analysis/history';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
@@ -34,7 +34,7 @@ const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-
 const PLURAL: Record<Period, string> = { hour: 'hourly', day: 'daily', week: 'weekly', month: 'monthly' };
 
 export default function HistoryLab() {
-  const t = useTelemetryState();
+  const t = useTelemetryFrame();
   const label = useDataLabel('90-day synthetic record. It describes no real season, station or year.');
   const { stationId, update } = useWorkspace();
   const { reference, dropFlagged, change } = useAnalysis();
@@ -85,7 +85,7 @@ export default function HistoryLab() {
           <span className="ml-auto flex gap-2"><Button className="h-8" onClick={() => exportGroups(false)}><Download size={14} aria-hidden />CSV</Button><Button className="h-8" onClick={() => exportGroups(true)}><Download size={14} aria-hidden />JSON</Button></span>
         </div>
         <Pane title={`${m.label}, ${PLURAL[by]}`} note={`${station.name}, ${formatSpan(from, to)}. Band: lowest to highest. Line: mean.${mode === 'data' ? ` ${by === 'hour' ? 'Times' : 'Days'} are in ${zoneName()}.` : ''}`} className="xl:col-span-2">
-          <BandChart rows={thin(groups, 500).map((d) => ({ x: d.t, band: [d.min, d.max], value: d.mean }))} bandName="Lowest to highest" valueName="Mean" unit={m.unit} decimals={m.decimals} xFormat={(x) => formatPeriod(x, by)} tickFormat={(x) => axisLabel(x, from, to)} xTicks={axisTicks(from, to)} hLine={warning[0] && { y: warning[0].value, label: warning[0].label }} vLine={mode !== 'live' ? t.cursor : undefined} onPick={show} height={260} />
+          <BandChart rows={thin(groups, 500).map((d) => ({ x: d.t, band: [d.min, d.max], value: d.mean }))} bandName="Lowest to highest" valueName="Mean" unit={m.unit} decimals={m.decimals} xFormat={(x) => formatPeriod(x, by)} tickFormat={(x) => axisLabel(x, from, to)} xTicks={axisTicks(from, to)} hLine={warning[0] && { y: warning[0].value, label: warning[0].label }} clock={mode !== 'live'} onPick={show} height={260} />
           <p className="type-caption mt-1 text-ink-2">{Math.round(share * 100)}% of the readings expected in this range are there, at one every {formatDuration(step)}.{thinnest.length > 0 && ` ${thinnest.length} of ${groups.length} periods have less than three quarters of theirs, so their means are weaker: ${thinnest.slice(0, 3).map((g) => formatPeriod(g.t, by)).join('; ')}${thinnest.length > 3 ? ' and others' : ''}.`}</p>
         </Pane>
         <Pane title="Exceedance curve" note={own.length ? `${((100 * beyond) / values.length).toFixed(1)}% of readings meet a rule` : 'No rule is set for this measure'}>
@@ -97,7 +97,7 @@ export default function HistoryLab() {
             <Tooltip {...TOOLTIP} cursor={{ fill: 'var(--rs-interactive)' }} isAnimationActive={false} labelFormatter={(_, p) => { const b = p?.[0]?.payload as { from: number; to: number } | undefined; return b ? `${b.from.toFixed(m.decimals)} to ${b.to.toFixed(m.decimals)} ${m.unit}` : ''; }} formatter={(v) => [`${Number(v)} readings`, station.name]} /><Bar dataKey="count" fill={SERIES[0]} radius={[2, 2, 0, 0]} isAnimationActive={false} />
           </BarChart></ResponsiveContainer>
         </Pane>
-        <Pane title="Network over time" note="Click to move the clock" className="xl:col-span-2"><NetworkHeat stations={stations} data={data} metric={m.key} rules={rules} stationId={station.id} cursor={mode !== 'live' ? t.cursor : undefined} onPick={(id, at) => { update({ stationId: id }); show(at); }} /></Pane>
+        <Pane title="Network over time" note="Click to move the clock" className="xl:col-span-2"><NetworkHeat stations={stations} data={data} metric={m.key} rules={rules} stationId={station.id} clock={mode !== 'live'} onPick={(id, at) => { update({ stationId: id }); show(at); }} /></Pane>
         <Pane title="Delay between two stations" note={lag?.best && other ? `Best match when ${station.name} follows ${other.name} by ${formatDuration(Math.abs(lag.best.lag) * lagStep)}${lag.best.lag < 0 ? ' or, read the other way, leads it' : ''}` : undefined} actions={other && <label className="type-metric flex items-center gap-2 text-ink-2">Upstream or reference<select value={other.id} onChange={(e) => change({ reference: e.target.value })} className="type-td h-8 max-w-52 rounded-control border border-line-strong bg-canvas px-2 text-ink">{usable.filter((x) => x.id !== station.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}>
           {lag && lag.series.length > 0 ? <><LinesChart rows={lag.series.map((x) => ({ x: (x.lag * lagStep) / HOUR, r: x.r }))} series={[{ key: 'r', name: 'Correlation', color: SERIES[0] }]} unit="" decimals={3} xLabel="Delay, hours" yLabel="Correlation" xFormat={(x) => String(Number(x.toFixed(2)))} vLines={lag.best ? [{ x: (lag.best.lag * lagStep) / HOUR, label: `${Number(((lag.best.lag * lagStep) / HOUR).toFixed(2))} h` }] : []} height={230} /><p className="type-caption text-ink-2">{mode === 'data' ? 'The best match only suggests a travel time. Rain that falls on both stations at once, or a pattern they share, can move it.' : 'The record was drawn with fixed delays between stations, so this recovers the drawing. On real data the best match only suggests a travel time.'}</p></> : <p className="type-body text-ink-2">{other ? 'The two stations have too few readings at the same times.' : 'A second station that measures this is needed.'}</p>}
         </Pane>

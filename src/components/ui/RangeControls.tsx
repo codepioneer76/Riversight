@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ZoomOut } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useTelemetryFrame } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { DAY } from '@/lib/simulation/record';
 
@@ -12,7 +12,7 @@ const local = (t: number) => { const d = new Date(t); return new Date(t - d.getT
 
 /** Exact start and end of the shared range, for the record (days) or for imported data (dates). */
 export default function RangeControls() {
-  const { mode, from, to, archive } = useTelemetryState();
+  const { mode, from, to, archive } = useTelemetryFrame();
   if (mode === 'live') return null;
   const whole = from <= archive.start && to >= archive.end, wider = () => { const half = (to - from) / 2; telemetryStore.setRange(from - half, to + half); };
   return (

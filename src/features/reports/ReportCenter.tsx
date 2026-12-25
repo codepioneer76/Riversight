@@ -16,7 +16,7 @@ import { useRiverScenarios } from '@/data/scenarioStore';
 import { useNotes } from '@/features/research/notesStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useHydrated } from '@/hooks/useHydrated';
-import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
+import { useDataLabel, useTelemetryFrame } from '@/hooks/useTelemetry';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { downloadText, fileName } from '@/lib/download';
 import { toHtml, toMarkdown, type ReportDocument } from '@/lib/report/document';
@@ -33,7 +33,7 @@ export default function ReportCenter() {
 
 function Center() {
   const { title, author, remarks, sections, stationIds, change } = useReportSetup();
-  const { stations, from, to, metric, archive, rules, scenarioId, mode } = useTelemetryState();
+  const { stations, from, to, metric, archive, rules, scenarioId, mode } = useTelemetryFrame();
   const label = useDataLabel(TEXT);
   const scenarios = useRiverScenarios();
   const { reach, stage, channelWidth, draught, clearance } = useReachView();

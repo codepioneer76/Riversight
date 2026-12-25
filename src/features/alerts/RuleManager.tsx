@@ -10,7 +10,7 @@ import Status from '@/components/ui/Status';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import { QUIET, allRules, removeRule, ruleStore, saveRule, switchRule, useRules } from '@/data/ruleStore';
 import { findStation, useAllStations } from '@/data/stationStore';
-import { useTelemetryState } from '@/hooks/useTelemetry';
+import { useTelemetryFrame } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { scanEvents } from '@/lib/events/detect';
@@ -24,7 +24,7 @@ const toDraft = (r: AlertRule, copy = false): Draft => ({ ...r, value: String(r.
 
 /** Every rule that decides a warning or a critical state. The user's rules can be written, changed and tested here. */
 export default function RuleManager() {
-  const settings = useRules(), t = useTelemetryState();
+  const settings = useRules(), t = useTelemetryFrame();
   const [query, setQuery] = useState(''), [chosen, setChosen] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [asking, setAsking] = useState(false), [message, setMessage] = useState('');
@@ -98,7 +98,7 @@ function RuleForm({ start, onDone, onCancel }: { start: Draft; onDone: (r: Alert
 
 /** What one rule, alone, would have found in the series on screen. */
 function Trial({ rule }: { rule: AlertRule }) {
-  const { archive, stations, mode } = useTelemetryState();
+  const { archive, stations, mode } = useTelemetryFrame();
   const key = JSON.stringify({ ...rule, enabled: true });
   const events = useMemo(() => { const r = JSON.parse(key) as AlertRule; return isDemoRule(r) && archive.kind === 'imported' ? null : stations.filter((s) => s.status === 'active').flatMap((s) => scanEvents({ ...s, sensors: s.sensors.filter((m) => m === r.metric) }, archive.rows(s.id), ruleBook([r]))).filter((e) => e.state !== 'normal').sort((a, b) => a.timestamp - b.timestamp); }, [key, archive, stations]);
   if (!events) return <p className="type-caption mt-5 text-ink-2">Demonstration rules are not applied to your data.</p>;

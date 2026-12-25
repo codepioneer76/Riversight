@@ -1,10 +1,10 @@
 import { cn } from '@/lib/cn';
-import Symbol from './Symbol';
+import BrandSymbol from './BrandSymbol';
 
 export default function Wordmark({ labelClassName }: { labelClassName?: string }) {
   return (
     <span className="flex items-center gap-3 text-ink">
-      <Symbol />
+      <BrandSymbol />
       <span className={cn('type-app', labelClassName)}>RIVERSIGHT</span>
     </span>
   );
