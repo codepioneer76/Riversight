@@ -5,7 +5,7 @@
  * agree and results are reproducible. Variables are generated independently and
  * do NOT satisfy continuity (discharge = area × velocity).
  */
-import type { TelemetryReading, TimeSeriesPoint } from '@/types/telemetry';
+import type { TelemetryReading } from '@/types/telemetry';
 import { seededInRange } from '@/lib/simulation/seededRandom';
 import { TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 
@@ -74,25 +74,6 @@ export function generateHistoricalData(
 ): TelemetryReading[] {
   return Array.from({ length: points }, (_, i) =>
     generateTelemetryReading(stationId, endTime - (points - 1 - i) * intervalMs));
-}
-
-export function generateTimeSeriesData(
-  seriesId: string,
-  baseValue: number,
-  variation: number,
-  points: number,
-  intervalMs: number,
-  endTime: number,
-): TimeSeriesPoint[] {
-  const end = Math.floor(endTime / intervalMs);
-  return Array.from({ length: points }, (_, i) => {
-    const step = end - (points - 1 - i);
-    const noise = seededInRange(`${seriesId}:${step}`, -variation, variation);
-    return {
-      timestamp: step * intervalMs,
-      value: Math.max(0, baseValue + noise + Math.sin(step / 5) * variation * 0.5),
-    };
-  });
 }
 
 /**

@@ -12,9 +12,6 @@ export const exportTime = (t: number) => (isRecordTime(t) ? formatRecordTime(t) 
 /** A number with fixed decimals, or a dash when there is no reading. */
 export const fixed = (v: number, decimals: number) => (Number.isFinite(v) ? v.toFixed(decimals) : '–');
 
-export function formatNumber(value: number, decimals: number = 2): string {
-  return value.toFixed(decimals);
-}
 
 export function formatTimestamp(timestamp: number): string {
   if (isRecordTime(timestamp)) return formatRecordTime(timestamp);

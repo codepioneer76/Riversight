@@ -31,7 +31,7 @@ const measure = (m: ThresholdMetric) => SENSOR_METRICS.find((x) => x.key === m)!
 const Quiet = ({ children }: { children: ReactNode }) => <p className="type-body p-4 text-ink-2">{children}</p>;
 
 /** What a tile is about, from its settings and what is chosen in the application. */
-export function useSubject(t: Tile) {
+function useSubject(t: Tile) {
   const { stations, metric } = useTelemetryState(), { stationId } = useWorkspace();
   const m = measure(t.metric ?? metric), ids = t.stations.length ? t.stations : [stationId], here = ids.flatMap((id) => { const s = stations.find((x) => x.id === id); return s ? [s] : []; });
   return { m, ids, here, missing: ids.length - here.length };

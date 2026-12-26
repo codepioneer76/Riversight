@@ -23,9 +23,3 @@ export interface SensorMetric {
   unit: string;
   decimals: number;
 }
-
-export interface TimeSeriesPoint {
-  [key: string]: number;
-  timestamp: number;
-  value: number;
-}

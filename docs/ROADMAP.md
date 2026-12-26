@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before every session ends.
 
-**Last updated:** 25 December 2026 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
+**Last updated:** 26 December 2026, 2.0.0-alpha.6 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
 
 ## Standing rules
 
@@ -44,7 +44,7 @@ the directive itself was attached.
 | 5 | Workspace architecture | Done. Command center panels can be rearranged; other workspaces have panes that resize |
 | 6 | Interactive 3D river | Done, on synthetic terrain |
 | 7 | Every control works | Done; checked by the browser tests in `e2e/` |
-| 8 | A layout for each workspace | Done; only the list of sample alerts keeps the older card layout |
+| 8 | A layout for each workspace | Done |
 | 9 | River training laboratory | Infrastructure done; **calculations blocked until the methodology arrives** |
 | 10 | Distinctive and feature-rich | For the student to judge |
 
@@ -55,7 +55,7 @@ chooses "Your data".
 
 | # | Workspace in the directive | Name in the application | State |
 |---|---|---|---|
-| 1 | River Intelligence Command Center | Command center | Works |
+| 1 | River Intelligence Command Center | Command center | Works, with boards of your own |
 | 2 | Geospatial Intelligence Studio | GIS studio | Works. Real tiles still need a look on a normal connection |
 | 3 | Interactive 3D River Digital Twin | 3D reach | Works on synthetic terrain or an imported survey. It is not a validated twin |
 | 4 | Telemetry Operations Center | Telemetry | Works, with imported series |
@@ -64,13 +64,13 @@ chooses "Your data".
 | 7 | LAD Intelligence | Navigable depth | Works, with imported surveys |
 | 8 | Sediment Intelligence | Sediment | Works, with imported series and sieve analyses |
 | 9 | Hydraulic Engineering Laboratory | Hydraulic lab | Works, from FHWA HDS-4, with comparison against imported discharges |
-| 10 | River Training Works Design Studio | Design studio | Tools work; **the professor's method is blocked** |
+| 10 | River Training Works Design Studio | Design studio | Tools work, now with the comparison of two readings; **the professor's method is blocked** |
 | 11 | Numerical Verification Laboratory | Verification | Works; river training has no examples yet |
-| 12 | Scenario Intelligence | Scenarios | Works. It rescales drawn curves; it is not a river model |
+| 12 | Scenario Intelligence | Scenarios | Works, on the drawn record or on copies of your own data. It is not a river model |
 | 13 | Data Intelligence Studio | Data studio | Works |
-| 14 | Predictive Intelligence | Forecast lab | Simple statistics work on simulated or imported series; **no trained model exists** |
+| 14 | Predictive Intelligence | Forecast lab | Works: simple statistics, and models trained on the chosen series with a register. **None has been trained on real observations** |
 | 15 | Historical Analytics | Historical analytics | Works, with imported series |
-| 16 | Alerts and Incident Management | Alerts and incidents | Works, with the student's own rules; nothing is sent to anyone |
+| 16 | Alerts and Incident Management | Alerts and incidents | Works, with the student's own rules, shelving and a handling log. Browser notices only; nothing is sent to anyone |
 | 17 | Scientific Research Workspace | Research library | Works |
 | 18 | Professional Reporting Center | Reports | Works |
 | 19 | System Configuration | Settings | Works |
@@ -80,8 +80,24 @@ Pressure analysis, rebuilt from the first version's replay page, is the twenty-f
 
 ## Major completion drive (25 December 2026)
 
-The directive was cut off in section 11, after "Support incident notes". Of the 181 items received, 178 are built and
-three in part; see [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Whatever followed is pending, not cancelled.
+The directive was cut off in section 11, after "Support incident notes". All 181 items received are built; the last three were closed in
+alpha.6. See [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). Whatever followed is pending, not cancelled.
+
+## Mission: 100% completion (26 December 2026)
+
+| Wave | Built | Commit |
+|---|---|---|
+| 1 | River training: two readings compared and settled, constants, assumptions, full verification report | `6ff3b72` |
+| 2 | Storage on the server, API, live follow, copies of a browser's work | `a04c1c3` |
+| 3 | Models trained on the chosen series, with a register | `7828601` |
+| 4 | Boards, shelving, handling log, notices, fuller incidents | `5b20d5f` |
+| 5 | Calculated columns, what-if copies, survey units | `989618a` |
+| 6 | Component, width, keyboard, reflow and fault tests, and the faults they found | `ab81d0e` |
+| 7 | Request limit, storage backup, fault log, own map service, deployment guide; faster playback | `81a3ead`, `065f2f2` |
+| 8 | Documents, handover, checklist, delivery | the last commit |
+
+The directive asks to read `RIVERSIGHT_2.0_Master_Specification_7.6-39.md` in full. **That file has not arrived.** 100% can be claimed for
+neither the software nor the research until it and the professor's methodology are here.
 
 ## Open items
 
@@ -95,14 +111,17 @@ three in part; see [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.
 | Uncommitted changes on the student's computer | Student to compare or upload |
 | The outdated PDF report and its script | Decision on whether to replace them |
 | Rest of the completion drive, from section 11 on | Student to send it again |
-| Firefox and Safari | A computer with those browsers. `E2E_BROWSER=firefox npm run test:e2e` runs the same tests |
+| Firefox, and Safari itself | A computer with those browsers. `E2E_BROWSER=firefox npm run test:e2e` runs the same tests. WebKitGTK, the same engine family as Safari, opened every page without a fault |
+| Replacing `react-leaflet` | Decision on its Hippocratic licence; see [DEPENDENCIES_AND_SECURITY.md](DEPENDENCIES_AND_SECURITY.md) |
 
 ## Next steps
 
-1. When the methodology arrives, follow [river-training-module.md](river-training-module.md). It comes before everything else.
+1. When the methodology arrives, follow [river-training-module.md](river-training-module.md), starting with the reader kit. It comes before
+   everything else.
 2. Receive specification sections 7.6 to 39 as an attached file, and compare them with what now exists.
 3. Try a real gauge file, a real survey and a real GeoJSON layer. Everything so far was tested with made-up files.
 4. Receive the rest of the completion drive.
+5. Give [HANDOVER.md](HANDOVER.md) to the reviewer and settle what comes back.
 
 ## Decisions
 
@@ -110,7 +129,6 @@ three in part; see [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.
 |---|---|
 | Modular monolith, no new service | Section 4 of the specification |
 | Engine in TypeScript, provisional | One language and no second deployment. Revisit once the method is known |
-| Scenarios stored in the browser | No database exists or has been specified |
 | Unsupported metrics removed, not relabelled | A made-up accuracy figure has no honest label |
 | Simulation is a function of station and time | Reproducible, and matches between server and browser |
 | Dark theme by default, with light and system options | "Dark-first" in section 7.2 |
@@ -123,16 +141,27 @@ three in part; see [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.
 | Sections compared only within one set | Built-in sets use different height references |
 | Two clocks: a live feed and a 90-day record | A live feed cannot show a flood in a few minutes, and record times must never look like dates |
 | A method can be typed in, not only coded | The methodology can be entered and tested the day it arrives, by the student or the professor |
-| Statistical forecasts, no machine learning | There are no observations to train on. A model trained on drawn curves would only learn the drawing |
+| Trained models are linear and trained in the browser | They can be inspected, need no service, and are honest on short records. One trained on the drawn record is marked, and refused on imported readings |
 | Demonstration limits cannot be edited; your own rules must state their source | An invented number must not be taken for an official one |
 | A view is entirely simulated or entirely imported | Mixed readings could be mistaken for observations |
 | Imported readings without a rule show "No rule", never "Normal" | Nothing was compared, so nothing can be called normal |
 | Imported data in IndexedDB, settings in local storage | Local storage holds about 5 MB in most browsers |
 | Script policy allows inline scripts | Next.js needs them for static pages. A stricter policy needs every page rendered on demand |
-| Data stays in the browser, with backup files | No server or account has been specified |
+| Data stays in the browser; storage on the server is off until its owner switches it on | A copy running elsewhere must not start collecting data by itself |
+| SQLite inside Node.js instead of TimescaleDB | One file, nothing to install. TimescaleDB is worth its cost only when the data outgrows it |
+| One token, no accounts | Nobody has yet decided that several people will use it |
+| Two readings are compared by calculating | The same formula can be written in many ways |
+| A what-if copy is a new dataset marked as simulated | The original must never change, and the copy must never pass for observations |
 | Neutral attribution, naming no institution | Section 7.3; the PDF report and the project description name different ones |
 
 ## Session log
+
+### 26 December 2026, mission 100%
+
+Seven waves of building and one of documents; see the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.6. {{SUMMARY}}
+The new tests found, and this version fixes: Settings ran over its edge at 1024 px, the top bar at 320 px, and the board toolbar on a phone. The
+file with the rest of the specification did not arrive, and the student's computer was not connected, so its uncommitted changes are still
+unseen. Not tested: Firefox, Safari itself, a phone, a screen reader, paper, real files, real map tiles, real users.
 
 ### 25 December 2026, completion drive
 

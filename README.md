@@ -1,14 +1,14 @@
 # RIVERSIGHT
 
-River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.5.
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.6.
 
-**Built-in readings are simulated.** You can import your own, and the two are never mixed. There is no sensor link, and no model
+**Built-in readings are simulated.** You can import your own, and the two are never mixed. No instrument is connected, and no model
 has been trained on real observations. The design studio can enter, run and verify a river training method, but the reference methodology has not been
 supplied, so no design can be calculated.
 
 ## Run it
 
-Needs Node.js 20.9 or later.
+Needs Node.js 20.9 or later, 20.19 for the tests, and 22.13 for storage on the server. Version 22 or later is the simplest choice.
 
 ```bash
 npm ci
@@ -19,9 +19,12 @@ npm run dev        # http://localhost:3000
 |---|---|
 | `npm run check` | Type check, lint and tests |
 | `npm run build` | Production build |
-| `npm test` | Tests of calculations, data rules and stores |
+| `npm test` | Tests of calculations, data rules, stores, the server and components |
 | `npm run coverage` | The same tests, with a report of how much code they reach |
 | `npm run test:e2e` | Tests in a real browser, on the production build. First run `npx playwright install chromium` once |
+| `npm run storage:on` | Switches on storage on this computer; see [storage-and-api.md](docs/storage-and-api.md) |
+| `npm run storage:backup` | Copies that storage into one checked file |
+| `npm run readings:send -- file.csv …` | Sends readings to it, as a data logger would |
 
 ## Map
 
@@ -37,7 +40,8 @@ If the map cannot load, a coordinate grid replaces it.
 
 Imported data has no limits until you write a rule in Alerts and incidents.
 
-Everything you import or write stays in one browser. Settings can download it all as a backup file and restore it elsewhere.
+Everything you import or write stays in one browser, unless you switch on storage on the server. Settings can download it all as a
+backup file and restore it elsewhere.
 
 ## Where things are
 
@@ -49,6 +53,7 @@ Everything you import or write stays in one browser. Settings can download it al
 | `src/workspace/` | The frame around every page: tabs, sidebar, inspector, command palette |
 | `src/lib/hydraulics/` | Published open-channel methods (FHWA HDS-4) and their examples |
 | `src/lib/reach/`, `section/`, `sediment/`, `geo/`, `events/`, `datasets/` | Tested calculations behind each workspace |
+| `src/server/`, `src/app/api/v1/` | Optional storage, its access rules and its API |
 | `src/lib/series/`, `rules/`, `pressure/` | Reading long series, alert rules, pressure pulses |
 | `src/lib/collection.ts` | The browser database (IndexedDB) for datasets, layers, runs and method versions |
 | `src/lib/simulation/record.ts` | The 90-day synthetic record |
@@ -69,6 +74,10 @@ Everything you import or write stays in one browser. Settings can download it al
 - [methods.md](docs/methods.md): how every quantity is calculated, with sources and limits
 - [thresholds.md](docs/thresholds.md): demonstration limits and unresolved conflicts
 - [river-training-module.md](docs/river-training-module.md): how to add the methodology
+- [storage-and-api.md](docs/storage-and-api.md): storage on the server, and how to send readings
+- [deployment.md](docs/deployment.md): running it on a server. Nothing has been deployed
+- [DEPENDENCIES_AND_SECURITY.md](docs/DEPENDENCIES_AND_SECURITY.md): packages, licences, protections and limits
+- [HANDOVER.md](docs/HANDOVER.md): technical handover for a reviewer, such as ChatGPT
 
 `RIVERSIGHT_Project_Report.pdf` and `generate_report.mjs` describe the original version and are out of date. The script needs
-Node.js 22.12 or later; nothing else does.
+Node.js 22.12 or later.

@@ -1,5 +1,53 @@
 # Changelog
 
+## 2.0.0-alpha.6 (26 December 2026)
+
+Everything still open that needed nothing from outside, from the directive “Mission: 100% completion”. **The professor's method is
+still missing, so no river training design can be calculated.**
+
+### River training works
+
+- **Two readings.** Claude's and ChatGPT's readings of the reference are compared item by item: equations by calculating both, tables,
+  units, limits and solved examples. Each difference is settled with a reason, and the result is one agreed, versioned method, still
+  under review. A reader kit tells both readers what to write down and in which form
+- Constants with their source, and stated assumptions, are part of a method and appear in the trace
+- A full verification report with absolute and relative errors, tolerances and their reasons, as a web page or Markdown
+
+### Data and forecasting
+
+- **Storage on the server**, off by default: a checked API that receives readings, new readings that appear by themselves, and copies of
+  a browser's work. It uses the SQLite inside Node.js. See [storage-and-api.md](docs/storage-and-api.md)
+- **Trained models** in Forecast lab: ridge regression on the series you choose, a separate test part, a comparison with every simple
+  method, the effect of leaving out each series, and a register. None has been trained on real observations
+- **Calculated columns** by formula, moving mean, change per hour or running total, each with a note of how it was made
+- **What-if copies** of your own series, always marked as simulated. One can stand in for its original in every workspace
+- Surveys may be in feet, centimetres, millimetres or kilometres. They are kept in metres, and the history says so
+
+### Boards and alerts
+
+- **Boards of your own**: up to 20, from eight kinds of tile, which can be arranged, copied and saved as a file
+- Shelving with a reason and an end, a handling log, and browser notices you can switch on
+- Incidents record a cause, what was done, the day of the next look, and who changed what
+
+### Reliability and operation
+
+- Playback leaves half of the time free on slow computers, and Forecast lab redraws only its forecast. With the processor slowed four
+  times, Forecast lab went from about 6 to 34 frames per second and the Command center from 13–23 to 34
+- Faults of the program are listed in Diagnostics, in that browser only
+- A limit on requests, a storage backup that checks its copy, a setting for your own map service, and a [guide](docs/deployment.md) to
+  running it on a server. Nothing has been deployed
+- Settings no longer runs over its edge at 1024 px, and the top bar fits 320 px
+
+### Tests
+
+- Component tests; layout at eight widths in both themes; reading at 400%; keyboard; less motion; damaged data, a missing database, a full
+  browser store and a failing server
+- Every page also opened in WebKitGTK, the engine family of Safari
+
+### Removed
+
+- The unused `Panel` component and two unused functions
+
 ## 2.0.0-alpha.5 (25 December 2026)
 
 The completion drive: imported data in every workspace, and gaps from the checklist closed.
