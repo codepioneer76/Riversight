@@ -119,7 +119,7 @@ function Register({ models, openId, onOpen }: { models: TrainedModel[]; openId?:
         {models.map((m) => { const x = refMetric(m.target); return (
           <tr key={m.id} className={m.id === openId ? 'bg-interactive/50' : undefined}>
             <RowHead><button type="button" aria-pressed={m.id === openId} onClick={() => onOpen(m.id)} className="text-left text-accent underline-offset-2 hover:underline">{m.name}</button></RowHead>
-            <Cell>{m.data.kind === 'simulated' ? <Status tone="warn">Simulated</Status> : [...new Set(m.data.sources.map((s) => NATURES[s.nature]))].join(', ') || 'Imported'}</Cell>
+            <Cell>{m.data.kind === 'simulated' || m.data.sources.some((s) => s.nature === 'simulated') ? <Status tone="warn">Simulated</Status> : [...new Set(m.data.sources.map((s) => NATURES[s.nature]))].join(', ') || 'Imported'}</Cell>
             <Cell numeric>{m.inputs.length}</Cell><Cell>{m.model.horizon} {steps(m.step)}</Cell>
             <Cell numeric>{fixed(verdict(m).mae, x.decimals + 1)} {x.unit}</Cell><Cell><Verdict m={m} /></Cell>
           </tr>); })}

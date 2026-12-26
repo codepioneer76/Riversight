@@ -1,3 +1,4 @@
+import { fixed } from './formatters';
 import { describe, expect, it } from 'vitest';
 import { RIVER_CENTRELINE, RIVER_LENGTH, sedimentZones } from '@/data/riverGeoJSON';
 import { importTable, readDataset } from './datasets/dataset';
@@ -172,4 +173,8 @@ describe('data import', () => {
     expect(readDataset({ ...d, rows: [[1]] })).toBeNull();
     expect(readDataset({ ...d, kind: 'toString' })).toBeNull();
   });
+});
+
+describe('numbers on screen', () => {
+  it('shows no minus sign before nothing, and a dash for a missing reading', () => expect([fixed(-0.0004, 3), fixed(-0.4, 0), fixed(-0.0006, 3), fixed(-10, 1), fixed(0, 2), fixed(NaN, 2)]).toEqual(['0.000', '0', '-0.001', '-10.0', '0.00', '–']));
 });

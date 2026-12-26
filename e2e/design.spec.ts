@@ -90,7 +90,6 @@ test('two readings are compared, settled and turned into one agreed method', asy
   await page.getByLabel(/It is the same as/).first().selectOption({ index: 1 });
   await expect(main(page).getByText('1 item needs a decision first.')).toBeVisible();
   await expect(main(page).getByText(/the first gives .* and the second/)).toBeVisible();
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.getByLabel('As read by Claude').check();
   await page.getByRole('button', { name: 'Save decision' }).click();
   await expect(main(page).getByText(/Say what you looked at/)).toBeVisible();

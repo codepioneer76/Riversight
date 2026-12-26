@@ -9,8 +9,8 @@ export function formatRecordTime(t: number): string {
 /** For files: ISO 8601 for clock time, or the day and hour of the synthetic record. */
 export const exportTime = (t: number) => (isRecordTime(t) ? formatRecordTime(t) : new Date(t).toISOString());
 
-/** A number with fixed decimals, or a dash when there is no reading. */
-export const fixed = (v: number, decimals: number) => (Number.isFinite(v) ? v.toFixed(decimals) : '–');
+/** A number with fixed decimals, or a dash when there is no reading. A tiny negative number shows as 0.00, not −0.00. */
+export const fixed = (v: number, decimals: number) => (Number.isFinite(v) ? v.toFixed(decimals).replace(/^-(0(?:\.0*)?)$/, '$1') : '–');
 
 
 export function formatTimestamp(timestamp: number): string {
