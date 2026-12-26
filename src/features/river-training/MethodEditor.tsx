@@ -8,6 +8,7 @@ import { changeDraft } from '@/data/methodStore';
 import { cn } from '@/lib/cn';
 import { DRAFT_LIMITS, UNITS, dimensionOf, orderSteps, unitsFor, type DraftCase, type DraftCondition, type DraftParameter, type DraftProblem, type DraftStep, type MethodDraft, type Unit } from '@/lib/river-training';
 import { FUNCTION_NAMES } from '@/lib/river-training/expression';
+import { AssumptionsPane, ConstantsPane } from './ConstantsEditor';
 import MethodGraph from './MethodGraph';
 import MethodVersions from './MethodVersions';
 import TableEditor from './TableEditor';
@@ -61,6 +62,7 @@ export default function MethodEditor({ draft: d, problems }: { draft: MethodDraf
           </div>
         )}
       </Pane>
+      <ConstantsPane draft={d} about={about} set={set} />
       <TableEditor tables={d.tables} problems={about} onChange={(tables) => set({ tables })} />
       <Pane title="Equations" note="Calculated from top to bottom" pad={false} actions={<><Button className="h-8" disabled={d.steps.length < 2} onClick={arrange}><ArrowDownUp size={14} aria-hidden />Put in order</Button><Button className="h-8" disabled={d.steps.length >= DRAFT_LIMITS.steps} onClick={() => set({ steps: [...d.steps, { key: crypto.randomUUID(), id: '', name: '', unit: 'm', locator: '', equation: '', expression: '', solve: null }] })}><Plus size={14} aria-hidden />Add equation</Button></>}>
         {order && <p role="status" className="type-meta border-b border-line bg-interactive px-4 py-2 text-ink">{order}</p>}
@@ -69,11 +71,12 @@ export default function MethodEditor({ draft: d, problems }: { draft: MethodDraf
         <p className="type-caption border-t border-line px-4 py-2.5 text-ink-2">Write every multiplication with *, powers with ^, and brackets where the print shows a fraction bar. Functions: {FUNCTION_NAMES.join(', ')}.{d.tables.some((t) => t.id) && ` Tables: ${d.tables.filter((t) => t.id).map((t) => `${t.id}(${t.twoWay ? `${t.x.name || 'across'}, ${t.z.name || 'curve'}` : t.x.name || 'across'})`).join('; ')}.`} Example: if(x &gt; 2, a, b).</p>
         <Problems list={about('Equations')} className="px-4 pb-3" />
       </Pane>
+      <AssumptionsPane draft={d} about={about} set={set} />
       <Pane title="Conditions" note="Requirements, and limits of where the method applies" pad={false} actions={<Button className="h-8" disabled={d.conditions.length >= DRAFT_LIMITS.conditions || !(d.parameters.length + d.steps.length)} onClick={() => set({ conditions: [...d.conditions, { key: crypto.randomUUID(), title: '', locator: '', expression: '', severity: 'warn' }] })}><Plus size={14} aria-hidden />Add condition</Button>}>
         {d.conditions.length === 0 ? <p className="type-body p-4 text-ink-2">Add what the reference requires between values, for example a ratio that must stay below a limit. Each condition is checked as soon as its values are known.</p>
           : <ul className="divide-y divide-line">{d.conditions.map((c, i) => <ConditionRow key={c.key} c={c} problems={about(c.title.trim() ? `Condition ${c.title.trim()}` : `Condition ${i + 1}`)} onChange={(x) => set({ conditions: replace(d.conditions, c.key, x) })} onRemove={() => set({ conditions: d.conditions.filter((y) => y.key !== c.key) })} />)}</ul>}
       </Pane>
-      <Pane title="Solved examples from the reference" note={String(d.cases.length)} pad={false} actions={<Button className="h-8" disabled={d.cases.length >= DRAFT_LIMITS.cases || !d.steps.length} onClick={() => set({ cases: [...d.cases, { key: crypto.randomUUID(), title: `Example ${d.cases.length + 1}`, locator: '', inputs: Object.fromEntries(d.parameters.map((p) => [p.id, { value: '', unit: p.unit }])), expected: [] }] })}><Plus size={14} aria-hidden />Add example</Button>}>
+      <Pane title="Solved examples from the reference" note={String(d.cases.length)} pad={false} actions={<Button className="h-8" disabled={d.cases.length >= DRAFT_LIMITS.cases || !d.steps.length} onClick={() => set({ cases: [...d.cases, { key: crypto.randomUUID(), title: `Example ${d.cases.length + 1}`, locator: '', inputs: Object.fromEntries(d.parameters.map((p) => [p.id, { value: '', unit: p.unit }])), expected: [], notes: '' }] })}><Plus size={14} aria-hidden />Add example</Button>}>
         {d.cases.length === 0 && <p className="type-body p-4 text-ink-2">Copy the inputs and answers of each published example. The Verify stage then checks whether the program reproduces them.</p>}
         <ul className="divide-y divide-line">{d.cases.map((c, i) => <CaseRow key={c.key} draft={d} c={c} problems={about(c.title.trim() || `Example ${i + 1}`)} onChange={(x) => set({ cases: replace(d.cases, c.key, x) })} onRemove={() => set({ cases: d.cases.filter((y) => y.key !== c.key) })} />)}</ul>
       </Pane>
@@ -146,6 +149,7 @@ function CaseRow({ draft: d, c, problems, onChange, onRemove }: { draft: MethodD
             </div>); })}</div>
           <Button className="mt-2 h-8" onClick={() => onChange({ expected: [...c.expected, { id: '', value: '', unit: '1', tolerance: '', relative: true, reason: '' }] })}><Plus size={14} aria-hidden />Add answer</Button></div>
       </div>
+      <Labelled text="What was found, for example a suspected misprint. It goes into the verification report"><textarea rows={2} maxLength={DRAFT_LIMITS.notes} value={c.notes} onChange={(e) => onChange({ notes: e.target.value })} className={cn(CONTROL, 'resize-y px-2 py-1.5')} /></Labelled>
       <Problems list={problems} />
     </li>
   );

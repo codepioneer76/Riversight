@@ -11,6 +11,10 @@ import { isUnit, type Quantity, type Unit } from './units';
 import type { ReferenceCase } from './verification';
 
 export interface DraftParameter { key: string; id: string; name: string; unit: Unit; locator: string; min: string; max: string }
+/** A fixed number that the source gives, such as a coefficient. Named, so that its page is on record and it appears in the trace. */
+export interface DraftConstant { key: string; id: string; name: string; value: string; unit: Unit; locator: string }
+/** Something the source takes for granted. It is reported with every result and not calculated. */
+export interface DraftAssumption { key: string; text: string; locator: string }
 export interface DraftStep {
   key: string; id: string; name: string; unit: Unit; locator: string;
   /** As printed, for the record. */
@@ -32,13 +36,15 @@ export interface DraftTable {
 /** A relation that the source requires (stop) or that limits where its method applies (warn). */
 export interface DraftCondition { key: string; title: string; locator: string; expression: string; severity: 'stop' | 'warn' }
 export interface DraftExpected { id: string; value: string; unit: Unit; tolerance: string; relative: boolean; reason: string }
-export interface DraftCase { key: string; title: string; locator: string; inputs: Record<string, { value: string; unit: Unit }>; expected: DraftExpected[] }
+export interface DraftCase { key: string; title: string; locator: string; inputs: Record<string, { value: string; unit: Unit }>; expected: DraftExpected[]; /** What was found when an answer did not match, or a suspected misprint. */ notes: string }
 export interface MethodDraft {
   id: string;
   title: string;
   version: string;
   reference: { title: string; authors: string; edition: string; year: string };
   parameters: DraftParameter[];
+  constants: DraftConstant[];
+  assumptions: DraftAssumption[];
   steps: DraftStep[];
   tables: DraftTable[];
   conditions: DraftCondition[];
@@ -46,8 +52,8 @@ export interface MethodDraft {
   updatedAt: string;
 }
 
-export const DRAFT_LIMITS = { drafts: 20, parameters: 60, steps: 80, cases: 40, tables: 30, conditions: 40, points: 40_000, text: 300, expression: 1000 } as const;
-export const emptyDraft = (id: string, title: string, now: string): MethodDraft => ({ id, title, version: '0.1.0', reference: { title: '', authors: '', edition: '', year: '' }, parameters: [], steps: [], tables: [], conditions: [], cases: [], updatedAt: now });
+export const DRAFT_LIMITS = { drafts: 20, parameters: 60, steps: 80, cases: 40, tables: 30, conditions: 40, constants: 60, assumptions: 60, notes: 2000, points: 40_000, text: 300, expression: 1000 } as const;
+export const emptyDraft = (id: string, title: string, now: string): MethodDraft => ({ id, title, version: '0.1.0', reference: { title: '', authors: '', edition: '', year: '' }, parameters: [], constants: [], assumptions: [], steps: [], tables: [], conditions: [], cases: [], updatedAt: now });
 export const emptyAxis = (): DraftAxis => ({ name: '', unit: '1', log: false });
 
 export interface DraftProblem { where: string; level: 'error' | 'hint'; message: string }
@@ -98,6 +104,16 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
     if (!isPlainSI(p.unit)) hint(where, `The equations receive the number in ${p.unit}. Check that the source expects that unit.`);
     return { id: p.id, symbol: p.id, name: p.name.trim(), unit: p.unit, source: cite(p.locator), ...((min !== undefined || max !== undefined) && { validRange: { ...(min !== undefined && { min }), ...(max !== undefined && { max }) } }) };
   });
+
+  const constants = d.constants.map((c): CalculationStep => {
+    const where = `Constant ${c.id || '?'}`, value = toNumber(c.value);
+    define(where, c.id, c.unit);
+    if (!c.name.trim()) error(where, 'Enter its name.');
+    if (!c.locator.trim()) error(where, 'Enter the page, equation or table it comes from.');
+    if (Number.isNaN(value)) error(where, 'Enter its value as a number.');
+    return { id: c.id, title: `${c.name.trim()} (constant)`, equation: `${c.id} = ${c.value.trim()}`, source: cite(c.locator), uses: [], result: { id: c.id, symbol: c.id, name: c.name.trim(), unit: c.unit }, evaluate: () => value };
+  });
+  d.assumptions.forEach((a, i) => { if (!a.text.trim()) error(`Assumption ${i + 1}`, 'Enter what is assumed.'); if (!a.locator.trim()) error(`Assumption ${i + 1}`, 'Enter the page it comes from.'); });
 
   const tables: LookupTable[] = [], arity: Record<string, number> = {}, shapes: Record<string, LookupTable> = {}, readers: Record<string, (...x: number[]) => number> = {};
   for (const t of d.tables) {
@@ -196,7 +212,7 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
       if (!e.reason.trim()) { error(where, `Explain the tolerance for ${e.id}, for example "printed to two decimals".`); return []; }
       return [{ resultId: e.id, value, unit: e.unit, tolerance: e.relative ? { relative: t / 100 } : { absolute: t }, toleranceReason: e.reason.trim() }];
     });
-    return problems.slice(before).some((p) => p.level === 'error') ? null : { id: c.key, title: c.title.trim(), methodologyId: d.id, source: cite(c.locator), inputs, expected };
+    return problems.slice(before).some((p) => p.level === 'error') ? null : { id: c.key, title: c.title.trim(), methodologyId: d.id, source: cite(c.locator), inputs, expected, ...(c.notes.trim() && { notes: [c.notes.trim()] }) };
   });
 
   // A faulty example must not stop the method from running.
@@ -206,7 +222,7 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
     problems,
     cases: cases.filter((c): c is ReferenceCase => c !== null),
     method: blocked || good.length !== d.steps.length ? null : {
-      id: d.id, version: d.version, title: d.title, status: 'under-review', parameters, steps: good, tables, conditions: conditions.filter((c): c is ConditionDefinition => c !== null),
+      id: d.id, version: d.version, title: d.title, status: 'under-review', parameters, steps: [...constants, ...good], tables, assumptions: d.assumptions.map((a) => ({ text: a.text.trim(), source: cite(a.locator) })), conditions: conditions.filter((c): c is ConditionDefinition => c !== null),
       reference: { id: doc, title: d.reference.title.trim(), authors: d.reference.authors.trim(), edition: d.reference.edition.trim() || 'not stated', year },
     },
   };
@@ -227,13 +243,15 @@ export function readDraft(x: unknown): MethodDraft | null {
     id: r.id.slice(0, 100), title: str(r.title), version: str(r.version, 20) || '0.1.0', updatedAt: str(r.updatedAt, 40),
     reference: { title: str(ref.title), authors: str(ref.authors), edition: str(ref.edition), year: str(ref.year, 10) },
     parameters: list(r.parameters, L.parameters).map((p, i) => ({ key: str(p.key, 100) || `p${i}`, id: str(p.id, 32), name: str(p.name), unit: unit(p.unit), locator: str(p.locator), min: str(p.min, 40), max: str(p.max, 40) })),
+    constants: list(r.constants, L.constants).map((c, i) => ({ key: str(c.key, 100) || `n${i}`, id: str(c.id, 32), name: str(c.name), value: str(c.value, 40), unit: unit(c.unit), locator: str(c.locator) })),
+    assumptions: list(r.assumptions, L.assumptions).map((a, i) => ({ key: str(a.key, 100) || `a${i}`, text: str(a.text, L.notes), locator: str(a.locator) })),
     steps: list(r.steps, L.steps).map((s, i) => { const v = rec(s.solve); return { key: str(s.key, 100) || `s${i}`, id: str(s.id, 32), name: str(s.name), unit: unit(s.unit), locator: str(s.locator), equation: str(s.equation, L.expression), expression: str(s.expression, L.expression), solve: s.solve ? { low: str(v.low), high: str(v.high), tolerance: str(v.tolerance, 40) } : null }; }),
     tables: list(r.tables, L.tables).map((t, i) => { const axis = (x: unknown): DraftAxis => { const a = rec(x); return { name: str(a.name), unit: unit(a.unit), log: a.log === true }; }; return { key: str(t.key, 100) || `t${i}`, id: str(t.id, 32), name: str(t.name), locator: str(t.locator), kind: t.kind === 'chart' ? 'chart' as const : 'table' as const, x: axis(t.x), y: axis(t.y), z: axis(t.z), twoWay: t.twoWay === true, points: str(t.points, L.points), uncertainty: str(t.uncertainty) }; }),
     conditions: list(r.conditions, L.conditions).map((c, i) => ({ key: str(c.key, 100) || `k${i}`, title: str(c.title), locator: str(c.locator), expression: str(c.expression, L.expression), severity: c.severity === 'stop' ? 'stop' as const : 'warn' as const })),
     cases: list(r.cases, L.cases).map((c, i) => ({
       key: str(c.key, 100) || `c${i}`, title: str(c.title), locator: str(c.locator),
       inputs: Object.fromEntries(Object.entries(rec(c.inputs)).filter(([k]) => isIdentifier(k)).slice(0, L.parameters).map(([k, q]) => [k, { value: str(rec(q).value, 40), unit: unit(rec(q).unit) }])),
-      expected: list(c.expected, L.steps).map((e) => ({ id: str(e.id, 32), value: str(e.value, 40), unit: unit(e.unit), tolerance: str(e.tolerance, 40), relative: e.relative === true, reason: str(e.reason) })),
+      expected: list(c.expected, L.steps).map((e) => ({ id: str(e.id, 32), value: str(e.value, 40), unit: unit(e.unit), tolerance: str(e.tolerance, 40), relative: e.relative === true, reason: str(e.reason) })), notes: str(c.notes, L.notes),
     })),
   };
 }
@@ -257,7 +275,7 @@ export function practiceDraft(id: string, now: string): MethodDraft {
       { key: 's2', id: 'd', name: 'Diagonal', unit: 'm', locator: 'Practice 2', equation: 'd = √(a² + b²)', expression: 'sqrt(a^2 + b^2)', solve: null },
       { key: 's3', id: 's', name: 'Side of the square with the same area', unit: 'm', locator: 'Practice 3', equation: 's² − A = 0', expression: 's^2 - A', solve: { low: '0', high: 'a + b', tolerance: '1e-9' } },
     ],
-    cases: [{ key: 'c1', title: 'Sides 3 m and 4 m', locator: 'Practice example', inputs: { a: { value: '3', unit: 'm' }, b: { value: '4', unit: 'm' } }, expected: [{ id: 'A', value: '12', unit: 'm²', tolerance: '0', relative: false, reason: 'Exact' }, { id: 'd', value: '5', unit: 'm', tolerance: '1e-9', relative: false, reason: 'Exact apart from rounding' }, { id: 's', value: '3.464', unit: 'm', tolerance: '0.0005', relative: false, reason: 'Written to three decimals' }] }],
+    cases: [{ key: 'c1', title: 'Sides 3 m and 4 m', locator: 'Practice example', inputs: { a: { value: '3', unit: 'm' }, b: { value: '4', unit: 'm' } }, expected: [{ id: 'A', value: '12', unit: 'm²', tolerance: '0', relative: false, reason: 'Exact' }, { id: 'd', value: '5', unit: 'm', tolerance: '1e-9', relative: false, reason: 'Exact apart from rounding' }, { id: 's', value: '3.464', unit: 'm', tolerance: '0.0005', relative: false, reason: 'Written to three decimals' }], notes: '' }],
   };
 }
 
@@ -283,11 +301,14 @@ export function orderSteps(d: MethodDraft): { ok: true; steps: DraftStep[]; move
 const essence = (d: MethodDraft) => ({
   reference: d.reference, parameters: d.parameters.map(({ id, name, unit: u, locator, min, max }) => ({ id, name, unit: u, locator, min, max })), steps: d.steps.map(({ id, name, unit: u, locator, equation, expression, solve }) => ({ id, name, unit: u, locator, equation, expression, solve })),
   tables: d.tables.map(({ id, name, locator, kind, x, y, z, twoWay, points, uncertainty }) => ({ id, name, locator, kind, x, y, z: twoWay ? z : null, points: readPoints(points, twoWay).points, uncertainty })), conditions: d.conditions.map(({ title, locator, expression, severity }) => ({ title, locator, expression, severity })),
+  // Left out when empty, so that methods kept before these existed keep their mark.
+  ...(d.constants.length && { constants: d.constants.map(({ id, name, value, unit: u, locator }) => ({ id, name, value, unit: u, locator })) }), ...(d.assumptions.length && { assumptions: d.assumptions.map(({ text, locator }) => ({ text, locator })) }),
 });
 /** A short mark that changes when anything that decides the results changes. It finds changes; it is not a security signature. */
-export function fingerprint(d: MethodDraft): string {
+export const fingerprint = (d: MethodDraft): string => shortMark(JSON.stringify(essence(d)));
+export function shortMark(text: string): string {
   let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (const c of JSON.stringify(essence(d))) { const n = c.codePointAt(0)!; a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); }
+  for (const c of text) { const n = c.codePointAt(0)!; a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); }
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(16).padStart(14, '0');
 }
@@ -296,7 +317,7 @@ export function fingerprint(d: MethodDraft): string {
 export function diffDrafts(from: MethodDraft, to: MethodDraft): string[] {
   const out: string[] = [], a = essence(from), b = essence(to);
   if (JSON.stringify(a.reference) !== JSON.stringify(b.reference)) out.push('The reference document changed.');
-  const lists: Array<[string, Array<{ name: string; body: string }>, Array<{ name: string; body: string }>]> = ([['Input', a.parameters, b.parameters, 'id'], ['Equation for', a.steps, b.steps, 'id'], ['Table', a.tables, b.tables, 'id'], ['Condition', a.conditions, b.conditions, 'title']] as const)
+  const lists: Array<[string, Array<{ name: string; body: string }>, Array<{ name: string; body: string }>]> = ([['Input', a.parameters, b.parameters, 'id'], ['Constant', a.constants || [], b.constants || [], 'id'], ['Assumption', a.assumptions || [], b.assumptions || [], 'text'], ['Equation for', a.steps, b.steps, 'id'], ['Table', a.tables, b.tables, 'id'], ['Condition', a.conditions, b.conditions, 'title']] as const)
     .map(([what, x, y, key]) => { const flat = (l: readonly object[]) => l.map((i) => ({ name: String((i as Record<string, unknown>)[key]), body: JSON.stringify(i) })); return [what, flat(x), flat(y)]; });
   for (const [what, x, y] of lists) {
     for (const i of y) { const old = x.find((o) => o.name === i.name); if (!old) out.push(`${what} ${i.name} added.`); else if (old.body !== i.body) out.push(`${what} ${i.name} changed.`); }

@@ -1,4 +1,4 @@
-import { download, expect, main, open, test } from './helpers';
+import { download, expect, file, inspector, main, open, stage, test } from './helpers';
 
 test('a method with a table, a condition and saved runs', async ({ page }) => {
   await open(page, '/river-training', 'River training works design studio');
@@ -67,4 +67,41 @@ test('points are read from a picture of a chart', async ({ page }) => {
   expect(points[0][0]).toBeCloseTo(4, 0); expect(points[0][1]).toBeCloseTo(2, 0);
   expect(points[1][0]).toBeCloseTo(6, 0); expect(points[1][1]).toBeCloseTo(3, 0);
   await expect(page.getByLabel('How far a reading may be off')).toHaveValue(/one pixel is/);
+});
+
+test('two readings are compared, settled and turned into one agreed method', async ({ page }) => {
+  await open(page, '/river-training', 'River training works design studio');
+  await stage(page, 'Two readings');
+  const kit = await download(page, page.getByRole('button', { name: 'Reader kit' }));
+  expect(kit.text).toContain('Never fill a gap from memory');
+  const first = JSON.parse(/```json\n([\s\S]+?)\n```/.exec(kit.text)![1]), second = structuredClone(first);
+  second.method.steps[1].expression = 'sqrt(a^2 - b^2)';
+  second.method.steps[0].expression = 'b*a';
+  second.method.parameters[0].id = 'side';
+  for (const s of second.method.steps) s.expression = s.expression.replace(/\ba\b/g, 'side');
+  second.method.steps[2].solve.high = 'side + b'; second.method.cases[0].inputs = { side: { value: '3', unit: 'm' }, b: { value: '4', unit: 'm' } };
+  await page.getByLabel('Name of the method').fill('Rectangle');
+  await page.getByLabel('First reading, file').setInputFiles(file('claude.json', JSON.stringify(first)));
+  await page.getByLabel('Second reading, file').setInputFiles(file('chatgpt.json', JSON.stringify(second)));
+  await expect(page.getByLabel('Second reading', { exact: true })).toHaveValue('file');
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(main(page).getByRole('button', { name: 'Make the agreed method' })).toBeDisabled();
+  // The second reader used another symbol for the first side.
+  await page.getByLabel(/It is the same as/).first().selectOption({ index: 1 });
+  await expect(main(page).getByText('1 item needs a decision first.')).toBeVisible();
+  await expect(main(page).getByText(/the first gives .* and the second/)).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.getByLabel('As read by Claude').check();
+  await page.getByRole('button', { name: 'Save decision' }).click();
+  await expect(main(page).getByText(/Say what you looked at/)).toBeVisible();
+  await page.getByLabel('Decided by looking at').fill('Practice 2 read again'); await page.getByLabel('Decided by', { exact: true }).fill('Shyam');
+  await page.getByRole('button', { name: 'Save decision' }).click();
+  const report = await download(page, main(page).getByRole('button', { name: 'Markdown' }));
+  expect(report.text).toContain('Practice 2 read again');
+  await page.getByRole('button', { name: 'Make the agreed method' }).click();
+  await expect(page.getByLabel('Name of this method')).toHaveValue('Rectangle, agreed');
+  await expect(inspector(page).getByText('None. The method can run.')).toBeVisible();
+  await stage(page, 'Verify');
+  const full = await download(page, main(page).getByRole('button', { name: 'Report as Markdown' }));
+  expect(full.text).toContain('1 of 1 solved examples reproduced');
 });

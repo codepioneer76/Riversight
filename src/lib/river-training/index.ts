@@ -11,3 +11,5 @@ export * from './verification';
 export * from './compare';
 export * from './draft';
 export * from './runs';
+export * from './extraction';
+export * from './verificationReport';

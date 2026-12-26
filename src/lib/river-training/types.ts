@@ -94,4 +94,6 @@ export interface MethodologyDefinition {
   steps: readonly CalculationStep[];
   tables?: readonly LookupTable[];
   conditions?: readonly ConditionDefinition[];
+  /** What the source takes for granted. Reported, not calculated. */
+  assumptions?: readonly { text: string; source: SourceReference }[];
 }
