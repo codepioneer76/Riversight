@@ -102,7 +102,7 @@ const EMPTY: TelemetryState = { ...TIMELINE, isLive: true, playing: false, condi
 const listeners = new Set<() => void>();
 let state: TelemetryState = EMPTY;
 let loaded = false;
-let timer: ReturnType<typeof setInterval> | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
 /** Live readings are kept while the record is on screen. */
 let live: Pick<TelemetryState, 'history' | 'events' | 'confirmed'> = { history: {}, events: [], confirmed: {} };
 const acknowledged = new Set<string>(), resolved = new Set<string>();
@@ -226,9 +226,21 @@ function fit(s: Span, a: Archive): Span {
 
 /* ---------- clock ---------- */
 
+/** Playing moves the clock ten times a second, or less often where a page takes longer to draw, so that at least half of the time stays free. */
+const TICK = 100, MOST_STEP = 1000;
+export const nextTick = (cost: number) => Math.max(TICK - cost, cost);
 let position = 0;
-function tick() {
-  position += state.speed * HOUR * 0.1;
+function run() {
+  const began = performance.now();
+  tick(Math.min(MOST_STEP, began - ticked));
+  ticked = began;
+  if (!state.playing) return;
+  // The page is drawn before the next task starts, so this measures the whole cost of one step.
+  timer = setTimeout(() => { timer = setTimeout(run, nextTick(performance.now() - began)); }, 0);
+}
+let ticked = 0;
+function tick(elapsed: number) {
+  position += state.speed * HOUR * (elapsed / 1000);
   if (position >= state.to) { setRecord({ cursor: state.to, playing: false }); stop(); save(); return; }
   const cursor = snap(position, state.archive);
   if (cursor !== state.cursor) setRecord({ cursor });
@@ -236,10 +248,11 @@ function tick() {
 function start() {
   if (timer || listeners.size === 0) return;
   if (state.mode === 'live' && state.isLive) timer = setInterval(advance, TELEMETRY_UPDATE_INTERVAL);
-  if (state.mode !== 'live' && state.playing) { position = state.cursor; timer = setInterval(tick, 100); }
+  if (state.mode !== 'live' && state.playing) { position = state.cursor; ticked = performance.now(); timer = setTimeout(run, TICK); }
 }
 function stop() {
-  if (timer) clearInterval(timer);
+  // One kind of timer may be cleared by either function.
+  if (timer) clearTimeout(timer);
   timer = null;
 }
 const restart = () => { stop(); start(); };

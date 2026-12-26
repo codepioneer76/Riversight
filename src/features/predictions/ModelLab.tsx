@@ -15,7 +15,7 @@ import type { ThresholdMetric } from '@/config/demoThresholds';
 import { useForecastSetup, type ForecastSetup } from '@/data/forecastStore';
 import { MAX_MODELS, modelCollection, useModels } from '@/data/modelStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
+import { useCursor, useDataLabel, useTelemetryFrame } from '@/hooks/useTelemetry';
 import { buildModel, refKey, refLabel, refMetric, verdict, type SeriesRef, type TrainedModel } from '@/lib/analysis/models';
 import { MODEL_LIMITS } from '@/lib/analysis/regression';
 import { SENSOR_METRICS } from '@/lib/constants';
@@ -29,7 +29,7 @@ import { axisLabel, axisTicks, formatMoment, formatSpan } from '@/lib/timeAxis';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
-import { useApplied } from './useApplied';
+import { useApplied, useLater } from './useApplied';
 import { PICK, ViewSwitch } from './ViewSwitch';
 
 const TEXT = 'Models trained here on the synthetic record have learned drawn curves, not a river.';
@@ -44,7 +44,7 @@ function Verdict({ m }: { m: TrainedModel }) {
 
 /** Trains a linear model on the series that are loaded, tests it on a later part, and keeps a register of what was trained. */
 export default function ModelLab() {
-  const t = useTelemetryState(), label = useDataLabel(TEXT), { stationId, update } = useWorkspace(), models = useModels(), setup = useForecastSetup();
+  const t = useTelemetryFrame(), label = useDataLabel(TEXT), { stationId, update } = useWorkspace(), models = useModels(), setup = useForecastSetup();
   const m = SENSOR_METRICS.find((x) => x.key === t.metric)!, usable = t.stations.filter((s) => s.status === 'active' && s.sensors.includes(m.key)), station = usable.find((s) => s.id === stationId) ?? usable[0];
   const [openId, setOpenId] = useState<string | null>(null), current = models.find((x) => x.id === openId) ?? models[0];
   const pickers = <><ViewSwitch />
@@ -56,7 +56,7 @@ export default function ModelLab() {
         {station ? <Train key={`${t.archive.kind}:${station.id}:${m.key}`} archive={t.archive} target={{ stationId: station.id, station: station.name, metric: m.key }} from={t.from} to={t.to} setup={setup} count={models.length} onDone={setOpenId} />
           : <Pane title="Train a model"><p className="type-body text-ink-2">No station here measures {m.label.toLowerCase()}. Choose another measure.</p></Pane>}
         {models.length > 0 && <Register models={models} openId={current?.id} onOpen={setOpenId} />}
-        {current && <Opened key={current.id} m={current} archive={t.archive} cursor={t.cursor} models={models} />}
+        {current && <Opened key={current.id} m={current} archive={t.archive} models={models} />}
       </PaneGrid>
       {current && <Facts m={current} />}
     </Workspace>
@@ -64,7 +64,7 @@ export default function ModelLab() {
 }
 
 function Train({ archive, target, from, to, setup, count, onDone }: { archive: Archive; target: SeriesRef; from: number; to: number; setup: ReturnType<typeof useForecastSetup>; count: number; onDone: (id: string) => void }) {
-  const { every, split, lags, config, change, configure } = setup, stations = useTelemetryState().stations;
+  const { every, split, lags, config, change, configure } = setup, stations = useTelemetryFrame().stations;
   const native = archive.step(target.stationId, target.metric), step = every === 'hour' ? Math.max(HOUR, native) : every === 'day' ? Math.max(DAY, native) : native, unit = step === HOUR ? 'h' : step === DAY ? 'd' : '';
   const [inputs, setInputs] = useState<SeriesRef[]>([target]), [adding, setAdding] = useState(''), [name, setName] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const choices = stations.filter((s) => s.status === 'active').flatMap((s) => archive.metrics(s.id).map((metric): SeriesRef => ({ stationId: s.id, station: s.name, metric }))).filter((r) => !inputs.some((i) => refKey(i) === refKey(r)));
@@ -128,11 +128,9 @@ function Register({ models, openId, onOpen }: { models: TrainedModel[]; openId?:
   );
 }
 
-function Opened({ m, archive, cursor, models }: { m: TrainedModel; archive: Archive; cursor: number; models: TrainedModel[] }) {
-  const { problem, grids, later, forecast } = useApplied(m, archive, cursor), x = refMetric(m.target), h = m.model.horizon, unit = steps(m.step), v = verdict(m), [asking, setAsking] = useState(false);
-  const leads = [...new Set([Math.ceil(h / 4), Math.ceil(h / 2), h])], best = m.simple.find((s) => s.label === v.best.label);
-  // Every model kept that was judged on an overlapping test part for the same series.
-  const judged = models.filter((o) => refKey(o.target) === refKey(m.target) && o.data.kind === m.data.kind && o.test.from <= m.test.to && o.test.to >= m.test.from).length;
+/** The forecast from where the clock stands. Only this is drawn again when the clock moves. */
+function FromHere({ m, archive }: { m: TrainedModel; archive: Archive }) {
+  const { problem, grids, forecast } = useApplied(m, archive, useCursor()), x = refMetric(m.target), h = m.model.horizon, [asking, setAsking] = useState(false);
   const rows: BandRow[] = !forecast || !grids ? [] : (() => {
     const o = Math.round((forecast.at - grids.start) / m.step), before = Math.max(0, o - Math.max(72, h * 2)), real = (i: number) => (Number.isFinite(grids.target[i]) ? grids.target[i] : null), last = grids.target[o];
     return [...Array.from({ length: o - before }, (_, i) => ({ x: grids.start + (before + i) * m.step, band: null, value: null, other: real(before + i) })), { x: forecast.at, band: [last, last], value: last, other: last },
@@ -140,21 +138,31 @@ function Opened({ m, archive, cursor, models }: { m: TrainedModel; archive: Arch
   })();
   const seen = forecast && forecast.at < m.test.from, saveCsv = () => forecast && downloadText(fileName(`${m.name} forecast`, 'csv'), toCsv(['time', 'lead', 'forecast', 'low', 'high', 'actual', 'unit', 'model', 'model_id', 'made_at', 'trained_on'], forecast.values.map((f, i) => [exportTime(forecast.at + (i + 1) * m.step), i + 1, f, f + m.validation[i].low, f + m.validation[i].high, forecast.actual[i] ?? '', x.unit, m.name, m.id, exportTime(forecast.at), m.data.kind === 'simulated' ? 'simulated readings' : 'imported readings'])), 'text/csv');
   const saveModel = () => downloadText(fileName(`${m.name} model`, 'json'), JSON.stringify({ application: `RIVERSIGHT ${siteConfig.version}`, warning: WARNING, how: 'forecast(lead) = last reading + offset + sum of weight × (feature − mean) / sd. Features of each series: its value now, then its value now minus each earlier value.', ...m }, null, 1), 'application/json');
+  return (
+    <Pane title={m.name} note={forecast ? `Forecast from ${formatMoment(forecast.at)}` : undefined} actions={<><Button className="h-8" disabled={!forecast} onClick={saveCsv}><Download size={14} aria-hidden />Forecast CSV</Button><Button className="h-8" onClick={saveModel}><Download size={14} aria-hidden />Model file</Button>
+      {asking ? <><Button className="h-8" variant="danger" onClick={() => void modelCollection.remove(m.id)}>Delete this model</Button><Button className="h-8" onClick={() => setAsking(false)}>Keep it</Button></> : <Button className="h-8" onClick={() => setAsking(true)}>Delete</Button>}</>}>
+      {problem ? <p role="status" className="type-body text-ink-2">{problem} Its test results are below.</p> : !forecast ? <p role="status" className="type-body text-ink-2">No forecast from here: a reading it needs is missing. Move the clock.</p> : <>
+        <LineKey series={[{ key: 'a', name: 'Forecast', color: SERIES[0] }, { key: 'b', name: m.data.kind === 'imported' ? 'Your readings' : 'What the record shows', color: SERIES[1], dashed: true }]} />
+        <BandChart rows={rows} bandName="8 in 10 validation errors" valueName="Forecast" otherName="Readings" unit={x.unit} decimals={x.decimals} xFormat={formatMoment} tickFormat={(k) => axisLabel(k, rows[0].x, rows[rows.length - 1].x)} xTicks={axisTicks(rows[0].x, rows[rows.length - 1].x)} vLine={forecast.at} height={290} />
+        <div className="type-body mt-2 max-w-[80ch] space-y-1 text-ink-2">
+          {seen && <p>This start lies in the period that the model was trained on, so the fit looks better than it is. The test below is the fair measure.</p>}
+          {forecast.unseen.length > 0 && <p className="text-ink"><Status tone="warn">Outside its training</Status> {forecast.unseen.map(refLabel).join(' and ')} {forecast.unseen.length === 1 ? 'is' : 'are'} beyond anything in the training period. Do not rely on this forecast.</p>}
+        </div>
+        <div className="mt-2 max-w-xl"><RangeField label="Forecast made after value number" unit="" min={Math.min(m.model.lags, grids!.target.length)} max={grids!.target.length} step={1} value={Math.round((forecast.at - grids!.start) / m.step) + 1} onChange={(n) => telemetryStore.seek(grids!.start + (n - 1) * m.step)} /></div>
+      </>}
+    </Pane>
+  );
+}
+
+function Opened({ m, archive, models }: { m: TrainedModel; archive: Archive; models: TrainedModel[] }) {
+  const { problem, later } = useLater(m, archive), x = refMetric(m.target), h = m.model.horizon, unit = steps(m.step), v = verdict(m);
+  const leads = [...new Set([Math.ceil(h / 4), Math.ceil(h / 2), h])], best = m.simple.find((s) => s.label === v.best.label);
+  // Every model kept that was judged on an overlapping test part for the same series.
+  const judged = models.filter((o) => refKey(o.target) === refKey(m.target) && o.data.kind === m.data.kind && o.test.from <= m.test.to && o.test.to >= m.test.from).length;
   const method = (name: string, mae: (lead: number) => number, end: { rmse: number; bias: number }, strong = false) => <tr key={name}><RowHead className={strong ? 'font-semibold' : undefined}>{name}</RowHead>{leads.map((l) => <Cell key={l} numeric className={strong ? 'font-semibold' : undefined}>{fixed(mae(l), x.decimals + 1)}</Cell>)}<Cell numeric>{fixed(end.rmse, x.decimals + 1)}</Cell><Cell numeric>{fixed(end.bias, x.decimals + 1)}</Cell></tr>;
   return (
     <>
-      <Pane title={m.name} note={forecast ? `Forecast from ${formatMoment(forecast.at)}` : undefined} actions={<><Button className="h-8" disabled={!forecast} onClick={saveCsv}><Download size={14} aria-hidden />Forecast CSV</Button><Button className="h-8" onClick={saveModel}><Download size={14} aria-hidden />Model file</Button>
-        {asking ? <><Button className="h-8" variant="danger" onClick={() => void modelCollection.remove(m.id)}>Delete this model</Button><Button className="h-8" onClick={() => setAsking(false)}>Keep it</Button></> : <Button className="h-8" onClick={() => setAsking(true)}>Delete</Button>}</>}>
-        {problem ? <p role="status" className="type-body text-ink-2">{problem} Its test results are below.</p> : !forecast ? <p role="status" className="type-body text-ink-2">No forecast from here: a reading it needs is missing. Move the clock.</p> : <>
-          <LineKey series={[{ key: 'a', name: 'Forecast', color: SERIES[0] }, { key: 'b', name: m.data.kind === 'imported' ? 'Your readings' : 'What the record shows', color: SERIES[1], dashed: true }]} />
-          <BandChart rows={rows} bandName="8 in 10 validation errors" valueName="Forecast" otherName="Readings" unit={x.unit} decimals={x.decimals} xFormat={formatMoment} tickFormat={(k) => axisLabel(k, rows[0].x, rows[rows.length - 1].x)} xTicks={axisTicks(rows[0].x, rows[rows.length - 1].x)} vLine={forecast.at} height={290} />
-          <div className="type-body mt-2 max-w-[80ch] space-y-1 text-ink-2">
-            {seen && <p>This start lies in the period that the model was trained on, so the fit looks better than it is. The test below is the fair measure.</p>}
-            {forecast.unseen.length > 0 && <p className="text-ink"><Status tone="warn">Outside its training</Status> {forecast.unseen.map(refLabel).join(' and ')} {forecast.unseen.length === 1 ? 'is' : 'are'} beyond anything in the training period. Do not rely on this forecast.</p>}
-          </div>
-          <div className="mt-2 max-w-xl"><RangeField label="Forecast made after value number" unit="" min={Math.min(m.model.lags, grids!.target.length)} max={grids!.target.length} step={1} value={Math.round((forecast.at - grids!.start) / m.step) + 1} onChange={(n) => telemetryStore.seek(grids!.start + (n - 1) * m.step)} /></div>
-        </>}
-      </Pane>
+      <FromHere m={m} archive={archive} />
       <PaneGrid className="xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Pane title="Test on readings it had not seen" note={`Mean absolute error in ${x.unit}. ${m.result.runs} forecasts, ${formatSpan(m.test.from, m.test.to)}.`} pad={false}>
           <Table inset caption="Error of the model and of simple methods" columns={[{ label: 'Method' }, ...leads.map((l) => ({ label: `${l} ahead`, numeric: true })), { label: 'RMSE', numeric: true }, { label: 'Bias', numeric: true }]}>

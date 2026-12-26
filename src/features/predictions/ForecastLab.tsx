@@ -15,14 +15,15 @@ import { siteConfig } from '@/config/siteConfig';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import { useForecastSetup, type ForecastSetup } from '@/data/forecastStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
-import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
-import { FORECAST_METHODS, backtest, skill, tune, type ForecastConfig } from '@/lib/analysis/forecast';
+import { useCursor, useDataLabel, useTelemetryFrame } from '@/hooks/useTelemetry';
+import { FORECAST_METHODS, backtest, skill, tune, type Backtest, type ForecastConfig, type ForecastMethod } from '@/lib/analysis/forecast';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
 import { NATURES } from '@/lib/datasets/dataset';
 import { downloadText } from '@/lib/download';
 import { exportTime, fixed, formatDuration } from '@/lib/formatters';
-import { pointsOf, toGrid } from '@/lib/series/archive';
+import { pointsOf, toGrid, type ArchiveSource } from '@/lib/series/archive';
+import type { Station } from '@/types/station';
 import { DAY, HOUR } from '@/lib/simulation/record';
 import { axisLabel, axisTicks, formatMoment, formatSpan } from '@/lib/timeAxis';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
@@ -41,7 +42,8 @@ export default function ForecastLab() {
 }
 
 function MethodLab() {
-  const t = useTelemetryState();
+  // Everything here but the forecast itself stays as it is while the clock plays.
+  const t = useTelemetryFrame();
   const label = useDataLabel(TEXT);
   const { stationId, update } = useWorkspace();
   const { method: methodId, every, split, tuned, config, change, configure, restore } = useForecastSetup();
@@ -77,41 +79,19 @@ function MethodLab() {
   if (values.length < need) return <Workspace title="Forecast lab" data={label} toolbar={pickers}><p role="alert" className="type-body mb-4 max-w-[75ch] text-ink">{grid || values.length ? `This series has ${values.length} ${steps}. A forecast needs at least ${need}: ${window} past values and ${horizon} ahead.` : 'This series is too short, or so long at this spacing that every change would be slow. Choose a mean of each hour or day.'}</p><Config {...{ every, split, tuned, config, change, configure }} steps={steps} unit={unit} /></Workspace>;
 
   const chosen = tests.find((x) => x.method.id === methodId)!, { method, config: used, train, test } = chosen, reference = tests[0];
-  const lo = Math.max(window, method.needs(used));
-  const origin = Math.min(values.length - 1, Math.max(lo - 1, index(t.cursor))), at = (i: number) => start + i * step;
-  const past = values.slice(origin - lo + 1, origin + 1), whole = past.length === lo && past.every(Number.isFinite);
-  const predicted = whole ? method.predict(past, used) : [];
-  const real = (i: number) => (Number.isFinite(values[i]) ? values[i] : null);
-  const before = Math.max(0, origin - Math.max(72, horizon * 2));
-  const rows: BandRow[] = [
-    ...Array.from({ length: origin - before }, (_, i) => ({ x: at(before + i), band: null, value: null, other: real(before + i) })),
-    { x: at(origin), band: whole ? [values[origin], values[origin]] : null, value: whole ? values[origin] : null, other: real(origin) },
-    ...Array.from({ length: horizon }, (_, i): BandRow => { const e = train.byLead[i], v = predicted[i]; return { x: at(origin + 1 + i), band: whole && e && Number.isFinite(e.low) ? [v + e.low, v + e.high] : null, value: whole ? v : null, other: real(origin + 1 + i) }; }),
-  ];
+  const at = (i: number) => start + i * step, seriesName = t.mode === 'data' ? 'Your readings' : 'What the record shows';
   const leads = [...new Set([Math.ceil(horizon / 4), Math.ceil(horizon / 2), horizon])];
-  const known = predicted.flatMap((v, i) => (Number.isFinite(values[origin + 1 + i]) ? [Math.abs(v - values[origin + 1 + i])] : []));
   const best = test.runs ? leads.map((h) => tests.filter((x) => x.test.runs).reduce((a, b) => (b.test.byLead[h - 1].mae < a.test.byLead[h - 1].mae ? b : a)).method.id) : [];
-  const beyond = origin + horizon >= values.length, sources = archive.sources(station.id).filter((s) => s.metrics.includes(m.key));
+  const sources = archive.sources(station.id).filter((s) => s.metrics.includes(m.key));
   const facts = { application: `RIVERSIGHT ${siteConfig.version}`, station: station.name, code: station.code, measure: m.key, unit: m.unit, data: t.mode === 'data' ? 'imported by the user' : 'simulated', sources: sources.map((s) => ({ name: s.name, source: s.source, nature: s.nature })), seriesStep: formatDuration(step), method: method.label, settings: used, settingsChosen: tuned && chosen.tried ? `best of ${chosen.tried} on the training part` : 'by the user', trainingPart: { from: exportTime(at(first)), to: exportTime(at(cut)) }, testPart: { from: exportTime(at(cut)), to: exportTime(at(last - 1)) }, forecastsTested: test.runs };
 
-  const exportForecast = (json: boolean) => {
-    const list = predicted.map((v, i) => { const e = train.byLead[i]; return { time: exportTime(at(origin + 1 + i)), lead: i + 1, forecast: v, low: e ? v + e.low : null, high: e ? v + e.high : null, actual: real(origin + 1 + i) }; });
-    if (json) return downloadText('Forecast.json', JSON.stringify({ ...facts, madeAt: exportTime(at(origin)), warning: 'Exploratory statistics. Not a flood or navigation warning.', forecast: list, testErrors: test.byLead }, null, 1), 'application/json');
-    downloadText('Forecast.csv', toCsv(['time', 'lead', 'forecast', 'low', 'high', 'actual', 'unit', 'method', 'made_at', 'data'], list.map((x) => [x.time, x.lead, x.forecast, x.low ?? '', x.high ?? '', x.actual ?? '', m.unit, method.label, exportTime(at(origin)), facts.data])), 'text/csv');
-  };
   const exportTest = () => downloadText('Forecast test.csv', toCsv(['method', 'lead', 'step', 'mean_absolute_error', 'rmse', 'bias', 'error_p10', 'error_p90', 'unit', 'forecasts', 'data'], tests.flatMap((x) => x.test.byLead.map((l) => [x.method.label, l.lead, formatDuration(step), l.mae, l.rmse, l.bias, l.low, l.high, m.unit, l.count, facts.data]))), 'text/csv');
 
   return (
     <Workspace title="Forecast lab" data={label}
-      toolbar={<>{pickers}<Button disabled={!whole} onClick={() => exportForecast(false)}><Download size={15} aria-hidden />Forecast CSV</Button><Button disabled={!whole} onClick={() => exportForecast(true)}>JSON</Button><Button disabled={!test.runs} onClick={exportTest}><Download size={15} aria-hidden />Export test</Button></>}>
+      toolbar={<>{pickers}<Button disabled={!test.runs} onClick={exportTest}><Download size={15} aria-hidden />Export test</Button></>}>
       <PaneGrid className="-m-4 lg:-m-5">
-        <Pane title={`${m.label}, ${horizon} ${steps} from ${formatMoment(at(origin))}`} note={`${station.name}.${beyond ? ' Part of this lies after the last reading, so nothing can check it yet.' : ''}`}
-          actions={<ToggleGroup label="Method" options={FORECAST_METHODS.map((x) => ({ value: x.id, label: x.label }))} selected={[methodId]} onToggle={(id) => change({ method: id })} />}>
-          <LineKey series={[{ key: 'a', name: 'Forecast', color: SERIES[0] }, { key: 'b', name: t.mode === 'data' ? 'Your readings' : 'What the record shows', color: SERIES[1], dashed: true }]} />
-          <BandChart rows={rows} bandName="8 in 10 training errors" valueName="Forecast" otherName="Readings" unit={m.unit} decimals={m.decimals} xFormat={formatMoment} tickFormat={(x) => axisLabel(x, rows[0].x, rows[rows.length - 1].x)} xTicks={axisTicks(rows[0].x, rows[rows.length - 1].x)} vLine={at(origin)} height={290} />
-          {!whole && <p role="alert" className="type-body text-ink">No forecast from here: a reading is missing in the {lo} values before it. Move the start.</p>}
-          <div className="mt-2 max-w-xl"><RangeField label="Forecast made after value number" unit="" min={lo} max={values.length} step={1} value={origin + 1} onChange={(n) => telemetryStore.seek(at(n - 1))} /></div>
-        </Pane>
+        <Made {...{ chosen, facts, values, start, step, unit, steps, horizon, window, tuned, sources, seriesName, m, station, methodId }} onMethod={(method) => change({ method })} />
         <PaneGrid className="xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Pane title="Error on the test part" note={`Mean absolute error in ${m.unit}. ${test.runs} forecasts from ${formatSpan(at(cut), at(Math.max(cut, last - 1)))}, which no setting has seen.`} pad={false}>
             {test.runs === 0 || train.runs === 0 ? <p className="type-body p-4 text-ink-2">{test.skipped + train.skipped > 0 ? `${test.skipped + train.skipped} start times were passed over because a reading before them is missing. ` : ''}The range is too short for these settings. Widen it on the timeline, or use fewer past values.</p> : (
@@ -130,6 +110,46 @@ function MethodLab() {
         </PaneGrid>
         <Pane title="Settings" actions={<Button className="h-8" onClick={restore}>Restore starting values</Button>}><Config {...{ every, split, tuned, config, change, configure }} steps={steps} unit={unit} /></Pane>
       </PaneGrid>
+    </Workspace>
+  );
+}
+
+type Test = { method: ForecastMethod; config: ForecastConfig; tried: number; train: Backtest; test: Backtest };
+interface MadeProps {
+  chosen: Test; facts: Record<string, unknown> & { data: string }; values: number[]; start: number; step: number; unit: string; steps: string; horizon: number; window: number; tuned: boolean; sources: ArchiveSource[]; seriesName: string;
+  m: (typeof SENSOR_METRICS)[number]; station: Station; methodId: string; onMethod: (id: string) => void;
+}
+/** The forecast from where the clock stands. Only this is drawn again when the clock moves. */
+function Made({ chosen, facts, values, start, step, unit, steps, horizon, window, tuned, sources, seriesName, m, station, methodId, onMethod }: MadeProps) {
+  const cursor = useCursor(), { method, config: used, train, test } = chosen, at = (i: number) => start + i * step, index = (time: number) => Math.min(values.length, Math.max(0, Math.round((time - start) / step)));
+  const lo = Math.max(window, method.needs(used));
+  const origin = Math.min(values.length - 1, Math.max(lo - 1, index(cursor)));
+  const past = values.slice(origin - lo + 1, origin + 1), whole = past.length === lo && past.every(Number.isFinite);
+  const predicted = whole ? method.predict(past, used) : [];
+  const real = (i: number) => (Number.isFinite(values[i]) ? values[i] : null);
+  const before = Math.max(0, origin - Math.max(72, horizon * 2));
+  const rows: BandRow[] = [
+    ...Array.from({ length: origin - before }, (_, i) => ({ x: at(before + i), band: null, value: null, other: real(before + i) })),
+    { x: at(origin), band: whole ? [values[origin], values[origin]] : null, value: whole ? values[origin] : null, other: real(origin) },
+    ...Array.from({ length: horizon }, (_, i): BandRow => { const e = train.byLead[i], v = predicted[i]; return { x: at(origin + 1 + i), band: whole && e && Number.isFinite(e.low) ? [v + e.low, v + e.high] : null, value: whole ? v : null, other: real(origin + 1 + i) }; }),
+  ];
+  const known = predicted.flatMap((v, i) => (Number.isFinite(values[origin + 1 + i]) ? [Math.abs(v - values[origin + 1 + i])] : []));
+  const beyond = origin + horizon >= values.length;
+  const exportForecast = (json: boolean) => {
+    const list = predicted.map((v, i) => { const e = train.byLead[i]; return { time: exportTime(at(origin + 1 + i)), lead: i + 1, forecast: v, low: e ? v + e.low : null, high: e ? v + e.high : null, actual: real(origin + 1 + i) }; });
+    if (json) return downloadText('Forecast.json', JSON.stringify({ ...facts, madeAt: exportTime(at(origin)), warning: 'Exploratory statistics. Not a flood or navigation warning.', forecast: list, testErrors: test.byLead }, null, 1), 'application/json');
+    downloadText('Forecast.csv', toCsv(['time', 'lead', 'forecast', 'low', 'high', 'actual', 'unit', 'method', 'made_at', 'data'], list.map((x) => [x.time, x.lead, x.forecast, x.low ?? '', x.high ?? '', x.actual ?? '', m.unit, method.label, exportTime(at(origin)), facts.data])), 'text/csv');
+  };
+  return (
+    <>
+        <Pane title={`${m.label}, ${horizon} ${steps} from ${formatMoment(at(origin))}`} note={`${station.name}.${beyond ? ' Part of this lies after the last reading, so nothing can check it yet.' : ''}`}
+          actions={<><ToggleGroup label="Method" options={FORECAST_METHODS.map((x) => ({ value: x.id, label: x.label }))} selected={[methodId]} onToggle={onMethod} />
+            <Button className="h-8" disabled={!whole} onClick={() => exportForecast(false)}><Download size={14} aria-hidden />Forecast CSV</Button><Button className="h-8" disabled={!whole} onClick={() => exportForecast(true)}>JSON</Button></>}>
+          <LineKey series={[{ key: 'a', name: 'Forecast', color: SERIES[0] }, { key: 'b', name: seriesName, color: SERIES[1], dashed: true }]} />
+          <BandChart rows={rows} bandName="8 in 10 training errors" valueName="Forecast" otherName="Readings" unit={m.unit} decimals={m.decimals} xFormat={formatMoment} tickFormat={(x) => axisLabel(x, rows[0].x, rows[rows.length - 1].x)} xTicks={axisTicks(rows[0].x, rows[rows.length - 1].x)} vLine={at(origin)} height={290} />
+          {!whole && <p role="alert" className="type-body text-ink">No forecast from here: a reading is missing in the {lo} values before it. Move the start.</p>}
+          <div className="mt-2 max-w-xl"><RangeField label="Forecast made after value number" unit="" min={lo} max={values.length} step={1} value={origin + 1} onChange={(n) => telemetryStore.seek(at(n - 1))} /></div>
+        </Pane>
       <Inspector title={method.label} subtitle={method.about(used)}>
         <InspectorSection title="This forecast"><PropertyList items={[['Made after', formatMoment(at(origin))], [`At ${horizon} ${unit || 'steps'}`, whole ? fixed(predicted[horizon - 1], m.decimals) : '–', m.unit], ['Mean error so far', known.length ? fixed(known.reduce((a, b) => a + b, 0) / known.length, m.decimals + 1) : 'Unknown', m.unit], ['Training forecasts', train.runs], ['Test forecasts', test.runs], ...(test.skipped + train.skipped ? [['Passed over, gaps', test.skipped + train.skipped] as [string, number]] : [])]} />
           {tuned && chosen.tried > 0 && <p className="type-caption mt-2 text-ink-2">Constants are the best of {chosen.tried} combinations on the training part.</p>}</InspectorSection>
@@ -137,7 +157,7 @@ function MethodLab() {
         <InspectorSection title="How it is tested"><p className="type-caption text-ink-2">The chosen range is cut in two by time. Constants and the band come from the earlier part. Forecasts are then repeated through the later part, each seeing only the values before it, and compared with what followed.</p></InspectorSection>
         <InspectorSection title="Not a warning"><p className="type-caption text-ink-2">These are exploratory statistics with no river physics. Do not use them for flood or navigation decisions.</p></InspectorSection>
       </Inspector>
-    </Workspace>
+    </>
   );
 }
 
