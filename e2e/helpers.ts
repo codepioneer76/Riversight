@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Response } from '@playwright/test';
+
+/** True once React runs the page. Before that a list can be changed, but nothing hears it, which only a test is quick enough to notice. */
+const running = () => ['main h1', 'header button', 'footer a'].every((q) => { const e = document.querySelector(q); return !e || Object.keys(e).some((k) => k.startsWith('__reactProps')); });
 
 /** No test may cause an error in the page, and none asks the real map service for tiles. */
 export const test = base.extend<{ errors: string[] }>({
@@ -8,6 +11,10 @@ export const test = base.extend<{ errors: string[] }>({
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text().slice(0, 300)); });
     await page.route('**://tile.openstreetmap.org/**', (r) => r.abort());
+    for (const name of ['goto', 'reload'] as const) {
+      const plain = page[name].bind(page) as (...a: unknown[]) => Promise<Response | null>;
+      Object.assign(page, { [name]: async (...a: unknown[]) => { const r = await plain(...a); await page.waitForFunction(running, undefined, { timeout: 10_000 }); return r; } });
+    }
     await use(errors);
     expect(errors).toEqual([]);
   }, { auto: true }],
