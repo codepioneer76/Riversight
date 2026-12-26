@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import BandChart, { type BandRow } from '@/components/charts/BandChart';
 import LinesChart, { LineKey } from '@/components/charts/LinesChart';
@@ -16,7 +16,7 @@ import { useForecastSetup, type ForecastSetup } from '@/data/forecastStore';
 import { MAX_MODELS, modelCollection, useModels } from '@/data/modelStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
-import { applyModel, buildModel, gridsFor, refKey, refLabel, refMetric, testLater, unusable, verdict, type SeriesRef, type TrainedModel } from '@/lib/analysis/models';
+import { buildModel, refKey, refLabel, refMetric, verdict, type SeriesRef, type TrainedModel } from '@/lib/analysis/models';
 import { MODEL_LIMITS } from '@/lib/analysis/regression';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
@@ -29,6 +29,7 @@ import { axisLabel, axisTicks, formatMoment, formatSpan } from '@/lib/timeAxis';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
+import { useApplied } from './useApplied';
 import { PICK, ViewSwitch } from './ViewSwitch';
 
 const TEXT = 'Models trained here on the synthetic record have learned drawn curves, not a river.';
@@ -125,13 +126,6 @@ function Register({ models, openId, onOpen }: { models: TrainedModel[]; openId?:
       </Table>
     </Pane>
   );
-}
-
-function useApplied(m: TrainedModel, archive: Archive, cursor: number) {
-  const problem = useMemo(() => unusable(m, archive), [m, archive]);
-  const grids = useMemo(() => (problem ? null : gridsFor(archive, m.target, m.inputs, m.step)), [m, archive, problem]);
-  const later = useMemo(() => (grids ? testLater(m, grids) : null), [m, grids]);
-  return { problem, grids, later, forecast: useMemo(() => (grids ? applyModel(m, grids, cursor) : null), [m, grids, cursor]) };
 }
 
 function Opened({ m, archive, cursor, models }: { m: TrainedModel; archive: Archive; cursor: number; models: TrainedModel[] }) {

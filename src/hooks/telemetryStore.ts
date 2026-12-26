@@ -2,13 +2,16 @@ import type { ThresholdMetric } from '@/config/demoThresholds';
 import { mockStations } from '@/data/mockStations';
 import { generateTelemetryReading } from '@/data/mockTelemetry';
 import { readShape } from '@/data/scenarioStore';
+import { alertLogStore, logHandling } from '@/data/alertLogStore';
 import { allDatasets, datasetCollection } from '@/data/datasetStore';
 import { serverStore } from '@/data/serverStore';
 import { QUIET, bookFor, handledStore, ruleStore } from '@/data/ruleStore';
 import { listStations, stationStore } from '@/data/stationStore';
 import { CHART_MAX_POINTS, SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 import { detectEvents, mergeRepeats, scanEvents, stateKey, type ConfirmedStates, type LimitEvent } from '@/lib/events/detect';
+import { describeEvent, isShelved } from '@/lib/events/shelf';
 import { createPersistentStore } from '@/lib/persistentStore';
+import { formatTimestamp } from '@/lib/formatters';
 import { DEMO_BOOK, RULE_LIMITS, type RuleBook } from '@/lib/rules/rules';
 import { firstAt, importedArchive, simulatedArchive, type Archive } from '@/lib/series/archive';
 import { BASELINE, applyCondition, switchCondition, type ConditionId, type ConditionState } from '@/lib/simulation/conditions';
@@ -107,6 +110,11 @@ let imported: Archive | null = null;
 /** Event ids repeat between scenarios, so a handled one is remembered with its scenario. */
 const handledKey = (id: string, a: Archive) => (a.kind === 'simulated' ? `${a.key}/${id}` : id);
 
+/** Which readings a shelf belongs to. */
+export const shelfScope = (mode: FeedMode, a: Archive) => (mode === 'live' ? 'live' : a.kind === 'imported' ? 'data' : a.key);
+/** Notes on each event whether it is set aside. Events that did not change stay the same object. */
+const shelveEvents = (l: LimitEvent[], scope: string): LimitEvent[] => { const { shelves } = alertLogStore.getSnapshot(); return l.map((e) => { const on = isShelved(shelves, scope, e); return on === (e.shelved === true) ? e : { ...e, shelved: on || undefined }; }); };
+
 function publish(next: Partial<TelemetryState>) {
   state = { ...state, ...next };
   listeners.forEach((l) => l());
@@ -139,7 +147,7 @@ function advance() {
     }
     history[station.id] = added.length ? [...past, ...added].slice(-CHART_MAX_POINTS) : past;
   }
-  live = { history, confirmed, events: found.length ? [...found.sort((a, b) => b.timestamp - a.timestamp), ...live.events].slice(0, MAX_EVENTS) : live.events };
+  live = { history, confirmed, events: found.length ? [...shelveEvents(found.sort((a, b) => b.timestamp - a.timestamp), 'live'), ...live.events].slice(0, MAX_EVENTS) : live.events };
   if (state.mode === 'live') publish(live);
 }
 
@@ -172,7 +180,7 @@ function archiveView(t: Pick<TelemetryState, 'cursor' | 'archive' | 'stations' |
       const all = t.archive.rows(s.id), end = firstAt(all, t.cursor + 1), rows = all.slice(Math.max(0, end - CHART_MAX_POINTS), end);
       return [s.id, rows.length && t.cursor - rows[rows.length - 1].timestamp <= STALE_STEPS * t.archive.step(s.id) ? rows : []];
     })),
-    events: mergeRepeats(past, quiet()).map((e) => mark(e, t.archive)).reverse(),
+    events: shelveEvents(mergeRepeats(past, quiet()).map((e) => mark(e, t.archive)).reverse(), shelfScope('record', t.archive)),
     confirmed: Object.fromEntries(past.map((e) => [stateKey(e.stationId, e.metric), e.state])),
   };
 }
@@ -239,7 +247,7 @@ const restart = () => { stop(); start(); };
 function rescanLive() {
   // New rules judge the readings already on screen, not only the next ones.
   const stations = reporting(), events = stations.flatMap((s) => scanEvents(s, live.history[s.id] ?? [], state.rules)).sort((a, b) => a.timestamp - b.timestamp);
-  live = { ...live, events: events.map((e) => (acknowledged.has(e.id) || resolved.has(e.id) ? { ...e, acknowledged: true, ...(resolved.has(e.id) && { resolved: true }) } : e)).reverse(), confirmed: Object.fromEntries(events.map((e) => [stateKey(e.stationId, e.metric), e.state])) };
+  live = { ...live, events: shelveEvents(events.map((e) => (acknowledged.has(e.id) || resolved.has(e.id) ? { ...e, acknowledged: true, ...(resolved.has(e.id) && { resolved: true }) } : e)).reverse(), 'live'), confirmed: Object.fromEntries(events.map((e) => [stateKey(e.stationId, e.metric), e.state])) };
 }
 
 function load() {
@@ -253,6 +261,13 @@ function load() {
   if (state.mode === 'record') state = { ...state, ...archiveView(state) };
   stationStore.subscribe(() => { serverStore.rebuild(); rebuild(); });
   ruleStore.subscribe(() => { rebuild(); rescanLive(); if (state.mode === 'live') publish(live); });
+  let shelves = alertLogStore.getSnapshot().shelves;
+  alertLogStore.subscribe(() => {
+    if (alertLogStore.getSnapshot().shelves === shelves) return;
+    shelves = alertLogStore.getSnapshot().shelves;
+    live = { ...live, events: shelveEvents(live.events, 'live') };
+    publish(state.mode === 'live' ? live : archiveView(state));
+  });
   // An imported file comes first: where a file and the server both hold a measure of a station, the file is shown.
   const gather = () => { imported = importedArchive([...allDatasets(), ...serverStore.datasets()]); };
   datasetCollection.subscribe(() => { gather(); rebuild(); });
@@ -262,6 +277,8 @@ function load() {
 }
 
 function handle(ids: string[], close: boolean) {
+  const about = state.events.filter((e) => ids.includes(e.id)), first = about[0];
+  if (first) logHandling(close ? 'resolved' : 'acknowledged', `${state.allStations.find((s) => s.id === first.stationId)?.name ?? first.stationId}, ${describeEvent(first)}, ${formatTimestamp(first.timestamp)}${about.length > 1 ? `, and ${about.length - 1} more` : ''}${state.archive.kind === 'simulated' ? ' (simulated)' : ''}`);
   const set = new Set(ids), a = state.archive;
   const change = (l: LimitEvent[]) => l.map((e) => (set.has(e.id) ? { ...e, acknowledged: true, ...(close && { resolved: true }) } : e));
   for (const id of ids) { const k = state.mode === 'live' ? id : handledKey(id, a); acknowledged.add(k); if (close) resolved.add(k); }

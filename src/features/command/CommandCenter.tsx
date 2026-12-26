@@ -1,23 +1,27 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, GripVertical, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import Status from '@/components/ui/Status';
 import ToggleGroup from '@/components/ui/ToggleGroup';
 import type { ThresholdMetric } from '@/config/demoThresholds';
+import { useBoards } from '@/data/boardStore';
 import { INCIDENT_STATUS, useIncidents } from '@/data/incidentStore';
 import MapKey from '@/features/map/MapKey';
 import { MapView } from '@/features/map/MapFrame';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useDataLabel, useRangeReadings, useTelemetry } from '@/hooks/useTelemetry';
-import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
+import { isOpen } from '@/lib/events/shelf';
 import { formatDuration } from '@/lib/formatters';
 import { formatMoment, formatSpan } from '@/lib/timeAxis';
 import { allStationStates, stationLabels } from '@/lib/stationState';
 import Workspace from '@/workspace/Workspace';
-import { COMMAND_PANELS, DEFAULT_ARRANGEMENT, DOCKED_PANELS, PANEL_WIDTHS, togglePanel, useWorkspace, type CommandPanel } from '@/workspace/workspaceStore';
+import { COMMAND_PANELS, DEFAULT_ARRANGEMENT, DOCKED_PANELS, togglePanel, useWorkspace, type CommandPanel } from '@/workspace/workspaceStore';
+import BoardBar from './BoardBar';
+import BoardView from './BoardView';
+import DockPanel from './DockPanel';
 import EventList from './EventList';
 import NetworkHeat from './NetworkHeat';
 import NetworkMatrix from './NetworkMatrix';
@@ -25,20 +29,18 @@ import StationInspector from './StationInspector';
 import Strips from './Strips';
 
 const PANELS = (Object.keys(COMMAND_PANELS) as CommandPanel[]).map((value) => ({ value, label: COMMAND_PANELS[value] }));
-/** Written out so that Tailwind finds them. */
-const SPAN: Record<number, string> = { 3: 'xl:col-span-3', 4: 'xl:col-span-4', 6: 'xl:col-span-6', 8: 'xl:col-span-8', 9: 'xl:col-span-9', 12: 'xl:col-span-12' };
-
 export default function CommandCenter() {
   const { stationId, panels, widths, update } = useWorkspace();
   const { all, confirmed, events, stations, allStations, mode, cursor, from, to, metric, rules } = useTelemetry(stationId);
   const range = useRangeReadings();
   const incidents = useIncidents().filter((i) => i.status !== 'resolved');
+  const boards = useBoards(), board = boards.list.find((b) => b.id === boards.open);
   const [arranging, setArranging] = useState(false);
-  const [dragged, setDragged] = useState<CommandPanel | null>(null);
+  const [dragged, setDragged] = useState<string | null>(null);
   const station = stations.find((s) => s.id === stationId) ?? stations[0];
   const states = allStationStates(stations, confirmed, all, rules);
   const count = (s: string) => Object.values(states).filter((x) => x === s).length;
-  const open = events.filter((e) => !e.acknowledged);
+  const open = events.filter(isOpen);
   const record = mode !== 'live';
   // Your own stations stay on the map in every view. In the simulated ones they simply have no reading.
   const onMap = [...stations, ...allStations.filter((s) => s.own && !stations.some((x) => x.id === s.id))];
@@ -62,7 +64,7 @@ export default function CommandCenter() {
     events: {
       title: 'Limit events', note: open.length > 0 ? `${open.length} open` : undefined, bodyClass: 'overflow-y-auto',
       actions: open.length > 1 && <Button className="h-8" onClick={() => telemetryStore.acknowledge(open.map((e) => e.id))}>Acknowledge all</Button>,
-      body: <EventList events={events.slice(0, 40)} onSelect={(e) => pick(e.stationId, e.metric)} empty={mode === 'data' ? (rules.rules.length ? 'No rule has been met up to this point. Move the clock forward.' : 'Your data is judged only by rules you write, and there are none yet. Add one in Alerts and incidents.') : record ? 'No limit has been crossed up to this point in the record. Press play, or move the clock to day 36.' : 'No limit has been crossed since you opened the app. Choose another condition in the top bar, or switch to the 90-day record.'} />,
+      body: <EventList events={events.filter((e) => !e.shelved).slice(0, 40)} onSelect={(e) => pick(e.stationId, e.metric)} empty={mode === 'data' ? (rules.rules.length ? 'No rule has been met up to this point. Move the clock forward.' : 'Your data is judged only by rules you write, and there are none yet. Add one in Alerts and incidents.') : record ? 'No limit has been crossed up to this point in the record. Press play, or move the clock to day 36.' : 'No limit has been crossed since you opened the app. Choose another condition in the top bar, or switch to the 90-day record.'} />,
     },
     network: { title: 'Network', note: `Latest value${mode === 'data' ? '' : ' and warning limit'}. Choose a cell to focus it everywhere.`, body: <NetworkMatrix rules={rules} stations={stations} all={all} confirmed={confirmed} stationId={stationId} metric={metric} onPick={pick} /> },
     heat: {
@@ -81,33 +83,24 @@ export default function CommandCenter() {
     },
   };
 
+  if (board) return (
+    <Workspace fill title={board.name} data={label} toolbar={<BoardBar board={board} arranging={arranging} onArrange={setArranging} />}>
+      <BoardView key={board.id} board={board} arranging={arranging} />
+      <StationInspector station={station} />
+    </Workspace>
+  );
   return (
     <Workspace fill title="River Intelligence Command Center"
       data={label}
-      toolbar={<Button aria-pressed={arranging} onClick={() => setArranging(!arranging)}><SlidersHorizontal size={15} aria-hidden />{arranging ? 'Finish arranging' : 'Arrange panels'}</Button>}>
+      toolbar={<><BoardBar arranging={arranging} onArrange={setArranging} /><Button aria-pressed={arranging} onClick={() => setArranging(!arranging)}><SlidersHorizontal size={15} aria-hidden />{arranging ? 'Finish arranging' : 'Arrange panels'}</Button></>}>
       {arranging && <div className="animate-reveal flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-chrome px-4 py-2.5"><ToggleGroup label="Panels to show" options={PANELS} selected={panels} onToggle={togglePanel} /><p className="type-caption text-ink-2">Drag a panel by its title, or use its arrows. Save the result from the Layouts menu.</p><Button className="h-8" onClick={() => update({ panels: DEFAULT_ARRANGEMENT.panels, widths: DEFAULT_ARRANGEMENT.widths })}>Restore original</Button></div>}
       <div className="flex-1 bg-surface lg:overflow-y-auto">
         <div className="grid grid-cols-1 gap-px bg-line xl:grid-cols-12">
           {docked.map((id, i) => {
             const c = content[id]!;
-            // Scrolling lists take the height of the pane beside them instead of setting it.
-            const follows = (id === 'events' || id === 'incidents') && widths[id] < 12;
             return (
-              <section key={id} aria-label={COMMAND_PANELS[id]} draggable={arranging} onDragStart={(e) => { setDragged(id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragged(null)} onDragOver={(e) => { if (dragged) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); if (dragged) move(dragged, id); }}
-                className={cn('flex min-w-0 flex-col bg-surface', SPAN[widths[id]], follows && 'max-h-[460px] xl:max-h-none xl:min-h-[240px] xl:[contain:size]', dragged === id && 'opacity-50', dragged && dragged !== id && 'outline-1 -outline-offset-1 outline-dashed outline-line-strong')}>
-                <div className={cn('flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-1', arranging && 'cursor-grab bg-interactive/50')}>
-                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">{arranging && <GripVertical size={14} aria-hidden className="self-center text-ink-2" />}<h2 className="type-panel text-ink">{c.title}</h2>{c.note && <p className="type-caption text-ink-2">{c.note}</p>}</div>
-                  {arranging ? (
-                    <div className="flex items-center gap-1">
-                      <IconButton label={`Move ${COMMAND_PANELS[id]} earlier`} disabled={i === 0} onClick={() => nudge(id, -1)}><ChevronLeft size={16} /></IconButton>
-                      <IconButton label={`Move ${COMMAND_PANELS[id]} later`} disabled={i === docked.length - 1} onClick={() => nudge(id, 1)}><ChevronRight size={16} /></IconButton>
-                      <select aria-label={`Width of ${COMMAND_PANELS[id]}`} value={widths[id]} onChange={(e) => update({ widths: { ...widths, [id]: Number(e.target.value) } })} className="type-caption h-8 rounded-control border border-line-strong/60 bg-canvas px-1.5 text-ink">{PANEL_WIDTHS.map((w) => <option key={w} value={w}>{{ 3: 'Quarter', 4: 'Third', 6: 'Half', 8: 'Two thirds', 9: 'Three quarters', 12: 'Full width' }[w]}</option>)}</select>
-                      <IconButton label={`Hide ${COMMAND_PANELS[id]}`} onClick={() => togglePanel(id)}><X size={16} /></IconButton>
-                    </div>
-                  ) : c.actions}
-                </div>
-                <div className={cn('min-h-0 min-w-0 flex-1', c.bodyClass)}>{c.body}</div>
-              </section>
+              <DockPanel key={id} id={id} name={COMMAND_PANELS[id]} dock={{ arranging, dragged, setDragged }} first={i === 0} last={i === docked.length - 1} width={widths[id]} title={c.title} note={c.note} actions={c.actions} bodyClass={c.bodyClass} follows={(id === 'events' || id === 'incidents') && widths[id] < 12}
+                onDropBefore={(from) => move(from as CommandPanel, id)} onNudge={(by) => nudge(id, by)} onWidth={(w) => update({ widths: { ...widths, [id]: w } })} onRemove={() => togglePanel(id)}>{c.body}</DockPanel>
             );
           })}
           {docked.length === 0 && <p className="type-body bg-surface p-6 text-ink-2 xl:col-span-12">Every panel is hidden. Use Arrange panels to bring them back.</p>}
@@ -118,4 +111,3 @@ export default function CommandCenter() {
   );
 }
 
-const IconButton = ({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" aria-label={label} title={label} className="grid size-8 place-items-center rounded-control text-ink-2 hover:bg-interactive hover:text-ink disabled:opacity-35" {...rest} />;

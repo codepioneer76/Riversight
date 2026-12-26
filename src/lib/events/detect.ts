@@ -18,6 +18,8 @@ export interface LimitEvent {
   timestamp: number;
   acknowledged: boolean;
   resolved?: boolean;
+  /** Set aside for a while by the user. */
+  shelved?: boolean;
   /** Further crossings of the same kind folded into this one. */
   repeats?: number;
 }

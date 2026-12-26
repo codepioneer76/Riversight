@@ -8,7 +8,7 @@ import { refLabel, refMetric, verdict } from '@/lib/analysis/models';
 import { NOTE_TAGS, allNotes } from '@/features/research/notesStore';
 import { scenarioStore as caseStore } from '@/features/river-training/scenarioStore';
 import { indicators } from '@/features/scenarios/indicators';
-import { describeEvent } from '@/features/command/EventList';
+import { describeEvent } from '@/lib/events/shelf';
 import { archiveEvents } from '@/hooks/telemetryStore';
 import { QUALITY_DEFAULTS, checkQuality } from '@/lib/analysis/quality';
 import { SENSOR_METRICS } from '@/lib/constants';
@@ -71,7 +71,7 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
     const list = archiveEvents(c.archive, c.stations, c.rules).filter((e) => e.timestamp >= c.from && e.timestamp <= c.to);
     return list.length === 0 ? [none('No limit was crossed in this range.')] : [{ type: 'table', caption: `${list.length} events${list.length > 100 ? ', first 100 shown' : ''}`, head: ['Time', 'Station', 'Event'], rows: list.sort((a, b) => a.timestamp - b.timestamp).slice(0, 100).map((e) => [formatMoment(e.timestamp), short(findStation(e.stationId)), describeEvent(e)]) }];
   },
-  incidents: () => { const list = allIncidents(); return list.length === 0 ? [none('No incident has been opened.')] : [{ type: 'table', caption: 'Incidents', head: ['Title', 'Status', 'Severity', 'Responsible', 'Latest entry'], rows: list.map((i) => [i.title, INCIDENT_STATUS[i.status], i.severity, i.owner || 'Nobody yet', i.notes[0]?.text ?? '']) }]; },
+  incidents: () => { const list = allIncidents(); return list.length === 0 ? [none('No incident has been opened.')] : [{ type: 'table', caption: 'Incidents', head: ['Title', 'Status', 'Severity', 'Responsible', 'Cause', 'What was done', 'Latest entry'], rows: list.map((i) => [i.title, INCIDENT_STATUS[i.status], i.severity, i.owner || 'Nobody yet', i.cause || 'Not stated', i.outcome || 'Not stated', i.notes[0]?.text ?? '']) }]; },
   quality: (c) => {
     const rows = c.stations.flatMap((s) => SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).flatMap((m) => checkQuality(slice(s.id, m.key, c), c.archive.step(s.id, m.key), { ...QUALITY_DEFAULTS, zeroIsNormal: m.key === 'rainfall' }).map((f) => [short(s), m.label, formatMoment(f.from), f.detail])));
     return rows.length === 0 ? [none('The checks found nothing unusual.')] : [{ type: 'table', caption: `Values to look at${rows.length > 200 ? `, first 200 of ${rows.length}` : ''}`, head: ['Station', 'Measure', 'From', 'What was found'], rows: rows.slice(0, 200) }, none('Flags only. No reading was changed.')];

@@ -11,6 +11,7 @@ import CommandPalette from './CommandPalette';
 import { InspectorSlot } from './Inspector';
 import { GO_KEYS, isTyping } from './shortcuts';
 import ShortcutHelp from './ShortcutHelp';
+import Notices from './Notices';
 import Sidebar from './Sidebar';
 import StatusBar from './StatusBar';
 import TimelineDock from './TimelineDock';
@@ -83,6 +84,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         {mode !== 'live' && NAVIGATION_ITEMS.find((n) => n.path === pathname)?.timeline && <TimelineDock />}
         <StatusBar />
       </div>
+      <Notices />
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onHelp={() => setHelpOpen(true)} />}
     </InspectorSlot.Provider>
