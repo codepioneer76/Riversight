@@ -4,6 +4,7 @@ import type { ThresholdMetric } from '@/config/demoThresholds';
 import { createCollection } from '@/lib/collection';
 import { readDataset, type Dataset, type DatasetKind } from '@/lib/datasets/dataset';
 import { linkProblem } from '@/lib/series/archive';
+import { findStation } from './stationStore';
 
 export const MAX_DATASETS = 50;
 export const datasetCollection = createCollection<Dataset>('dataset', readDataset, { max: MAX_DATASETS, legacyKey: 'riversight.datasets.v1' });
@@ -45,4 +46,14 @@ export async function linkDataset(id: string, stationId: string | null, stationN
     for (const f of d.fields) { const other = f.metric && supplierOf(stationId, f.metric, id); if (other) return `${stationName || 'This station'} already takes this measure from “${other.name}”. Unlink that dataset first, so that two sources are never mixed.`; }
   }
   return changeDataset(id, { stationId }, stationId ? `Linked to ${stationName || stationId}` : 'Unlinked from its station');
+}
+
+/** Gives the station of one dataset to another in a single step, for a what-if copy that stands in for its original. */
+export async function swapLink(fromId: string, toId: string): Promise<string | null> {
+  const from = allDatasets().find((d) => d.id === fromId), to = allDatasets().find((d) => d.id === toId);
+  if (!from?.stationId || !to) return 'The dataset to replace is not linked to a station.';
+  const { stationId } = from, name = findStation(stationId)?.name ?? stationId, failed = linkProblem(to);
+  if (failed) return failed;
+  for (const f of to.fields) { const other = f.metric && supplierOf(stationId, f.metric, toId); if (other && other.id !== fromId) return `${name} already takes this measure from “${other.name}”.`; }
+  return (await changeDataset(fromId, { stationId: null }, `“${to.name}” now stands in for it at ${name}`)) ?? changeDataset(toId, { stationId }, `Stands in for “${from.name}” at ${name}`);
 }

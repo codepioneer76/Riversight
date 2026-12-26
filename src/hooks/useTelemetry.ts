@@ -43,6 +43,6 @@ export function useDataLabel(simulated: string): { kind: 'simulated' | 'imported
   const { mode, stations, archive } = useTelemetryFrame();
   if (mode !== 'data') return { kind: 'simulated', text: simulated };
   const sources = stations.flatMap((s) => archive.sources(s.id)), natures = new Set(sources.map((s) => s.nature));
-  const said = natures.size === 1 ? { observed: 'stated by you to be observations', model: 'stated by you to be model output', simulated: 'simulated, as you stated', unstated: 'with nothing stated about how they were made' }[sources[0].nature] : 'of more than one kind; see each station';
+  const said = natures.size === 1 ? { observed: 'stated by you to be observations', model: 'stated by you to be model output', simulated: 'simulated, not observations', unstated: 'with nothing stated about how they were made' }[sources[0].nature] : 'of more than one kind; see each station';
   return { kind: 'imported', text: `${stations.length} station${stations.length === 1 ? '' : 's'}, ${sources.length} dataset${sources.length === 1 ? '' : 's'}, ${said}. Not checked by RIVERSIGHT.` };
 }

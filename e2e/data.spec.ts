@@ -107,3 +107,57 @@ test('a model is trained on imported readings, tested on a later part and kept i
   await page.getByRole('button', { name: 'Record', exact: true }).first().click();
   await expect(main(page).getByText(/It was trained on imported readings/)).toBeVisible();
 });
+
+test('a column is calculated from the others, with a note of how', async ({ page }) => {
+  await importLevels(page);
+  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await page.getByLabel('Formula').fill('Discharge_m3_s / depth');
+  await expect(main(page).getByText(/“depth” is not a column/)).toBeVisible();
+  await page.getByLabel('Formula').fill('Discharge_m3_s / Water_level_m');
+  await expect(main(page).getByText(/473 values from/)).toBeVisible();
+  await page.getByLabel('Name of the new column').fill('Q over level');
+  await page.getByRole('button', { name: 'Add column' }).click();
+  await expect(page.getByText('Column Q over level added.')).toBeVisible();
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(main(page).getByText(/^Calculated: Discharge_m3_s \/ Water_level_m, where/)).toBeVisible();
+  await expect(main(page).getByText(/^Column “Q over level” calculated/)).toBeVisible();
+});
+
+test('a what-if copy is marked, stands in for its original and can be undone', async ({ page }) => {
+  await importLevels(page);
+  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await page.getByLabel('Multiply Water level (m) by').fill('1.5');
+  await expect(main(page).getByText('“Water level (m)” × 1.5')).toBeVisible();
+  await page.getByLabel('Name of the copy').fill('Half as high again');
+  await page.getByRole('button', { name: 'Save as a what-if copy' }).click();
+  await expect(page.getByText('Half as high again saved as a what-if copy.')).toBeVisible();
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByLabel('The values are')).toBeDisabled();
+  await page.getByRole('button', { name: 'Show it at Assi Ghat Station in place of the original' }).click();
+  await expect(page.getByRole('button', { name: 'Put the original back at Assi Ghat Station' })).toBeVisible();
+  await open(page, '/telemetry', 'Telemetry');
+  await expect(main(page).getByText(/simulated, not observations/)).toBeVisible();
+  await open(page, '/scenarios', 'Scenarios');
+  const row = main(page).getByRole('region', { name: 'What-if copies of your data' }).getByRole('row', { name: /Half as high again/ });
+  await expect(row).toContainText('Assi Ghat Station');
+  await expect(row).toContainText('was 8');
+  await row.getByRole('link').click();
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await page.getByRole('button', { name: 'Put the original back at Assi Ghat Station' }).click();
+  await expect(main(page).getByText('Assi Ghat Station shows the original readings again.')).toBeVisible();
+});
+
+test('a section in feet is kept in metres, and says so', async ({ page }) => {
+  await open(page, '/data?kind=cross-section', 'Data studio');
+  await page.getByRole('textbox', { name: 'Drop a file here, or paste its contents' }).fill('distance,elevation\n0,10\n100,-10\n200,10');
+  await page.getByLabel('Name', { exact: true }).fill('Feet');
+  await page.getByLabel('Source', { exact: true }).fill('Made up for a test');
+  await page.getByLabel('Distance is in').selectOption('ft');
+  await page.getByLabel('Elevation is in').selectOption('ft');
+  await page.getByRole('button', { name: 'Check and import' }).click();
+  await expect(page.getByText('Lengths were converted to metres.')).toBeVisible();
+  await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await expect(main(page).getByRole('cell', { name: '60.96' })).toBeVisible();
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(main(page).getByText(/Converted to metres: distance from ft \(× 0\.3048\), elevation from ft/)).toBeVisible();
+});

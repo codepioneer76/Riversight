@@ -25,6 +25,7 @@ import { Inspector, InspectorSection } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
 import { indicators } from './indicators';
+import OwnDataScenarios from './OwnDataScenarios';
 import ScenarioSensitivity from './ScenarioSensitivity';
 
 const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
@@ -117,6 +118,7 @@ export default function ScenarioLab() {
                   {figures[0].map((x, i) => <tr key={x.id}><RowHead className="py-2">{x.label}{x.unit && <span className="type-unit ml-1.5 font-normal text-ink-2">{x.unit}</span>}</RowHead>{figures.map((g, k) => { const d = g[i].value - x.value; return <Cell key={compared[k].id} numeric className="py-2">{g[i].value.toLocaleString('en-IN', { minimumFractionDigits: x.decimals, maximumFractionDigits: x.decimals })}{k > 0 && Math.abs(d) >= 0.5 * 10 ** -x.decimals && <span className="type-caption ml-2 inline-block min-w-14 text-ink-2">{d > 0 ? '+' : '−'}{Math.abs(d).toLocaleString('en-IN', { maximumFractionDigits: x.decimals })}</span>}</Cell>; })}</tr>)}
                 </Table>
               </Pane></>}
+            <OwnDataScenarios />
             <ScenarioSensitivity stationId={station.id} stationName={station.name} scenario={selected} />
           </PaneGrid></div>
         } />

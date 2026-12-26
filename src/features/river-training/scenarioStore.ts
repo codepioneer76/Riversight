@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { LIMITS, createScenario, readScenario, type Scenario } from '@/lib/river-training';
 
 const KEY = 'riversight.river-training.scenarios.v1';
@@ -84,3 +85,7 @@ export const scenarioStore = {
     commit({ scenarios, activeId: scenarios[0]?.id ?? null });
   },
 };
+
+const NO_CASES: Scenario[] = [];
+/** Every saved engineering case. */
+export const useCases = () => useSyncExternalStore(scenarioStore.subscribe, () => scenarioStore.getSnapshot().scenarios, () => NO_CASES);

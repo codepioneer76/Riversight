@@ -22,12 +22,13 @@ import { chartRows } from '@/lib/series/prepare';
 import { axisLabel, axisTicks, formatMoment } from '@/lib/timeAxis';
 import { thin } from '@/lib/simulation/record';
 import { correlation, summarise } from '@/lib/stats';
+import Calculate from './Calculate';
 import DatasetDetails from './DatasetDetails';
 
 const PAGE = 50;
 const SELECT = 'type-td h-8 rounded-control border border-line-strong bg-canvas px-2 text-ink';
 const num = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(7))) : '–');
-type View = 'charts' | 'relation' | 'table' | 'profile' | 'details';
+type View = 'charts' | 'relation' | 'table' | 'profile' | 'calculate' | 'details';
 
 /** Filter once, then look at the same rows as charts, a relation, a table or a profile. */
 export default function Explorer({ d, onSaved }: { d: Dataset; onSaved: (id: string, message: string) => void }) {
@@ -63,8 +64,8 @@ export default function Explorer({ d, onSaved }: { d: Dataset; onSaved: (id: str
   return (
     <PaneGrid>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-surface px-4 py-2.5">
-        <ToggleGroup label="View" options={[{ value: 'charts', label: 'Charts' }, ...(numeric.length > 1 ? [{ value: 'relation' as const, label: 'Relation' }] : []), { value: 'table', label: 'Table' }, { value: 'profile', label: 'Quality' }, { value: 'details', label: 'Details' }]} selected={[view]} onToggle={setView} />
-        {view !== 'details' && <><form onSubmit={add} noValidate className="flex flex-wrap items-center gap-1.5"><span className="type-metric text-ink-2">Keep rows where</span>
+        <ToggleGroup label="View" options={[{ value: 'charts', label: 'Charts' }, ...(numeric.length > 1 ? [{ value: 'relation' as const, label: 'Relation' }] : []), { value: 'table', label: 'Table' }, { value: 'profile', label: 'Quality' }, ...(time ? [{ value: 'calculate' as const, label: 'Calculate' }] : []), { value: 'details', label: 'Details' }]} selected={[view]} onToggle={setView} />
+        {view !== 'details' && view !== 'calculate' && <><form onSubmit={add} noValidate className="flex flex-wrap items-center gap-1.5"><span className="type-metric text-ink-2">Keep rows where</span>
           <select aria-label="Column to filter" value={draft.column} onChange={(e) => setDraft({ ...draft, column: Number(e.target.value) })} className={SELECT}>{numeric.map(({ c, i }) => <option key={i} value={i}>{c}</option>)}</select>
           <select aria-label="Condition" value={draft.operator} onChange={(e) => setDraft({ ...draft, operator: e.target.value as Operator })} className={SELECT}>{Object.entries(OPERATORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <input aria-label="Filter value" inputMode="decimal" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} className={cn(SELECT, 'w-24')} />
@@ -75,6 +76,7 @@ export default function Explorer({ d, onSaved }: { d: Dataset; onSaved: (id: str
         {problem && <p role="alert" className="type-meta w-full text-crit">{problem}</p>}
       </div>
       {view === 'details' ? <DatasetDetails d={d} />
+        : view === 'calculate' ? <Calculate d={d} onSaved={(id, message) => { if (id === d.id) setView('charts'); onSaved(id, message); }} />
         : rows.length === 0 ? <p className="type-body bg-surface p-5 text-ink-2">No row passes every filter. Remove one to see data again.</p>
         : view === 'table' ? (
           <Pane title="Rows" note="Choose a heading to sort" pad={false} actions={pages > 1 && <span className="type-meta flex items-center gap-2 text-ink-2">Page {at + 1} of {pages}<Button className="h-8" disabled={at === 0} onClick={() => setPage(at - 1)}>Previous</Button><Button className="h-8" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>Next</Button></span>}>

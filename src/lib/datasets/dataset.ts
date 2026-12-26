@@ -9,8 +9,8 @@ export type DatasetKind = 'time-series' | 'cross-section' | 'gradation' | 'reach
 
 export const KINDS: Record<DatasetKind, { label: string; first: string; needs: string; example: string }> = {
   'time-series': { label: 'Time series', first: 'time', needs: 'A time column and one or more number columns. Blank cells are kept as gaps', example: 'time,water_level_m,discharge_m3s\n2026-07-01T06:00,5.21,1840\n2026-07-01T07:00,5.34,1905\n' },
-  'cross-section': { label: 'Cross-section', first: 'distance', needs: 'Columns distance and elevation, in metres, in order across the channel', example: 'distance,elevation\n0,3.2\n20,-1.5\n60,-4.1\n110,2.8\n' },
-  'reach-survey': { label: 'Reach survey', first: 'chainage', needs: 'Columns chainage, distance and elevation, in metres: at least two cross-sections, each with its points in order across the channel', example: 'chainage,distance,elevation\n0,0,62.4\n0,40,55.1\n0,90,53.8\n0,140,61.9\n250,0,62.1\n250,35,56.0\n250,85,54.6\n250,150,62.0\n600,0,61.8\n600,50,54.2\n600,110,56.3\n600,160,61.5\n' },
+  'cross-section': { label: 'Cross-section', first: 'distance', needs: 'Columns distance and elevation, in order across the channel', example: 'distance,elevation\n0,3.2\n20,-1.5\n60,-4.1\n110,2.8\n' },
+  'reach-survey': { label: 'Reach survey', first: 'chainage', needs: 'Columns chainage, distance and elevation, for at least two cross-sections, each with its points in order across the channel', example: 'chainage,distance,elevation\n0,0,62.4\n0,40,55.1\n0,90,53.8\n0,140,61.9\n250,0,62.1\n250,35,56.0\n250,85,54.6\n250,150,62.0\n600,0,61.8\n600,50,54.2\n600,110,56.3\n600,160,61.5\n' },
   gradation: { label: 'Grain size', first: 'size', needs: 'Columns size (mm) and finer (percent by mass)', example: 'size,finer\n0.075,2\n0.15,14\n0.3,61\n0.6,96\n1.18,100\n' },
 };
 
@@ -18,7 +18,7 @@ export type Nature = 'observed' | 'model' | 'simulated' | 'unstated';
 export const NATURES: Record<Nature, string> = { observed: 'Observed', model: 'Model output', simulated: 'Simulated', unstated: 'Not stated' };
 
 /** What a value column of a time series measures. An empty unit means that nobody has said. */
-export interface Field { metric: ThresholdMetric | null; unit: string }
+export interface Field { metric: ThresholdMetric | null; unit: string; /** For a calculated column, how it was made. */ how?: string }
 export interface DatasetChange { at: string; what: string }
 
 /** Columns of numbers. In a time series the first column is milliseconds since 1970 and a missing value is NaN. */
@@ -42,6 +42,8 @@ export interface Dataset {
   datum: string;
   revision: number;
   history: DatasetChange[];
+  /** For a what-if copy: the dataset it was made from, and what was changed. Its values are simulated. */
+  whatIf?: { baseId: string; baseName: string; baseRevision: number; changes: string };
 }
 /** Everything a new dataset needs besides what the user gave. */
 export const newDataset = (d: Pick<Dataset, 'id' | 'name' | 'kind' | 'source' | 'columns' | 'rows'> & Partial<Dataset>): Dataset => {
@@ -74,11 +76,19 @@ export function checkRows(kind: DatasetKind, rows: number[][]): string | null {
   return null;
 }
 
+/** Units of a survey file, with exact factors to metres. The foot is the international one. */
+export const SURVEY_UNITS = { m: 1, cm: 0.01, mm: 0.001, km: 1000, ft: 0.3048 } as const;
+export type SurveyUnit = keyof typeof SURVEY_UNITS;
+export interface SurveyUnits { chainage: SurveyUnit; distance: SurveyUnit; elevation: SurveyUnit }
+export const IN_METRES: SurveyUnits = { chainage: 'm', distance: 'm', elevation: 'm' };
+/** Written into the history, so that the numbers in the file can be found again. */
+export const describeUnits = (kind: DatasetKind, u: SurveyUnits) => (kind === 'reach-survey' ? (['chainage', 'distance', 'elevation'] as const) : (['distance', 'elevation'] as const)).filter((k) => u[k] !== 'm').map((k) => `${k} from ${u[k]} (× ${SURVEY_UNITS[u[k]]})`).join(', ');
+
 /** Accepts a file only when every row is valid. Bad rows are reported, never dropped or repaired. */
-export function importTable(text: string, kind: DatasetKind): ImportResult {
+export function importTable(text: string, kind: DatasetKind, units?: SurveyUnits): ImportResult {
   const parsed = parseCsv(text);
   if (!parsed.ok) return { ok: false, problems: [{ row: null, message: parsed.error }] };
-  return kind === 'time-series' ? importSeries(parsed.table) : importNumbers(parsed.table, kind);
+  return kind === 'time-series' ? importSeries(parsed.table) : importNumbers(parsed.table, kind, units);
 }
 
 /** A time series with the settings its own form suggests, and no tolerance for faults. */
@@ -90,7 +100,7 @@ function importSeries(table: CsvTable): ImportResult {
   return r.problems.length ? { ok: false, problems: r.problems } : { ok: true, columns: r.columns, rows: r.rows };
 }
 
-function importNumbers({ header, rows }: CsvTable, kind: Exclude<DatasetKind, 'time-series'>): ImportResult {
+function importNumbers({ header, rows }: CsvTable, kind: Exclude<DatasetKind, 'time-series'>, units: SurveyUnits = IN_METRES): ImportResult {
   const lower = header.map((h) => h.toLowerCase());
   const want = kind === 'cross-section' ? ['distance', 'elevation'] : kind === 'reach-survey' ? ['chainage', 'distance', 'elevation'] : ['size', 'finer'];
   const pick = want.map((w) => lower.indexOf(w)), missing = want.filter((_, i) => pick[i] < 0);
@@ -99,10 +109,11 @@ function importNumbers({ header, rows }: CsvTable, kind: Exclude<DatasetKind, 't
   rows.forEach((r, i) => {
     const line = i + 2; // as numbered in a spreadsheet, counting the header
     if (r.length !== header.length) return void problems.push({ row: line, message: `Has ${r.length} values; the header has ${header.length}.` });
-    out.push(pick.map((c) => {
+    out.push(pick.map((c, k) => {
       const v = NUMBER.test(r[c]) ? Number(r[c]) : NaN;
       if (!Number.isFinite(v)) problems.push({ row: line, message: `${header[c]}: "${r[c].slice(0, 40)}" is not a number.` });
-      return v;
+      // Twelve digits, so that 10 ft becomes 3.048 m and not 3.0480000000000005 m.
+      return kind === 'gradation' ? v : Number((v * SURVEY_UNITS[units[want[k] as keyof SurveyUnits]]).toPrecision(12));
     }));
   });
   if (problems.length === 0) { const whole = checkRows(kind, out); if (whole) problems.push({ row: null, message: whole }); }
@@ -129,12 +140,14 @@ export function readDataset(x: unknown): Dataset | null {
   // Tools rely on these rules, so stored data must still meet them.
   if (checkRows(kind, rows)) return null;
   const given = Array.isArray(d.fields) ? d.fields.map(obj) : [];
-  const fields = series ? columns.slice(1).map((_, i): Field => ({ metric: SENSOR_METRICS.find((m) => m.key === given[i]?.metric)?.key ?? null, unit: text(given[i]?.unit, 40) ? (given[i].unit as string) : '' })) : [];
+  const fields = series ? columns.slice(1).map((_, i): Field => ({ metric: SENSOR_METRICS.find((m) => m.key === given[i]?.metric)?.key ?? null, unit: text(given[i]?.unit, 40) ? (given[i].unit as string) : '', ...(text(given[i]?.how) && given[i].how && { how: given[i].how as string }) })) : [];
+  const w = obj(d.whatIf), whatIf = series && text(w.baseId) && text(w.baseName) && text(w.changes, 1000) && Number.isInteger(w.baseRevision) ? { baseId: w.baseId, baseName: w.baseName, baseRevision: w.baseRevision as number, changes: w.changes } : null;
   const history = (Array.isArray(d.history) ? d.history : []).slice(-100).flatMap((h): DatasetChange[] => { const e = obj(h); return text(e.at) && text(e.what, 500) ? [{ at: e.at, what: e.what }] : []; });
   return {
     id: d.id, name: d.name, kind, source: d.source, columns, rows, importedAt: d.importedAt, fields,
     stationId: series && text(d.stationId) ? d.stationId : null,
-    nature: typeof d.nature === 'string' && Object.hasOwn(NATURES, d.nature) ? (d.nature as Nature) : d.source.startsWith('Synthetic record') ? 'simulated' : 'unstated',
+    ...(whatIf && { whatIf }),
+    nature: whatIf ? 'simulated' : typeof d.nature === 'string' && Object.hasOwn(NATURES, d.nature) ? (d.nature as Nature) : d.source.startsWith('Synthetic record') ? 'simulated' : 'unstated',
     timeNote: text(d.timeNote) ? d.timeNote : '', datum: text(d.datum) ? d.datum : '',
     revision: Number.isInteger(d.revision) && (d.revision as number) > 0 ? (d.revision as number) : 1,
     history: history.length ? history : [{ at: d.importedAt, what: 'Added' }],

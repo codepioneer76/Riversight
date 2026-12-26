@@ -10,6 +10,7 @@ import { findStation, useAllStations } from '@/data/stationStore';
 import { NATURES, type Dataset, type Field, type Nature } from '@/lib/datasets/dataset';
 import { linkProblem } from '@/lib/series/archive';
 import FieldPickers from './FieldPickers';
+import WhatIfLinks from './WhatIfLinks';
 
 const same = (a: Field[], b: Field[]) => a.length === b.length && a.every((f, i) => f.metric === b[i].metric && f.unit === b[i].unit);
 
@@ -46,11 +47,12 @@ export default function DatasetDetails({ d }: { d: Dataset }) {
   return (
     <>
       {said && <p role={said.ok ? 'status' : 'alert'} className={`type-meta px-4 py-2 ${said.ok ? 'bg-interactive text-ink' : 'bg-surface text-crit'}`}>{said.text}</p>}
+      {d.whatIf && <Pane title="What-if copy"><WhatIfLinks d={d} onSaid={(text, ok) => setSaid({ ok, text })} /></Pane>}
       <Pane title="About">
         <form onSubmit={saveAbout} className="grid max-w-5xl grid-cols-1 gap-3 md:grid-cols-2">
           <TextField label="Name" maxLength={100} value={about.name} onChange={(e) => setAbout({ ...about, name: e.target.value })} error={about.name.trim() ? undefined : 'Enter a name.'} />
           <TextField label="Source" maxLength={300} value={about.source} onChange={(e) => setAbout({ ...about, source: e.target.value })} error={about.source.trim() ? undefined : 'Enter where the data comes from.'} />
-          {series && <SelectField label="The values are" value={about.nature} onChange={(e) => setAbout({ ...about, nature: e.target.value as Nature })}>{Object.entries(NATURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>}
+          {series && <SelectField label="The values are" disabled={d.whatIf !== undefined} value={about.nature} onChange={(e) => setAbout({ ...about, nature: e.target.value as Nature })}>{Object.entries(NATURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>}
           {d.kind !== 'gradation' && <TextField label="Height reference" maxLength={300} placeholder="Not stated" value={about.datum} onChange={(e) => setAbout({ ...about, datum: e.target.value })} />}
           <div className="md:col-span-2"><Button type="submit" disabled={!aboutChanged}>Save details</Button></div>
         </form>
@@ -63,7 +65,7 @@ export default function DatasetDetails({ d }: { d: Dataset }) {
         <Table inset caption="Columns" columns={[{ label: 'Name' }, ...(series ? [{ label: 'Measure and unit' }] : []), { label: 'Values', numeric: true }, { label: 'Missing', numeric: true }]}>
           {columns.map((c, i) => { const k = series ? i + 1 : i, missing = d.rows.filter((r) => Number.isNaN(r[k])).length; return (
             <tr key={i}><RowHead className="py-1.5"><input aria-label={`Name of column ${i + 1}`} maxLength={100} value={c} onChange={(e) => setColumns(columns.map((x, j) => (j === i ? e.target.value : x)))} className="type-td h-8 w-full min-w-40 max-w-72 rounded-control border border-line-strong bg-canvas px-2 text-ink" /></RowHead>
-              {series && <Cell className="py-1.5"><FieldPickers column={c} field={fields[i]} onChange={(f) => setFields(fields.map((x, j) => (j === i ? f : x)))} /></Cell>}
+              {series && <Cell className="py-1.5"><FieldPickers column={c} field={fields[i]} onChange={(f) => setFields(fields.map((x, j) => (j === i ? { ...f, ...(x.how && { how: x.how }) } : x)))} />{d.fields[i].how && <span className="type-caption mt-1 block text-ink-2">Calculated: {d.fields[i].how}</span>}</Cell>}
               <Cell numeric className="py-1.5">{d.rows.length - missing}</Cell><Cell numeric className="py-1.5">{missing || <Status tone="ok">None</Status>}</Cell></tr>); })}
         </Table>
         <div className="border-t border-line px-4 py-3"><Button disabled={badNames || !(namesChanged || fieldsChanged)} onClick={() => void saveFields()}>Save columns</Button>{badNames && <span className="type-meta ml-3 text-crit">Every column needs its own name.</span>}</div>
