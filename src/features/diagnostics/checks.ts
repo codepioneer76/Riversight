@@ -27,6 +27,11 @@ export const CHECKS: Check[] = [
   api('alerts', apiEndpoints.alerts, list('data', 'sample alerts')),
   api('predictions', apiEndpoints.predictions, (b) => (b.modelsConnected === 0 ? `${(b.predictions as unknown[]).length} fixed samples, no model connected` : null)),
   api('bathymetry', apiEndpoints.bathymetry, list('data', 'sample sections')),
+  { id: 'server-storage', group: 'Application routes', label: '/api/v1/status', run: async () => {
+    const t = performance.now(), r = await fetch('/api/v1/status', { cache: 'no-store', signal: AbortSignal.timeout(8000) }), b = (await r.json()) as { storage?: string; allowed?: boolean }, ms = performance.now() - t;
+    if (b.storage === 'ready') return { outcome: 'ok', detail: b.allowed ? 'Storage on this server is on and unlocked' : 'Storage on this server is on, and locked in this browser', ms };
+    return b.storage === 'off' ? { outcome: 'ok', detail: 'Storage on this server is switched off, which is its normal state', ms } : { outcome: 'attention', detail: b.storage === 'old-node' ? 'Storage needs Node.js 22.13 or later on the server' : 'Storage has no token, so it stays off', ms };
+  } },
   { id: 'storage', group: 'Browser', label: 'Saving your work', run: async () => {
     const key = 'riversight.probe', value = 'x'.repeat(1000);
     localStorage.setItem(key, value);
@@ -70,9 +75,9 @@ export async function runCheck(c: Check): Promise<CheckResult> {
 
 /** What the project was meant to connect to, and what is really there. */
 export const INTEGRATIONS: Array<{ name: string; purpose: string; needs: string }> = [
-  { name: 'MQTT broker', purpose: 'Receives readings from river stations', needs: 'A broker address, a topic plan and access rights, and a server process that stores messages' },
-  { name: 'TimescaleDB', purpose: 'Stores real time series', needs: 'A PostgreSQL server with TimescaleDB, a schema, and routes that read from it' },
-  { name: 'ADCP and level sensors', purpose: 'Measure velocity, discharge and level', needs: 'Installed instruments, or files from past campaigns. Files can be imported today in Data studio' },
+  { name: 'MQTT broker', purpose: 'Receives readings from river stations', needs: 'A broker address, a topic plan and access rights, and a small program that passes messages on to /api/v1/observations' },
+  { name: 'TimescaleDB', purpose: 'Stores real time series', needs: 'Only if the data outgrows the built-in SQLite file: a PostgreSQL server with TimescaleDB' },
+  { name: 'ADCP and level sensors', purpose: 'Measure velocity, discharge and level', needs: 'Installed instruments that send to /api/v1/observations, or files from past campaigns, which can be imported today in Data studio' },
   { name: 'Survey and terrain service', purpose: 'Supplies real bed and bank levels', needs: 'Survey files with a stated height reference. Reach surveys can be imported today in Data studio' },
   { name: 'Trained prediction models', purpose: 'Forecast level, depth or sediment', needs: 'Real observations to train on, and a test that shows the model beats simple methods' },
   { name: 'Alert delivery (SMS, email)', purpose: 'Sends warnings to people', needs: 'Official limits, a responsible operator and a delivery service. Must not be used with simulated data' },

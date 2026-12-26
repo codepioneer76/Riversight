@@ -27,6 +27,7 @@ import CompareDatasets from './CompareDatasets';
 import Explorer from './Explorer';
 import ImportForm, { isKind } from './ImportForm';
 import RecordExtract from './RecordExtract';
+import ServerReadings from './ServerReadings';
 import { showMode } from '@/workspace/showMode';
 
 const USE: Record<DatasetKind, Array<[string, string]>> = {
@@ -49,7 +50,7 @@ export default function DataManager() {
   const router = useRouter();
   const params = useSearchParams();
   const askedKind = params.get('kind'), asked = params.get('dataset');
-  const [panel, setPanel] = useState<'import' | 'extract' | 'built-in' | 'compare' | null>(isKind(askedKind) ? 'import' : null);
+  const [panel, setPanel] = useState<'import' | 'extract' | 'built-in' | 'compare' | 'server' | null>(isKind(askedKind) ? 'import' : params.get('view') === 'server' ? 'server' : null);
   const [query, setQuery] = useState('');
   const [only, setOnly] = useState<DatasetKind | 'all'>('all');
   const [order, setOrder] = useState<keyof typeof ORDER>('added');
@@ -63,7 +64,7 @@ export default function DataManager() {
   const item = (on: boolean) => cn('w-full border-l-2 px-4 py-2.5 text-left -outline-offset-2', on ? 'border-accent bg-interactive' : 'border-transparent hover:bg-interactive/60');
 
   return (
-    <Workspace fill title="Data studio" data={{ kind: 'none', text: 'Your datasets stay in this browser. Nothing is uploaded.' }}
+    <Workspace fill title="Data studio" data={{ kind: 'none', text: 'Imported files stay in this browser. Nothing is uploaded.' }}
       toolbar={<><Button variant={showing === 'import' ? 'primary' : 'secondary'} onClick={() => { setPanel('import'); setMessage(''); }}><FileUp size={15} aria-hidden />Import a file</Button><Button variant={showing === 'extract' ? 'primary' : 'secondary'} onClick={() => { setPanel('extract'); setMessage(''); }}><History size={15} aria-hidden />Extract from the record</Button><Button variant={showing === 'compare' ? 'primary' : 'secondary'} disabled={datasets.every((d) => d.kind !== 'time-series')} onClick={() => { setPanel('compare'); setMessage(''); }}><GitCompareArrows size={15} aria-hidden />Compare</Button></>}>
       <Split id="dataset-list" label="Width of the dataset list" axis="x" sized="before" initial={280} min={200} max={460}
         before={
@@ -73,7 +74,8 @@ export default function DataManager() {
               <p className="type-caption px-4 pb-1 pt-3 text-ink-2">Your datasets, {datasets.length} of {MAX_DATASETS}</p>
               {datasets.length === 0 ? <p className="type-meta px-4 py-2 text-ink-2">{ready ? 'None yet. Import a file, or extract part of the synthetic record to try the tools.' : 'Reading your datasets.'}</p> : found.length === 0 && <p className="type-meta px-4 py-2 text-ink-2">No dataset matches.</p>}
               <ul className="divide-y divide-line border-y border-line empty:hidden">{found.map((d) => <li key={d.id}><button type="button" aria-pressed={showing === 'dataset' && d.id === active?.id} onClick={() => open(d.id)} className={item(showing === 'dataset' && d.id === active?.id)}><span className="type-td block truncate font-medium text-ink">{d.name}</span><span className="type-caption block text-ink-2">{KINDS[d.kind].label}, {d.rows.length} rows{d.kind === 'time-series' && `, ${NATURES[d.nature].toLowerCase()}`}</span>{d.stationId && <span className="type-caption block truncate text-accent">Supplies {station(d)}</span>}</button></li>)}</ul>
-              <button type="button" aria-pressed={showing === 'built-in'} onClick={() => setPanel('built-in')} className={cn(item(showing === 'built-in'), 'mt-2')}><span className="type-td block font-medium text-ink">Built-in data</span><span className="type-caption block text-ink-2">{BUILT_IN.length} sources and where each comes from</span></button>
+              <button type="button" aria-pressed={showing === 'server'} onClick={() => { setPanel('server'); setMessage(''); }} className={cn(item(showing === 'server'), 'mt-2')}><span className="type-td block font-medium text-ink">On this server</span><span className="type-caption block text-ink-2">Readings sent by loggers or scripts</span></button>
+              <button type="button" aria-pressed={showing === 'built-in'} onClick={() => setPanel('built-in')} className={item(showing === 'built-in')}><span className="type-td block font-medium text-ink">Built-in data</span><span className="type-caption block text-ink-2">{BUILT_IN.length} sources and where each comes from</span></button>
             </div>
           </div>
         }
@@ -81,6 +83,7 @@ export default function DataManager() {
           <div className="flex-1 overflow-y-auto">
             {message && <p role="status" className="type-meta border-b border-line bg-interactive px-4 py-2 text-ink">{message}</p>}
             {showing === 'import' ? <Pane title="Import a file"><ImportForm initialKind={isKind(askedKind) ? askedKind : 'time-series'} onDone={open} onGeo={addGeo} /></Pane>
+              : showing === 'server' ? <ServerReadings onCopied={open} />
               : showing === 'compare' ? <CompareDatasets />
               : showing === 'extract' ? <Pane title="Extract from the 90-day record" note="Simulated values, and labelled so in the dataset’s source"><RecordExtract onDone={open} /></Pane>
               : !active && !ready ? <p className="type-body p-5 text-ink-2">Reading your datasets.</p>

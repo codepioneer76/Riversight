@@ -9,6 +9,7 @@ import ToggleGroup from '@/components/ui/ToggleGroup';
 import { BASEMAPS, siteConfig } from '@/config/siteConfig';
 import { COLLECTIONS } from '@/data/collections';
 import { useMapPreferences } from '@/features/map/mapStore';
+import ServerCopies from '@/features/storage/ServerCopies';
 import { useHydrated } from '@/hooks/useHydrated';
 import { createBackup, deleteEverything, readBackup, restoreBackup, storedCollections, storedItems, type Backup, type StoredItem } from '@/lib/backup';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
@@ -21,7 +22,7 @@ import { LAYOUT_PRESETS } from '@/workspace/layoutPresets';
 import { SHORTCUT_HELP } from '@/workspace/shortcuts';
 import { applyLayout, removeLayout, useWorkspace } from '@/workspace/workspaceStore';
 
-const DATA = { kind: 'none', text: 'Settings and your work are kept in this browser only. There are no accounts and nothing is sent anywhere.' } as const;
+const DATA = { kind: 'none', text: 'Settings and your work are kept in this browser. Nothing leaves it unless you save a copy on your own server.' } as const;
 const SELECT = 'type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
 const size = (b: number) => (b >= 1e9 ? `${(b / 1_073_741_824).toFixed(0)} GB` : small(b));
 const small = (b: number) => (b < 1024 ? `${b} B` : `${(b < 1_048_576 ? b / 1024 : b / 1_048_576).toFixed(b < 10_240 || b >= 1_048_576 ? 1 : 0)} ${b < 1_048_576 ? 'KB' : 'MB'}`);
@@ -85,9 +86,12 @@ function Settings() {
             <Button onClick={() => file.current?.click()}><FileUp size={15} aria-hidden />Restore a backup</Button><input ref={file} type="file" accept=".json,application/json" hidden aria-label="Backup file" onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} />
             <Button variant="danger" onClick={() => setResetting(true)}><Trash2 size={15} aria-hidden />Delete everything</Button>
           </div>
-          {pending && <div role="alert" className="space-y-2 border-l-2 border-warn pl-3"><p className="type-body text-ink">Replace everything in this browser with the backup of {pending.createdAt}? It holds {Object.entries(pending.collections).filter(([, l]) => l.length).map(([k, l]) => `${COLLECTIONS[k]?.label.toLowerCase() ?? k}: ${l.length}`).join(', ') || 'no datasets'}, and {pending.items.length} other items. What is here now will be lost.</p><div className="flex gap-2"><Button variant="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Replacing' : 'Replace my data'}</Button><Button onClick={() => setPending(null)}>Cancel</Button></div></div>}
+          {pending && <div id="restore" role="alert" className="space-y-2 border-l-2 border-warn pl-3"><p className="type-body text-ink">Replace everything in this browser with the backup of {pending.createdAt}? It holds {Object.entries(pending.collections).filter(([, l]) => l.length).map(([k, l]) => `${COLLECTIONS[k]?.label.toLowerCase() ?? k}: ${l.length}`).join(', ') || 'no datasets'}, and {pending.items.length} other items. What is here now will be lost.</p><div className="flex gap-2"><Button variant="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Replacing' : 'Replace my data'}</Button><Button onClick={() => setPending(null)}>Cancel</Button></div></div>}
           {resetting && <div role="alert" className="space-y-2 border-l-2 border-crit pl-3"><p className="type-body text-ink">Delete all datasets, map layers, stations, rules, runs, notes, cases, incidents and settings from this browser? This cannot be undone. Download a backup first if you may need them.</p><div className="flex gap-2"><Button variant="danger" onClick={async () => { await deleteEverything(localStorage, COLLECTIONS); location.reload(); }}>Delete everything</Button><Button onClick={() => setResetting(false)}>Keep my data</Button></div></div>}
           {message && <p role="status" className={`type-body ${message.ok ? 'text-ink' : 'text-crit'}`}>{message.text}</p>}
+        </Group>
+        <Group title="Copies on this server" note="On the computer that runs RIVERSIGHT, if its owner has switched storage on. Clearing the browser does not delete them.">
+          <ServerCopies size={size} onRestore={(text) => { const r = readBackup(text); if (r.ok) { setPending(r); setMessage(null); document.getElementById('restore')?.scrollIntoView({ block: 'center' }); } else setMessage({ ok: false, text: r.error }); }} />
         </Group>
       </div>
       <Inspector title={siteConfig.name} subtitle={`Version ${siteConfig.version}`}><InspectorSection><p className="type-body text-ink-2">{siteConfig.description}</p><p className="type-caption mt-3 text-ink-2">{siteConfig.attribution}</p></InspectorSection><InspectorSection title="In this browser"><PropertyList items={[['Kinds of data stored', items.length], ['Space used', size(total)], ['Saved layouts', layouts.length]]} /></InspectorSection></Inspector>

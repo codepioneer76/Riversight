@@ -43,4 +43,8 @@ next-env.d.ts
 
 # browser tests
 /test-results/
+/test-storage/
 /playwright-report/
+
+# storage of this server, see docs/storage-and-api.md
+/data/

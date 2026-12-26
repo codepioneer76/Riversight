@@ -26,7 +26,7 @@ export default function TopBar({ onOpenMenu, onOpenPalette }: { onOpenMenu: () =
       <div className="ml-auto flex items-center gap-2 lg:gap-3">
         <div role="group" aria-label="Data shown" className="flex rounded-control border border-line-strong/60 p-0.5">
           {(['live', 'record', 'data'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} title={{ live: 'Simulated live feed', record: 'Simulated 90-day record', data: hasData ? 'Readings you imported' : 'Link a time series to a station first. Opens Data studio' }[m]} onClick={() => { if (m === 'data' && !hasData) router.push('/data?kind=time-series'); else showMode(m); }}
+            <button key={m} type="button" aria-pressed={mode === m} title={{ live: 'Simulated live feed', record: 'Simulated 90-day record', data: hasData ? 'Readings you imported, or that were sent to this server' : 'Link a time series to a station first. Opens Data studio' }[m]} onClick={() => { if (m === 'data' && !hasData) router.push('/data?kind=time-series'); else showMode(m); }}
               className={cn('type-meta h-8 whitespace-nowrap rounded-control px-2.5', mode === m ? 'bg-interactive font-medium text-ink' : m === 'data' && !hasData ? 'text-ink-muted hover:text-ink' : 'text-ink-2 hover:text-ink')}>
               {m === 'live' ? 'Live' : m === 'record' ? 'Record' : <><span className="max-sm:hidden">Your </span><span className="max-sm:capitalize">data</span></>}{m !== 'data' && <span className="max-2xl:hidden">{m === 'live' ? ' feed' : ', 90 days'}</span>}
             </button>

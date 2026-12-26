@@ -3,6 +3,7 @@ import { mockStations } from '@/data/mockStations';
 import { generateTelemetryReading } from '@/data/mockTelemetry';
 import { readShape } from '@/data/scenarioStore';
 import { allDatasets, datasetCollection } from '@/data/datasetStore';
+import { serverStore } from '@/data/serverStore';
 import { QUIET, bookFor, handledStore, ruleStore } from '@/data/ruleStore';
 import { listStations, stationStore } from '@/data/stationStore';
 import { CHART_MAX_POINTS, SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
@@ -196,7 +197,12 @@ function rebuild(change: Partial<TelemetryState> = {}) {
   // Imported data can disappear while it is on screen, when its last dataset is unlinked or removed.
   if (next.mode === 'data' && (!d.hasData || d.stations.length === 0)) { next = { ...next, mode: 'record', playing: false, ...(next.otherSpan ?? spanOf(TIMELINE)), otherSpan: null }; stop(); d = derive(next); }
   next = { ...next, ...d };
-  if (next.mode === 'data') next = { ...next, ...fit(next, next.archive) };
+  if (next.mode === 'data') {
+    // A clock that stood at the newest reading stays with the newest reading when more arrive.
+    const old = state.archive, end = next.archive.end, follow = state.mode === 'data' && !next.playing && old.kind === 'imported' && next.cursor === old.end && end > old.end;
+    if (follow) next = { ...next, cursor: end, to: end };
+    next = { ...next, ...fit(next, next.archive) };
+  }
   setRecord(next);
 }
 const spanOf = ({ cursor, from, to }: Span): Span => ({ cursor, from, to });
@@ -245,10 +251,14 @@ function load() {
   state = { ...state, ...last, waiting: waiting !== null, ...(waiting && { mode: 'record' as const, ...(last.otherSpan ?? spanOf(TIMELINE)), otherSpan: spanOf(last) }) };
   state = { ...state, ...derive(state) };
   if (state.mode === 'record') state = { ...state, ...archiveView(state) };
-  stationStore.subscribe(() => rebuild());
+  stationStore.subscribe(() => { serverStore.rebuild(); rebuild(); });
   ruleStore.subscribe(() => { rebuild(); rescanLive(); if (state.mode === 'live') publish(live); });
-  datasetCollection.subscribe(() => { imported = importedArchive(allDatasets()); rebuild(); });
-  if (waiting) void datasetCollection.ready().then(() => { imported = importedArchive(allDatasets()); rebuild(); if (state.hasData) telemetryStore.setMode('data'); publish({ waiting: false }); });
+  // An imported file comes first: where a file and the server both hold a measure of a station, the file is shown.
+  const gather = () => { imported = importedArchive([...allDatasets(), ...serverStore.datasets()]); };
+  datasetCollection.subscribe(() => { gather(); rebuild(); });
+  let sent = serverStore.datasets();
+  serverStore.subscribe(() => { if (serverStore.datasets() === sent) return; sent = serverStore.datasets(); gather(); rebuild(); });
+  if (waiting) void Promise.all([datasetCollection.ready(), serverStore.getSnapshot().on ? serverStore.refresh() : null]).then(() => { gather(); rebuild(); if (state.hasData) telemetryStore.setMode('data'); publish({ waiting: false }); });
 }
 
 function handle(ids: string[], close: boolean) {

@@ -56,7 +56,7 @@ export default function StationInspector({ station: s, gauge = true, readings = 
       )}
       {sources.length > 0 && (
         <InspectorSection title="Where the readings come from">
-          <ul className="space-y-2">{sources.map((x) => <li key={x.datasetId}><Link href={`/data?dataset=${x.datasetId}`} className="type-meta text-accent underline underline-offset-2">{x.name}</Link><p className="type-caption text-ink-2">{NATURES[x.nature]}. {x.source}. Newest reading {formatMoment(x.latest)}, {formatRelativeTime(x.latest)}.</p></li>)}</ul>
+          <ul className="space-y-2">{sources.map((x) => <li key={x.datasetId}><Link href={x.datasetId.startsWith('server:') ? '/data?view=server' : `/data?dataset=${x.datasetId}`} className="type-meta text-accent underline underline-offset-2">{x.name}</Link><p className="type-caption text-ink-2">{NATURES[x.nature]}. {x.source}. Newest reading {formatMoment(x.latest)}, {formatRelativeTime(x.latest)}.</p></li>)}</ul>
           {cursor < Math.max(...sources.map((x) => x.latest)) && <Button className="mt-2 h-8" onClick={() => telemetryStore.seek(Math.max(...sources.map((x) => x.latest)))}>Go to newest</Button>}
         </InspectorSection>
       )}

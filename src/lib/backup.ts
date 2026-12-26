@@ -10,7 +10,7 @@ const LABELS: Record<string, string> = {
   'riversight.workspace': 'Tabs, panels, pane sizes and layouts', 'riversight.timeline': 'Range, clock and scenario in use', 'riversight.datasets': 'Datasets from an earlier version', 'riversight.stations': 'Stations, their changes and log',
   'riversight.river-scenarios': 'River scenarios', 'riversight.incidents': 'Incidents', 'riversight.methods': 'Typed-in methods', 'riversight.method-inputs': 'Values entered for methods', 'riversight.river-training': 'Engineering cases',
   'riversight.notes': 'Research notes', 'riversight.map': 'Map settings and drawings', 'riversight.reach': 'Reach, water level and channel', 'riversight.spurs': 'Sketched walls', 'riversight.report': 'Report settings',
-  'riversight.rules': 'Alert rules', 'riversight.event-handling': 'Acknowledged and resolved events', 'riversight.analysis': 'Choices in Telemetry and history', 'riversight.forecast': 'Forecast settings', 'riversight.mappings': 'Remembered import choices', 'riversight.pressure': 'Pressure analysis settings',
+  'riversight.rules': 'Alert rules', 'riversight.server': 'Use of storage on the server', 'riversight.event-handling': 'Acknowledged and resolved events', 'riversight.analysis': 'Choices in Telemetry and history', 'riversight.forecast': 'Forecast settings', 'riversight.mappings': 'Remembered import choices', 'riversight.pressure': 'Pressure analysis settings',
 };
 const isOurs = (key: string) => key.startsWith(PREFIX);
 /** The name before the version, so a later version of the same data keeps its label. */
