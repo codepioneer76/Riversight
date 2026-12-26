@@ -17,17 +17,17 @@ export default function TopBar({ onOpenMenu, onOpenPalette }: { onOpenMenu: () =
   const router = useRouter();
   const { inspectorOpen, home, update } = useWorkspace();
   return (
-    <header className="sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-2 border-b border-line bg-chrome px-3 lg:static lg:gap-4 lg:px-4">
+    <header className="sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-2 border-b border-line bg-chrome px-3 max-[374px]:gap-1 max-[374px]:px-2 lg:static lg:gap-4 lg:px-4">
       <button type="button" aria-label="Open menu" onClick={onOpenMenu} className={cn(ICON_BUTTON, 'lg:hidden')}><Menu size={19} /></button>
       <Link href={home} className="rounded-control" aria-label="RIVERSIGHT, open start workspace"><Wordmark labelClassName="max-sm:sr-only" /></Link>
       <button type="button" onClick={onOpenPalette} className="type-meta flex h-9 min-w-9 items-center gap-2.5 rounded-control border border-line-strong/60 bg-canvas px-2.5 text-ink-muted hover:text-ink md:w-52 2xl:w-72">
         <Search size={15} aria-hidden /><span className="max-md:sr-only">Search</span><kbd className="ml-auto font-sans max-md:hidden">Ctrl K</kbd>
       </button>
-      <div className="ml-auto flex items-center gap-2 lg:gap-3">
+      <div className="ml-auto flex items-center gap-2 max-[374px]:gap-0.5 lg:gap-3">
         <div role="group" aria-label="Data shown" className="flex rounded-control border border-line-strong/60 p-0.5">
           {(['live', 'record', 'data'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} title={{ live: 'Simulated live feed', record: 'Simulated 90-day record', data: hasData ? 'Readings you imported, or that were sent to this server' : 'Link a time series to a station first. Opens Data studio' }[m]} onClick={() => { if (m === 'data' && !hasData) router.push('/data?kind=time-series'); else showMode(m); }}
-              className={cn('type-meta h-8 whitespace-nowrap rounded-control px-2.5', mode === m ? 'bg-interactive font-medium text-ink' : m === 'data' && !hasData ? 'text-ink-muted hover:text-ink' : 'text-ink-2 hover:text-ink')}>
+              className={cn('type-meta h-8 whitespace-nowrap rounded-control px-2.5 max-[374px]:px-2', mode === m ? 'bg-interactive font-medium text-ink' : m === 'data' && !hasData ? 'text-ink-muted hover:text-ink' : 'text-ink-2 hover:text-ink')}>
               {m === 'live' ? 'Live' : m === 'record' ? 'Record' : <><span className="max-sm:hidden">Your </span><span className="max-sm:capitalize">data</span></>}{m !== 'data' && <span className="max-2xl:hidden">{m === 'live' ? ' feed' : ', 90 days'}</span>}
             </button>
           ))}

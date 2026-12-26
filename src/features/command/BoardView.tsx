@@ -16,8 +16,8 @@ export default function BoardView({ board, arranging }: { board: Board; arrangin
     <div className="flex-1 bg-surface lg:overflow-y-auto">
       {arranging && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-chrome px-4 py-2.5">
-          <label className="type-metric flex items-center gap-2 text-ink-2">Add a tile
-            <select value="" disabled={board.tiles.length >= BOARD_LIMITS.tiles} onChange={(e) => addTile(board.id, e.target.value as TileType)} className="type-td h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink"><option value="">Choose what it shows</option>{Object.entries(TILES).map(([k, v]) => <option key={k} value={k}>{v.label}: {v.detail.toLowerCase()}</option>)}</select></label>
+          <label className="type-metric flex min-w-0 max-w-full flex-wrap items-center gap-2 text-ink-2">Add a tile
+            <select value="" disabled={board.tiles.length >= BOARD_LIMITS.tiles} onChange={(e) => addTile(board.id, e.target.value as TileType)} className="type-td h-9 min-w-0 max-w-full rounded-control border border-line-strong bg-canvas px-2 text-ink"><option value="">Choose what it shows</option>{Object.entries(TILES).map(([k, v]) => <option key={k} value={k}>{v.label}: {v.detail.toLowerCase()}</option>)}</select></label>
           <p className="type-caption text-ink-2">{board.tiles.length >= BOARD_LIMITS.tiles ? `A board holds ${BOARD_LIMITS.tiles} tiles.` : 'Drag a tile by its title, or use its arrows. Changes are kept as you make them.'}</p>
         </div>)}
       <div className="grid grid-cols-1 gap-px bg-line xl:grid-cols-12">

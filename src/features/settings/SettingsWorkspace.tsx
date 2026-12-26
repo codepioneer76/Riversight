@@ -32,7 +32,7 @@ export default function SettingsWorkspace() {
 }
 
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return <section className="grid grid-cols-1 gap-x-10 gap-y-3 border-b border-line py-6 first:pt-0 last:border-0 lg:grid-cols-[15rem_minmax(0,1fr)]"><div><h2 className="type-panel text-ink">{title}</h2>{note && <p className="type-caption mt-1 text-ink-2">{note}</p>}</div><div className="min-w-0 space-y-4">{children}</div></section>;
+  return <section className="grid grid-cols-1 gap-x-10 gap-y-3 border-b border-line py-6 first:pt-0 last:border-0 @2xl:grid-cols-[15rem_minmax(0,1fr)]"><div><h2 className="type-panel text-ink">{title}</h2>{note && <p className="type-caption mt-1 text-ink-2">{note}</p>}</div><div className="min-w-0 space-y-4">{children}</div></section>;
 }
 const Switch = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) => <label className="type-body flex items-center gap-3 text-ink"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-(--rs-accent)" />{label}</label>;
 
@@ -59,15 +59,15 @@ function Settings() {
 
   return (
     <Workspace title="Settings" data={DATA}>
-      <div className="max-w-5xl">
+      <div className="@container max-w-5xl">
         <Group title="Appearance">
           <ToggleGroup<ThemePreference> label="Theme" options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'Match the system' }]} selected={[preference]} onToggle={setPreference} />
           <Switch label="Show the inspector beside each workspace" checked={inspectorOpen} onChange={(v) => update({ inspectorOpen: v })} />
           <Switch label="Show only icons in the sidebar" checked={sidebarCollapsed} onChange={(v) => update({ sidebarCollapsed: v })} />
         </Group>
         <Group title="Start" note="Opened by the logo.">
-          <label className="type-metric block text-ink-2">Start workspace<select value={home} onChange={(e) => update({ home: e.target.value })} className={`${SELECT} mt-1 block w-64`}>{NAVIGATION_ITEMS.map((n) => <option key={n.path} value={n.path}>{n.label}</option>)}</select></label>
-          <label className="type-metric block text-ink-2">Background map<select value={map.basemap} onChange={(e) => map.update({ basemap: e.target.value })} className={`${SELECT} mt-1 block w-64`}>{BASEMAPS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
+          <label className="type-metric block text-ink-2">Start workspace<select value={home} onChange={(e) => update({ home: e.target.value })} className={`${SELECT} mt-1 block w-64 max-w-full`}>{NAVIGATION_ITEMS.map((n) => <option key={n.path} value={n.path}>{n.label}</option>)}</select></label>
+          <label className="type-metric block text-ink-2">Background map<select value={map.basemap} onChange={(e) => map.update({ basemap: e.target.value })} className={`${SELECT} mt-1 block w-64 max-w-full`}>{BASEMAPS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
         </Group>
         <Group title="Keyboard" note="Turn single-key shortcuts off if they interfere with a screen reader or voice control. Ctrl K always works.">
           <Switch label="Single-key shortcuts" checked={shortcuts} onChange={(v) => update({ shortcuts: v })} />
