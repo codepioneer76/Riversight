@@ -1,14 +1,15 @@
 import { readBackup } from '@/lib/backup';
-import { ApiError, handle, okStored } from '@/lib/api/http';
+import { ApiError, okStored } from '@/lib/api/http';
 import { readJson, storageFor } from '@/server/access';
 import { StorageConflict } from '@/server/storage';
+import { answer } from '@/server/route';
 
 const MAX = 80_000_000;
-export function GET(request: Request) { return handle(() => okStored({ snapshots: storageFor(request).snapshots() })); }
+export function GET(request: Request) { return answer(request, () => okStored({ snapshots: storageFor(request).snapshots() })); }
 
 /** Keeps a copy of everything in one browser, in the same form as a backup file. */
 export function POST(request: Request) {
-  return handle(async () => {
+  return answer(request, async () => {
     const storage = storageFor(request), b = (await readJson(request, MAX)) as { name?: unknown; version?: unknown; body?: unknown } | null;
     if (typeof b?.name !== 'string' || !b.name.trim() || b.name.length > 120) throw new ApiError(400, 'INVALID_BODY', 'Give the copy a name of up to 120 characters.');
     if (typeof b.body !== 'string' || !readBackup(b.body).ok) throw new ApiError(400, 'INVALID_BODY', 'The copy is not a RIVERSIGHT backup.');

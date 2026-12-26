@@ -89,6 +89,6 @@ test('events can be exported with their rules', async ({ page }) => {
   await page.keyboard.type('largest flood');
   await page.keyboard.press('Enter');
   const out = await download(page, page.getByRole('button', { name: 'Export', exact: true }));
-  expect(out.text.split('\r\n')[0]).toBe('time,station,measure,from,to,value,limit,unit,rule,repeats,acknowledged,resolved,data');
+  expect(out.text.split('\r\n')[0]).toBe('time,station,measure,from,to,value,limit,unit,rule,repeats,acknowledged,resolved,shelved,data');
   expect(out.text).toMatch(/simulated/);
 });

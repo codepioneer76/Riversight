@@ -18,6 +18,8 @@ export const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyrig
  * no guarantee of service: https://operations.osmfoundation.org/policies/tiles/
  */
 export const BASEMAPS: BasemapProvider[] = [
+  // The owner's own provider comes first, so it is the one a new visitor sees. next.config.ts lets pages load from it.
+  ...(process.env.NEXT_PUBLIC_TILE_URL ? [{ id: 'own', label: process.env.NEXT_PUBLIC_TILE_NAME || 'Map of this site', url: process.env.NEXT_PUBLIC_TILE_URL, attribution: process.env.NEXT_PUBLIC_TILE_CREDIT || OSM_CREDIT, maxZoom: 19 }] : []),
   { id: 'osm', label: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_CREDIT, maxZoom: 19 },
   ...(cartoKey ? [{ id: 'carto', label: 'CARTO Voyager', url: `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${encodeURIComponent(cartoKey)}`, attribution: `${OSM_CREDIT} &copy; <a href="https://carto.com/attributions">CARTO</a>`, maxZoom: 20 }] : []),
   { id: 'grid', label: 'Coordinate grid (works offline)', url: null, attribution: '', maxZoom: 19 },

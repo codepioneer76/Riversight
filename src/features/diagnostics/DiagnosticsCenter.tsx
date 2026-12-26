@@ -6,6 +6,7 @@ import Pane, { PaneGrid } from '@/components/ui/Pane';
 import Status, { type Tone } from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { siteConfig } from '@/config/siteConfig';
+import { clearFaults, useFaults } from '@/data/errorLogStore';
 import { downloadText } from '@/lib/download';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
@@ -16,6 +17,7 @@ const GROUPS = [...new Set(CHECKS.map((c) => c.group))];
 interface Run { results: Record<string, CheckResult>; at: string | null; busy: boolean }
 
 export default function DiagnosticsCenter() {
+  const faults = useFaults();
   const [run, setRun] = useState<Run>({ results: {}, at: null, busy: false });
   const start = async () => {
     setRun({ results: {}, at: null, busy: true });
@@ -26,7 +28,7 @@ export default function DiagnosticsCenter() {
   // The checks run once when the workspace opens.
   useEffect(() => { const t = setTimeout(() => void start(), 0); return () => clearTimeout(t); }, []);
   const all = Object.values(run.results), count = (o: Outcome) => all.filter((r) => r.outcome === o).length;
-  const save = () => downloadText('RIVERSIGHT diagnostics.json', JSON.stringify({ application: siteConfig.name, version: siteConfig.version, browser: navigator.userAgent, window: `${innerWidth} × ${innerHeight}`, results: CHECKS.map((c) => ({ check: c.label, ...run.results[c.id] })), notConnected: INTEGRATIONS.map((i) => i.name) }, null, 2), 'application/json');
+  const save = () => downloadText('RIVERSIGHT diagnostics.json', JSON.stringify({ application: siteConfig.name, version: siteConfig.version, browser: navigator.userAgent, window: `${innerWidth} × ${innerHeight}`, faults, results: CHECKS.map((c) => ({ check: c.label, ...run.results[c.id] })), notConnected: INTEGRATIONS.map((i) => i.name) }, null, 2), 'application/json');
 
   return (
     <Workspace title="Integration and diagnostics" data={{ kind: 'none', text: 'Every line below is a test that ran in this browser, not a fixed label.' }}
@@ -39,6 +41,12 @@ export default function DiagnosticsCenter() {
               ...CHECKS.filter((c) => c.group === g).map((c) => { const r = run.results[c.id]; return <tr key={c.id}><RowHead className="break-all py-2">{c.label}</RowHead><Cell className="py-2">{r ? <Status tone={OUTCOME[r.outcome][0]}>{OUTCOME[r.outcome][1]}</Status> : <span className="type-meta text-ink-2">Waiting</span>}</Cell><Cell numeric className="whitespace-nowrap py-2">{r?.ms !== undefined ? `${r.ms < 10 ? r.ms.toFixed(1) : r.ms.toFixed(0)} ms` : ''}</Cell><Cell className="py-2">{r?.detail}</Cell></tr>; }),
             ])}
           </Table>
+        </Pane>
+        <Pane title="Faults of the program" note="Noticed in this browser. Nothing is sent to anyone" pad={faults.length === 0} actions={faults.length > 0 && <Button className="h-8" onClick={() => clearFaults()}>Clear</Button>}>
+          {faults.length === 0 ? <p className="type-body text-ink-2">None noticed since the list was last cleared.</p> : (
+            <Table inset caption="Faults noticed in this browser" columns={[{ label: 'Last seen' }, { label: 'Page' }, { label: 'Message' }, { label: 'Times', numeric: true }, { label: 'Version' }]}>
+              {faults.map((f) => <tr key={`${f.page}${f.message}${f.version}`}><RowHead className="whitespace-nowrap">{new Date(f.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</RowHead><Cell>{f.page}</Cell><Cell className="[overflow-wrap:anywhere]">{f.message}</Cell><Cell numeric>{f.times}</Cell><Cell>{f.version}</Cell></tr>)}
+            </Table>)}
         </Pane>
         <Pane title="Not connected" note="RIVERSIGHT has no link to any of these. Nothing in the application pretends otherwise." pad={false}>
           <Table inset caption="Integrations that are not connected" columns={[{ label: 'System' }, { label: 'State' }, { label: 'What it is for' }, { label: 'What is needed to connect it' }]}>

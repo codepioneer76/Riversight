@@ -17,7 +17,7 @@ export const MAX_DRAWINGS = 200;
 /** Points in one drawing. */
 export const MAX_VERTICES = 2000;
 const on = { visible: true, opacity: 1 };
-const INITIAL: MapPreferences = { view: null, basemap: 'osm', basemapOpacity: 1, layers: { stations: on, values: on, river: on, zones: on, drawings: on, grid: { visible: false, opacity: 1 } }, drawings: [] };
+const INITIAL: MapPreferences = { view: null, basemap: BASEMAPS[0].id, basemapOpacity: 1, layers: { stations: on, values: on, river: on, zones: on, drawings: on, grid: { visible: false, opacity: 1 } }, drawings: [] };
 
 const record = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
 const unit = (x: unknown, d: number) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);

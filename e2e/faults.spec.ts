@@ -48,3 +48,17 @@ test('losing the server is said, and the rest goes on', async ({ page }) => {
   await open(page, '/', /Command Center/);
   expect(await stored(page, 'riversight.workspace.v2')).not.toBeNull();
 });
+
+test('a fault of the program is noted in Diagnostics, and goes nowhere else', async ({ page, errors }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+  await open(page, '/telemetry', 'Telemetry');
+  for (let i = 0; i < 2; i++) await page.evaluate(() => { setTimeout(() => { throw new Error('Made for a test'); }, 0); });
+  await open(page, '/diagnostics', 'Integration and diagnostics');
+  await expect(main(page).getByRole('row', { name: /\/telemetry Error: Made for a test 2/ })).toBeVisible();
+  await main(page).getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(main(page).getByText('None noticed since the list was last cleared.')).toBeVisible();
+  expect(sent).toEqual([]);
+  // The two faults were wanted here. Any other still fails the test.
+  expect(errors.splice(0).filter((e) => !e.includes('Made for a test'))).toEqual([]);
+});

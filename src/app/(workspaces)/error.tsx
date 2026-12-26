@@ -1,8 +1,11 @@
 'use client';
+import { useEffect } from 'react';
 import Button from '@/components/ui/Button';
+import { noteFault } from '@/data/errorLogStore';
 
 /** Shown inside the frame when one workspace fails, so the rest of the application stays usable. */
 export default function WorkspaceError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => noteFault(error, location.pathname), [error]);
   return (
     <div role="alert" className="max-w-xl p-6">
       <h1 className="type-section text-ink">This workspace stopped working</h1>

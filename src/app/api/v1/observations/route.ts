@@ -1,13 +1,14 @@
 import { SUBMISSION_LIMITS, readSubmission, readTime } from '@/lib/api/observations';
-import { ApiError, handle, okStored } from '@/lib/api/http';
+import { ApiError, okStored } from '@/lib/api/http';
 import { readInteger } from '@/lib/api/params';
 import { toCsv } from '@/lib/datasets/csv';
 import { readJson, storageFor } from '@/server/access';
 import { STORAGE_LIMITS, StorageConflict } from '@/server/storage';
+import { answer } from '@/server/route';
 
 /** Takes readings from a logger, a gateway or a script. */
 export function POST(request: Request) {
-  return handle(async () => {
+  return answer(request, async () => {
     const storage = storageFor(request), now = Date.now(), r = readSubmission(await readJson(request, 2_000_000), now);
     if (!r.ok) throw new ApiError(400, 'INVALID_BODY', `Nothing was stored. ${r.problems.length} ${r.problems.length === 1 ? 'fault' : 'faults'} found${r.problems.length === SUBMISSION_LIMITS.problems ? ', and maybe more' : ''}.`, undefined, r.problems);
     try { return okStored({ ...storage.add(r.submission, now) }, { status: 201 }); } catch (e) { if (e instanceof StorageConflict) throw new ApiError(409, 'CONFLICT', e.message); throw e; }
@@ -23,7 +24,7 @@ const moment = (p: URLSearchParams, name: string, fallback: number) => {
 };
 /** The newest readings of one series in a period, oldest first, as JSON or CSV. */
 export function GET(request: Request) {
-  return handle(() => {
+  return answer(request, () => {
     const storage = storageFor(request), p = new URL(request.url).searchParams, id = readInteger(p, 'series', { default: 0, min: 1, max: 999_999_999 });
     const series = storage.series().find((s) => s.id === id);
     if (!series) throw new ApiError(404, 'NOT_FOUND', 'There is no such series. List them with /api/v1/series.', 'series');

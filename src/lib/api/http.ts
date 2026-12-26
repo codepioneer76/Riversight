@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-export type ApiErrorCode = 'INVALID_PARAMETER' | 'INVALID_BODY' | 'NOT_FOUND' | 'NOT_ALLOWED' | 'TOO_MANY_TRIES' | 'CONFLICT' | 'STORAGE_OFF' | 'INTERNAL_ERROR';
+export type ApiErrorCode = 'INVALID_PARAMETER' | 'INVALID_BODY' | 'NOT_FOUND' | 'NOT_ALLOWED' | 'TOO_MANY_TRIES' | 'TOO_MANY_REQUESTS' | 'CONFLICT' | 'STORAGE_OFF' | 'INTERNAL_ERROR';
 
 export interface ApiErrorBody {
   success: false;
@@ -37,7 +37,7 @@ export async function handle(fn: () => Response | Promise<Response>): Promise<Re
   } catch (e) {
     if (e instanceof ApiError) {
       const body: ApiErrorBody = { success: false, error: { code: e.code, message: e.message, ...(e.parameter && { parameter: e.parameter }), ...(e.problems && { problems: e.problems }) } };
-      return NextResponse.json(body, { status: e.status });
+      return NextResponse.json(body, { status: e.status, headers: { 'Cache-Control': 'no-store', ...(e.status === 429 && { 'Retry-After': '60' }) } });
     }
     console.error('Unhandled API error', e);
     const body: ApiErrorBody = { success: false, error: { code: 'INTERNAL_ERROR', message: 'The request could not be completed.' } };

@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { HOUR } from '@/lib/simulation/record';
 import CommandPalette from './CommandPalette';
+import FaultWatch from './FaultWatch';
 import { InspectorSlot } from './Inspector';
 import { GO_KEYS, isTyping } from './shortcuts';
 import ShortcutHelp from './ShortcutHelp';
@@ -85,6 +86,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         <StatusBar />
       </div>
       <Notices />
+      <FaultWatch />
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onHelp={() => setHelpOpen(true)} />}
     </InspectorSlot.Provider>

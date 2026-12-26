@@ -1,6 +1,7 @@
 import { mockStations } from '@/data/mockStations';
-import { handle, ok } from '@/lib/api/http';
+import { ok } from '@/lib/api/http';
+import { answer } from '@/server/route';
 
-export function GET() {
-  return handle(() => ok({ count: mockStations.length, data: mockStations }));
+export function GET(request: Request) {
+  return answer(request, () => ok({ count: mockStations.length, data: mockStations }));
 }

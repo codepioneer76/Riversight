@@ -43,6 +43,11 @@ describe('who may use it', () => {
     expect((await read(series(ask('GET', '', { token: null, headers: { cookie: c.split(';')[0] } })))).status).toBe(200);
     expect((await read(signOut(ask('DELETE')))).headers.get('set-cookie')).toMatch(/Max-Age=0/);
   });
+  it('marks the cookie as secure behind a proxy that ends HTTPS', async () => {
+    const cookie = async (headers: Record<string, string>) => (await read(signIn(ask('POST', '', { token: null, body: { token: TOKEN }, headers })))).headers.get('set-cookie')!;
+    expect(await cookie({ 'x-forwarded-proto': 'https' })).toMatch(/; Secure/);
+    expect(await cookie({})).not.toMatch(/Secure/);
+  });
   it('slows down guessing but never locks out the right token', async () => {
     for (let i = 0; i < 10; i++) expect((await read(signIn(ask('POST', '', { token: null, body: { token: 'guess' } })))).status).toBe(401);
     expect((await read(signIn(ask('POST', '', { token: null, body: { token: 'guess' } })))).status).toBe(429);

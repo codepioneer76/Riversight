@@ -21,7 +21,8 @@ server", and enter the token once.
 | `RIVERSIGHT_DATA_DIR` | Folder of the file `riversight.db`. Without it, storage is off |
 | `RIVERSIGHT_TOKEN` | At least 24 characters. Needed to read or write anything |
 
-Copy the folder to back it up, while RIVERSIGHT is stopped. Neither the folder nor `.env.local` goes into Git.
+`npm run storage:backup` copies the storage into one file, also while RIVERSIGHT runs, and checks the copy. How to restore it is in
+[deployment.md](deployment.md). Neither the folder nor `.env.local` goes into Git.
 
 ## Send readings
 
@@ -80,6 +81,7 @@ return the demonstration data and are marked `simulated: true`.
 ## Security
 
 - The token is compared in constant time. After ten wrong tries in a minute, further wrong ones get status 429.
+- One client can make 300 requests in a minute, and all clients together 3,000. `RIVERSIGHT_RATE_LIMIT` changes the first number.
 - A browser keeps a cookie that scripts cannot read, only for this site. It does not contain the token.
 - Requests started by a page on another site are refused.
 - All statements use parameters, never text joined into SQL.

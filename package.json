@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test",
     "storage:on": "node scripts/enable-storage.mjs",
+    "storage:backup": "node scripts/backup-storage.mjs",
     "readings:send": "node scripts/send-readings.mjs"
   },
   "dependencies": {
