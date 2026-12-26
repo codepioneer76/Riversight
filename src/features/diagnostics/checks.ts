@@ -79,6 +79,6 @@ export const INTEGRATIONS: Array<{ name: string; purpose: string; needs: string 
   { name: 'TimescaleDB', purpose: 'Stores real time series', needs: 'Only if the data outgrows the built-in SQLite file: a PostgreSQL server with TimescaleDB' },
   { name: 'ADCP and level sensors', purpose: 'Measure velocity, discharge and level', needs: 'Installed instruments that send to /api/v1/observations, or files from past campaigns, which can be imported today in Data studio' },
   { name: 'Survey and terrain service', purpose: 'Supplies real bed and bank levels', needs: 'Survey files with a stated height reference. Reach surveys can be imported today in Data studio' },
-  { name: 'Trained prediction models', purpose: 'Forecast level, depth or sediment', needs: 'Real observations to train on, and a test that shows the model beats simple methods' },
+  { name: 'Forecasts for a real river', purpose: 'Level, depth or sediment ahead of time', needs: 'A long record of real readings. Models can be trained and tested on one today in Forecast lab; none has been' },
   { name: 'Alert delivery (SMS, email)', purpose: 'Sends warnings to people', needs: 'Official limits, a responsible operator and a delivery service. Must not be used with simulated data' },
 ];

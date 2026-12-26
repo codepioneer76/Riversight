@@ -86,3 +86,24 @@ test('forecasts are tested on data that no setting has seen', async ({ page }) =
   const out = await download(page, page.getByRole('button', { name: 'JSON', exact: true }));
   expect(JSON.parse(out.text)).toMatchObject({ data: 'imported by the user', warning: expect.stringContaining('Not a flood') });
 });
+
+test('a model is trained on imported readings, tested on a later part and kept in the register', async ({ page }) => {
+  await importLevels(page);
+  await showMyData(page);
+  await open(page, '/predictions', 'Forecast lab');
+  await page.getByRole('button', { name: 'Trained models' }).click();
+  await page.getByLabel('Add a series').selectOption({ label: 'Assi Ghat, discharge' });
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Level from discharge');
+  await page.getByRole('button', { name: 'Train and test' }).click();
+  await expect(main(page).getByRole('region', { name: 'Trained models' }).getByRole('row')).toHaveCount(2);
+  await expect(main(page).getByRole('region', { name: 'Error of the model and of simple methods' }).getByRole('row', { name: /^No change/ })).toBeVisible();
+  await expect(main(page).getByRole('region', { name: 'Error without each series' }).getByRole('row')).toHaveCount(4);
+  const saved = JSON.parse((await download(page, page.getByRole('button', { name: 'Model file' }))).text);
+  expect(saved).toMatchObject({ name: 'Level from discharge', data: { kind: 'imported', sources: [{ name: 'Test gauge' }] }, warning: expect.stringContaining('Not a flood') });
+  expect(saved.fit.to).toBeLessThan(saved.test.from);
+  await page.reload();
+  await expect(main(page).getByRole('button', { name: 'Level from discharge' })).toBeVisible();
+  // On simulated readings the model stays in the register but is not used.
+  await page.getByRole('button', { name: 'Record', exact: true }).first().click();
+  await expect(main(page).getByText(/It was trained on imported readings/)).toBeVisible();
+});

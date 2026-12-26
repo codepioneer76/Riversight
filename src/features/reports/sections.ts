@@ -3,6 +3,8 @@ import type { ThresholdMetric } from '@/config/demoThresholds';
 import { INCIDENT_STATUS, allIncidents } from '@/data/incidentStore';
 import { findStation } from '@/data/stationStore';
 import { allDrafts } from '@/data/methodStore';
+import { modelCollection } from '@/data/modelStore';
+import { refLabel, refMetric, verdict } from '@/lib/analysis/models';
 import { NOTE_TAGS, allNotes } from '@/features/research/notesStore';
 import { scenarioStore as caseStore } from '@/features/river-training/scenarioStore';
 import { indicators } from '@/features/scenarios/indicators';
@@ -37,6 +39,7 @@ export const SECTIONS = {
   events: { label: 'Limit events', detail: 'Every crossing in the chosen range' },
   incidents: { label: 'Incidents', detail: 'Status, responsible person and log' },
   quality: { label: 'Data checks', detail: 'Stuck values, spikes and gaps' },
+  models: { label: 'Forecast models', detail: 'Every trained model, its data and its test' },
   scenarios: { label: 'Scenario comparison', detail: 'Main figures of every river scenario' },
   depth: { label: 'Navigable depth', detail: 'Shallowest sections of the reach in use' },
   cases: { label: 'Engineering cases', detail: 'Cases saved in the design studio' },
@@ -84,6 +87,12 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
   verification: () => {
     const row = (name: string, methods: MethodologyDefinition[], cases: ReferenceCase[]) => { const r = cases.map((k) => verifyCase(methods.find((m) => m.id === k.methodologyId)!, k)), n = summariseCases(r); return [name, cases.length, cases.length === 0 ? 'Not verified: no examples supplied' : n.verified ? 'All reproduced' : `${n.failed} failed`]; };
     return [{ type: 'table', caption: 'Worked examples', head: ['Method', 'Examples', 'Outcome'], numeric: [1], rows: [row('River training works (professor’s methodology)', [], REFERENCE_CASES), row('Open-channel hydraulics, FHWA HDS-4', HYDRAULIC_METHODS, HYDRAULIC_CASES), ...allDrafts().flatMap((d) => { const k = compileDraft(d); return k.method ? [row(`${d.title} (typed in, under review)`, [k.method], k.cases)] : []; })] }, none('Reproducing published examples shows that the program follows the method. It does not show that a design is safe in a real river.')];
+  },
+  models: () => {
+    const list = modelCollection.getSnapshot();
+    return list.length === 0 ? [none('No model has been trained.')] : [{ type: 'table', caption: 'Trained models, each tested on a period after its training', head: ['Model', 'Reads', 'Trained on', 'Training', 'Test', 'Ahead', 'Error', 'No change', 'Best simple method'], numeric: [6, 7, 8],
+      rows: list.map((m) => { const x = refMetric(m.target), v = verdict(m), n = (y: number) => `${y.toFixed(x.decimals + 1)} ${x.unit}`; return [m.name, m.inputs.map(refLabel).join('; '), m.data.kind === 'simulated' ? 'Simulated readings' : m.data.sources.map((s) => `${s.name} (${NATURES[s.nature].toLowerCase()})`).join('; '), `${formatMoment(m.fit.from)} to ${formatMoment(m.check.to)}`, `${formatMoment(m.test.from)} to ${formatMoment(m.test.to)}`, formatDuration(m.step * m.model.horizon), n(v.mae), n(v.still), `${n(v.best.mae)} (${v.best.label.toLowerCase()})`]; }) },
+      none('Errors are mean absolute errors at the furthest step ahead. The models are statistical and hold no river physics. They are not flood or navigation warnings.')];
   },
   notes: () => { const list = allNotes(); return list.length === 0 ? [none('No notes have been written.')] : list.flatMap((n): Block[] => [{ type: 'text', text: `${n.title} (${NOTE_TAGS[n.tag].toLowerCase()})${n.source ? `. Source: ${n.source}` : ''}\n${n.text}` }]); },
 };

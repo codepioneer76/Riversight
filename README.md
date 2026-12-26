@@ -2,8 +2,8 @@
 
 River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.5.
 
-**Built-in readings are simulated.** You can import your own, and the two are never mixed. There is no sensor link, server database
-or trained model. The design studio can enter, run and verify a river training method, but the reference methodology has not been
+**Built-in readings are simulated.** You can import your own, and the two are never mixed. There is no sensor link, and no model
+has been trained on real observations. The design studio can enter, run and verify a river training method, but the reference methodology has not been
 supplied, so no design can be calculated.
 
 ## Run it

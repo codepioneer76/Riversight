@@ -1,7 +1,7 @@
 /**
  * Simple statistical forecasts of an evenly spaced series, with their error measured by repeating the
  * forecast at many past times. Constants may be chosen on the earlier part of a series; error is then
- * reported on the later part only. No river physics is used, and nothing here is a trained model.
+ * reported on the later part only. No river physics is used. Trained models are in regression.ts.
  */
 export interface ForecastConfig {
   /** Past values each forecast may use, and steps ahead. */

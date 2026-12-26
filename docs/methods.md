@@ -35,7 +35,15 @@ These are distances over the ellipsoid, not over the ground. Accuracy is that of
 - **Data checks** flag repeated values, sudden jumps and gaps. They change nothing. Leaving flagged readings out is your choice.
 - **Forecast methods:** no change, last cycle, straight line, damped trend (Holt), autoregression on changes. Constants may be chosen
   on the earlier part of the range. Error is measured on the later part only, and each forecast sees only values before it.
-- No forecast uses river physics, and there is no trained model. **They are not flood or navigation warnings.**
+- **Trained models** are ridge regressions. For each step ahead, they predict the change of the target from the present value of every
+  chosen series and its differences from earlier values. Inputs are put on one scale with the mean and spread of the training part.
+  - The range is cut by time into training, validation (the last quarter of the training share) and test. The penalty is the best of five
+    on the validation part, whose errors also give the band. The test part is used once, for the reported error.
+  - The model is compared with "no change" and with every simple method on the same test part, and trained again without each input.
+  - Missing readings are never filled: a start time that needs one is passed over and counted.
+  - A forecast says so when an input lies more than a tenth of its training range beyond that range.
+  - A model trained on simulated curves is marked, and refused on imported readings.
+- No forecast uses river physics. **They are not flood or navigation warnings.** No model has been trained on real observations yet.
 
 ## River analysis
 

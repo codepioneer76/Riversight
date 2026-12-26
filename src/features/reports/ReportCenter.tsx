@@ -11,6 +11,7 @@ import { useDatasets } from '@/data/datasetStore';
 import { useIncidents } from '@/data/incidentStore';
 import { useMethods } from '@/data/methodStore';
 import { useReachView } from '@/data/reachStore';
+import { useModels } from '@/data/modelStore';
 import { useReportSetup } from '@/data/reportStore';
 import { useRiverScenarios } from '@/data/scenarioStore';
 import { useNotes } from '@/features/research/notesStore';
@@ -38,14 +39,14 @@ function Center() {
   const scenarios = useRiverScenarios();
   const { reach, stage, channelWidth, draught, clearance } = useReachView();
   // The report reads these when it is built, so it must be built again when they change.
-  const incidents = useIncidents(), notes = useNotes(), { drafts } = useMethods(), datasets = useDatasets();
+  const incidents = useIncidents(), notes = useNotes(), { drafts } = useMethods(), datasets = useDatasets(), models = useModels();
   const frame = useRef<HTMLIFrameElement>(null);
   const ids = sections.filter((s): s is SectionId => Object.hasOwn(SECTIONS, s));
   const chosen = stations.filter((s) => stationIds.includes(s.id));
   const scenario = scenarios.find((s) => s.id === scenarioId)?.name ?? 'Record as drawn';
 
   const doc = useMemo((): ReportDocument => {
-    void incidents; void notes; void drafts; void datasets;
+    void incidents; void notes; void drafts; void datasets; void models;
     const picked = sections.filter((s): s is SectionId => Object.hasOwn(SECTIONS, s));
     return {
       title: title.trim() || 'Untitled report', author: author.trim(),
@@ -53,7 +54,7 @@ function Center() {
       blocks: [dataStatement(archive.kind), ...(remarks.trim() ? [{ type: 'heading' as const, text: 'Remarks' }, { type: 'text' as const, text: remarks.trim() }] : []),
         ...buildSections(picked, { stations: stations.filter((s) => stationIds.includes(s.id)), from, to, metric, archive, rules, scenarios, reach: { stations: reach.stations, name: reach.name, stage, channelWidth, draught, clearance } })],
     };
-  }, [title, author, remarks, sections, stationIds, stations, from, to, metric, archive, rules, scenarios, scenario, reach, stage, channelWidth, draught, clearance, incidents, notes, drafts, datasets]);
+  }, [title, author, remarks, sections, stationIds, stations, from, to, metric, archive, rules, scenarios, scenario, reach, stage, channelWidth, draught, clearance, incidents, notes, drafts, datasets, models]);
   const html = useMemo(() => toHtml(doc), [doc]);
 
   const toggle = (id: SectionId) => change({ sections: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] });

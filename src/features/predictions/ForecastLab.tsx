@@ -28,13 +28,19 @@ import { axisLabel, axisTicks, formatMoment, formatSpan } from '@/lib/timeAxis';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
+import ModelLab from './ModelLab';
+import { PICK, ViewSwitch } from './ViewSwitch';
 
-const TEXT = 'Simple statistics tested on the synthetic record. No trained model, and no forecast for any river.';
-const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
+const TEXT = 'Simple statistics tested on the synthetic record. No forecast for any river.';
 /** A longer grid than this would make every change slow. */
 const MOST = 60_000;
 
 export default function ForecastLab() {
+  const { view } = useForecastSetup();
+  return view === 'models' ? <ModelLab /> : <MethodLab />;
+}
+
+function MethodLab() {
   const t = useTelemetryState();
   const label = useDataLabel(TEXT);
   const { stationId, update } = useWorkspace();
@@ -63,7 +69,7 @@ export default function ForecastLab() {
     });
   }, [values, first, cut, last, window, horizon, order, season, level, trend, damping, tuned]);
 
-  const pickers = <>
+  const pickers = <><ViewSwitch />
     {usable.length > 0 && <select aria-label="Station" value={station.id} onChange={(e) => update({ stationId: e.target.value })} className={PICK}>{usable.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
     <select aria-label="Measure" value={m.key} onChange={(e) => telemetryStore.setMetric(e.target.value as ThresholdMetric)} className={PICK}>{SENSOR_METRICS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select></>;
   if (!station) return <Workspace title="Forecast lab" data={label} toolbar={pickers}><p className="type-body text-ink-2">No station here measures {m.label.toLowerCase()}. Choose another measure.</p></Workspace>;
@@ -129,7 +135,7 @@ export default function ForecastLab() {
           {tuned && chosen.tried > 0 && <p className="type-caption mt-2 text-ink-2">Constants are the best of {chosen.tried} combinations on the training part.</p>}</InspectorSection>
         {sources.length > 0 && <InspectorSection title="Data"><ul className="type-caption space-y-1 text-ink-2">{sources.map((s) => <li key={s.datasetId}><strong className="font-semibold text-ink">{s.name}</strong>. {NATURES[s.nature]}. {s.source}</li>)}</ul></InspectorSection>}
         <InspectorSection title="How it is tested"><p className="type-caption text-ink-2">The chosen range is cut in two by time. Constants and the band come from the earlier part. Forecasts are then repeated through the later part, each seeing only the values before it, and compared with what followed.</p></InspectorSection>
-        <InspectorSection title="Not a warning"><p className="type-caption text-ink-2">These are exploratory statistics with no river physics. Do not use them for flood or navigation decisions. There is no trained model here.</p></InspectorSection>
+        <InspectorSection title="Not a warning"><p className="type-caption text-ink-2">These are exploratory statistics with no river physics. Do not use them for flood or navigation decisions.</p></InspectorSection>
       </Inspector>
     </Workspace>
   );
