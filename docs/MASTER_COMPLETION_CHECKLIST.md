@@ -193,7 +193,7 @@ scientific inputs and not software.
 | 4 | Ten kinds of tests, both themes, eight widths | Done; 421 tests, of which 27 of components, and 69 in the browser |
 | 5 | Integrity and security rules | In force; see [HANDOVER.md](HANDOVER.md), section 2 |
 | 6 | Four measures and five statuses | This document |
-| 7 | Waves, each with tests, records and a checkpoint | Eight commits; see [ROADMAP.md](ROADMAP.md) |
+| 7 | Waves, each with tests, records and a checkpoint | At least one commit for each wave; see [ROADMAP.md](ROADMAP.md) |
 | 8 | Deliverables | Source, ZIP, Git bundle, documents, security summary, handover |
 
 ## 4. Completion drive, item by item
