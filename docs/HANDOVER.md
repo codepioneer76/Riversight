@@ -102,13 +102,13 @@ Run on 26 December 2026, on Linux with Node.js 22.24, on the version that is del
 
 | Check | Command | Result |
 |---|---|---|
-| Types, lint | `npm run typecheck`, `npm run lint` | {{TYPES}} |
-| Logic, server and component tests | `npm test` | {{UNIT}} |
-| Coverage of calculations, stores, server and interface parts | `npm run coverage` | {{COV}} |
-| Browser tests on the production build, Chromium | `npm run test:e2e` | {{E2E}} |
-| Production build | `npm run build` | {{BUILD}} |
-| Known advisories | `npm audit` | {{AUDIT}} |
-| Clean copy from the ZIP | `npm ci`, then all of the above but the browser tests | {{CLEAN}} |
+| Types, lint | `npm run typecheck`, `npm run lint` | Pass, no warning |
+| Logic, server and component tests | `npm test` | 421 of 421 pass, 27 of them of components |
+| Coverage of calculations, stores, server and interface parts | `npm run coverage` | 87% of lines, 69% of branches. The workspaces themselves are not counted; the browser tests cover them |
+| Browser tests on the production build, Chromium | `npm run test:e2e` | 69 of 69 pass |
+| Production build | `npm run build` | Pass |
+| Known advisories | `npm audit` | 0 in 652 packages |
+| Clean copy from the ZIP | `npm ci`, then all of the above but the browser tests | Pass |
 | WebKitGTK 2.52, the engine family of Safari | Every page opened once through its driver | 21 of 21 opened, 3D included, no fault noted |
 
 | Kind of test | Where |
@@ -134,7 +134,16 @@ See [CHANGELOG.md](../CHANGELOG.md). In short: comparison of two readings, const
 API; trained models with a register; calculated columns and what-if copies; survey units; boards; shelving, handling log and fuller incidents;
 request limit, storage backup, fault log and deployment guide; component, layout, keyboard and fault tests.
 
-{{FILES}}
+| Area | New | Changed |
+|---|---|---|
+| River training | `extraction.ts`, `verificationReport.ts`, `ExtractionPanel.tsx`, `ConstantsEditor.tsx`, `extractionStore.ts` | `draft.ts`, `types.ts`, `report.ts`, the studio's panels |
+| Server | `src/server/`, `src/app/api/v1/`, `serverStore.ts`, `src/features/storage/`, `ServerReadings.tsx`, three scripts | `http.ts`, the five older routes |
+| Forecasting | `regression.ts`, `models.ts`, `modelStore.ts`, `ModelLab.tsx` | `ForecastLab.tsx`, `forecastStore.ts` |
+| Data and scenarios | `derive.ts`, `Calculate.tsx`, `WhatIfLinks.tsx`, `OwnDataScenarios.tsx` | `dataset.ts`, `datasetStore.ts`, `ImportForm.tsx`, `Explorer.tsx` |
+| Boards and alerts | `boards.ts`, `boardStore.ts`, `BoardView.tsx`, `Tiles.tsx`, `DockPanel.tsx`, `shelf.ts`, `alertLogStore.ts`, `ShelvePanel.tsx`, `HandlingLog.tsx`, `Notices.tsx` | `CommandCenter.tsx`, `EventCenter.tsx`, `IncidentBoard.tsx`, `incidentStore.ts` |
+| Shared | `errorLogStore.ts`, `FaultWatch.tsx` | `telemetryStore.ts` (playback, shelving, server readings), `next.config.ts` |
+
+For the exact list: `git diff --stat 9706618`, where `9706618` is alpha.5.
 
 ## 9. Dependencies and security
 

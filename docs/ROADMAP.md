@@ -158,10 +158,14 @@ neither the software nor the research until it and the professor's methodology a
 
 ### 26 December 2026, mission 100%
 
-Seven waves of building and one of documents; see the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.6. {{SUMMARY}}
-The new tests found, and this version fixes: Settings ran over its edge at 1024 px, the top bar at 320 px, and the board toolbar on a phone. The
-file with the rest of the specification did not arrive, and the student's computer was not connected, so its uncommitted changes are still
-unseen. Not tested: Firefox, Safari itself, a phone, a screen reader, paper, real files, real map tiles, real users.
+Seven waves of building and one of documents; see the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.6. Type check, lint,
+421 tests, the production build and `npm audit` pass, also in a clean copy made from the ZIP, and so do 69 of 69 browser tests in Chromium.
+Earlier in the day three browser tests had failed once each. One had found a fault of the program: a clock at the newest reading was not
+kept over a reload. It is fixed. The other two changed a list before the page was running, so the tests now wait for that.
+
+The new tests also found, and this version fixes, Settings running over its edge at 1024 px, the top bar at 320 px and the board toolbar on a
+phone. The file with the rest of the specification did not arrive, and the student's computer was not connected, so its uncommitted changes
+are still unseen. Not tested: Firefox, Safari itself, a phone, a screen reader, paper, real files, real map tiles, real users.
 
 ### 25 December 2026, completion drive
 

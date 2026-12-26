@@ -63,7 +63,7 @@ scientific inputs and not software.
 | UI-01 | Completed | Tabs, sidebar, inspector, status bar, command palette | `e2e/shell.spec.ts` | Nothing known |
 | UI-02 | Completed | Resizable panes, saved layouts, start page, saved preferences | `e2e/shell.spec.ts`, `ui.test.tsx` | Nothing known |
 | UI-03 | Completed | Keyboard shortcuts, with an off switch | `e2e/shell.spec.ts` | Nothing known |
-| UI-04 | Completed | Dark, light and system themes | Automated contrast check of every page and 18 inner views in both themes | Nothing known |
+| UI-04 | Completed | Dark, light and system themes | Automated contrast check of every page and 17 inner views in both themes | Nothing known |
 | UI-05 | Completed | Colour, type and brand system (specification 7.1 to 7.5) | `tokens.test.ts` | Nothing known |
 | UI-06 | Completed | Layouts from 360 to 1920 px | `e2e/quality.spec.ts`: 21 pages at eight widths in both themes, and at 320 px | Nothing known |
 | UI-07 | Completed | Purpose-built layout in every workspace | The sample alerts, the last older layout, are now a table | Nothing known |
@@ -150,12 +150,12 @@ scientific inputs and not software.
 | ID | Status | Requirement | Evidence | What remains |
 |---|---|---|---|---|
 | QA-01 | Completed | Type check, lint and production build | 26 Dec 2026: pass | Nothing known |
-| QA-02 | Completed | Unit and integration tests | 999 of 999 pass, with the component tests | Nothing known |
+| QA-02 | Completed | Unit and integration tests | 421 of 421 pass, with the component tests | Nothing known |
 | QA-03 | Completed | Security advisories in the shipped packages | `npm audit --omit=dev`: 0 | Nothing known |
 | QA-04 | Completed | Security advisories in development tools | `npm audit`: 0 | Nothing known |
 | QA-05 | Completed | Browser interaction and regression tests | `npm run test:e2e`: 69 of 69 pass, Chromium | Nothing known |
 | QA-06 | Completed | Component tests | 27 tests: `ui.test.tsx`, `features.test.tsx`, `errorLogStore.test.tsx` | Nothing known |
-| QA-07 | Completed | Test coverage measurement | `npm run coverage`: 85% of lines in calculations, data, stores, server and interface parts | Workspaces are covered by the browser tests, which this does not count |
+| QA-07 | Completed | Test coverage measurement | `npm run coverage`: 87% of lines in calculations, data, stores, server and interface parts | Workspaces are covered by the browser tests, which this does not count |
 | QA-08 | **Partial** | Automatic checks on every commit | `.github/workflows/check.yml`. The same commands pass by hand on a clean copy | Never run on GitHub. It starts once the branch is pushed |
 | QA-09 | **Partial** | Performance | 34 to 58 frames per second in playback with the processor slowed four times; 49,999 rows and 62,000 map points stay responsive | A real phone or old laptop |
 | QA-10 | Completed | Faults and edge cases | `e2e/faults.spec.ts` | Nothing known |
@@ -190,7 +190,7 @@ scientific inputs and not software.
 | 2 | Persistence and API, where justified | Built, and off until switched on |
 | 3 | River training: engine, verification, registry, interface | Built. **Calculation of a design stays blocked** |
 | 3 | Steps 1 to 11, once the material is here | Steps 2, 4, 6, 9 and 11 have their tools. None can be carried out yet |
-| 4 | Ten kinds of tests, both themes, eight widths | Done; 999 tests, of which 27 of components, and 69 in the browser |
+| 4 | Ten kinds of tests, both themes, eight widths | Done; 421 tests, of which 27 of components, and 69 in the browser |
 | 5 | Integrity and security rules | In force; see [HANDOVER.md](HANDOVER.md), section 2 |
 | 6 | Four measures and five statuses | This document |
 | 7 | Waves, each with tests, records and a checkpoint | Eight commits; see [ROADMAP.md](ROADMAP.md) |
