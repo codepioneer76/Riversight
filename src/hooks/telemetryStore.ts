@@ -38,6 +38,8 @@ export interface Timeline {
   shape: RecordShape;
   /** Where the clock was in the view that is not on screen. */
   otherSpan: Span | null;
+  /** Kept with a saved clock that stood at the newest imported reading, so that it opens at the newest one next time too. */
+  atEnd?: boolean;
 }
 
 export interface TelemetryState extends Timeline {
@@ -88,6 +90,7 @@ export function readTimeline(x: unknown): Timeline {
     speed: SPEEDS.find((s) => s === r.speed) ?? TIMELINE.speed,
     metric: SENSOR_METRICS.find((m) => m.key === r.metric)?.key ?? TIMELINE.metric,
     scenarioId: shape && typeof r.scenarioId === 'string' ? r.scenarioId : TIMELINE.scenarioId, shape: shape ?? AS_DRAWN,
+    ...(imported && r.atEnd === true && { atEnd: true }),
   };
 }
 const saved = createPersistentStore<Timeline>('riversight.timeline.v1', TIMELINE, readTimeline);
@@ -120,7 +123,7 @@ function publish(next: Partial<TelemetryState>) {
   listeners.forEach((l) => l());
 }
 const reporting = () => state.stations.filter((s) => s.status === 'active');
-const save = () => { const { mode, cursor, from, to, speed, metric, scenarioId, shape, otherSpan } = state; saved.set({ mode, cursor, from, to, speed, metric, scenarioId, shape, otherSpan }); };
+const save = () => { const { mode, cursor, from, to, speed, metric, scenarioId, shape, otherSpan } = state; saved.set({ mode, cursor, from, to, speed, metric, scenarioId, shape, otherSpan, ...(mode === 'data' && cursor === state.archive.end && { atEnd: true }) }); };
 
 /* ---------- live feed ---------- */
 
@@ -265,11 +268,11 @@ function rescanLive() {
 
 function load() {
   loaded = true;
-  const last = saved.getSnapshot(), handled = handledStore.getSnapshot();
+  const { atEnd, ...last } = saved.getSnapshot(), handled = handledStore.getSnapshot();
   handled.acknowledged.forEach((id) => acknowledged.add(id)); handled.resolved.forEach((id) => resolved.add(id));
   // Imported data is read a moment later. Until then every workspace says that it is reading, so simulated values never flash up in its place.
   const waiting = last.mode === 'data' ? last : null;
-  state = { ...state, ...last, waiting: waiting !== null, ...(waiting && { mode: 'record' as const, ...(last.otherSpan ?? spanOf(TIMELINE)), otherSpan: spanOf(last) }) };
+  state = { ...state, ...last, waiting: waiting !== null, ...(waiting && { mode: 'record' as const, ...(last.otherSpan ?? spanOf(TIMELINE)), otherSpan: atEnd ? { ...spanOf(last), cursor: Infinity, to: Infinity } : spanOf(last) }) };
   state = { ...state, ...derive(state) };
   if (state.mode === 'record') state = { ...state, ...archiveView(state) };
   stationStore.subscribe(() => { serverStore.rebuild(); rebuild(); });

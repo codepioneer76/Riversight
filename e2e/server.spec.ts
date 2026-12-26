@@ -15,7 +15,7 @@ test.afterAll(({ request }) => clean(request));
 
 test('readings sent to the server appear in every workspace, and new ones follow by themselves', async ({ page, request }) => {
   test.setTimeout(90_000);
-  expect((await send(request, Array.from({ length: 60 }, (_, i) => 60 - i), () => 5.2)).status()).toBe(201);
+  expect((await send(request, Array.from({ length: 90 }, (_, i) => 90 - i), () => 5.2)).status()).toBe(201);
   await open(page, '/data?view=server', 'Data studio');
   await page.getByLabel('Storage token').fill('wrong');
   await page.getByRole('button', { name: 'Unlock' }).click();

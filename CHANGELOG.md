@@ -33,6 +33,7 @@ still missing, so no river training design can be calculated.**
 
 - Playback leaves half of the time free on slow computers, and Forecast lab redraws only its forecast. With the processor slowed four
   times, Forecast lab went from about 6 to 34 frames per second and the Command center from 13–23 to 34
+- A clock left at the newest imported reading opens at the newest one again, also when more arrived in between
 - Faults of the program are listed in Diagnostics, in that browser only
 - A limit on requests, a storage backup that checks its copy, a setting for your own map service, and a [guide](docs/deployment.md) to
   running it on a server. Nothing has been deployed
