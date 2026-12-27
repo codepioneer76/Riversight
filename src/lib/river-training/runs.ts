@@ -2,7 +2,7 @@
  * A saved calculation: the method exactly as it was, the inputs, and the results. Because the method travels
  * with it, a run can be repeated later and compared with what was saved.
  */
-import { DRAFT_LIMITS, compileDraft, fingerprint, readDraft, toNumber, type MethodDraft } from './draft';
+import { DRAFT_LIMITS, compileDraft, fingerprint, readDraft, shortMark, toNumber, type MethodDraft } from './draft';
 import { runCalculation, type CalculationResult } from './engine';
 import { convert, dimensionOf, isUnit, type Quantity, type Unit } from './units';
 import { pointId, type CaseReport } from './verification';
@@ -26,6 +26,13 @@ export interface SavedRun {
 }
 /** A method as it was at one version, kept unchanged. */
 export interface MethodVersion { id: string; methodId: string; version: string; note: string; at: string; fingerprint: string; method: MethodDraft }
+
+/**
+ * One short mark for everything that decides a result: the contents of the method, the inputs as given, and the version of the
+ * program. Two records with the same mark describe the same calculation, and repeating it must give the same digits.
+ */
+export const runMark = (methodMark: string, inputs: Readonly<Record<string, Quantity>>, appVersion: string) => shortMark(JSON.stringify([methodMark, Object.entries(inputs).map(([k, q]) => [k, q.value, q.unit]).sort((a, b) => (a[0] < b[0] ? -1 : 1)), appVersion]));
+export const markOfRun = (r: SavedRun) => runMark(r.fingerprint, quantities(r.method, r.inputs), r.appVersion);
 
 const quantities = (d: MethodDraft, inputs: SavedRun['inputs']): Record<string, Quantity> => Object.fromEntries(d.parameters.flatMap((p) => { const e = inputs[p.id], v = toNumber(e?.value ?? ''); return Number.isNaN(v) ? [] : [[p.id, { value: v, unit: e.unit }]]; }));
 const outputsOf = (r: CalculationResult): SavedOutput[] => [

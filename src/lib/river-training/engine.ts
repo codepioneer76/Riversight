@@ -25,13 +25,15 @@ export type FailureCode = 'math' | 'no-solution' | 'outside-table' | 'condition'
 export interface CurveResult { id: string; title: string; equation: string; source: SourceReference; along: { symbol: string; name: string; unit: Unit }; unit: Unit; inputs: Array<{ id: string; symbol: string; value: number; unit: Unit }>; points: Array<{ x: number; y: number }> }
 export interface Failure { stepId: string; code: FailureCode; message: string }
 
+/** An input as it was typed, and the number that went into the equations. */
+export interface GivenInput { id: string; symbol: string; name: string; given: Quantity; used: Quantity }
 interface RunIdentity { methodologyId: string; methodologyVersion: string }
 
 export type CalculationResult = RunIdentity & (
   | { status: 'awaiting-methodology'; issues: Issue[]; trace: [] }
   | { status: 'invalid-input'; issues: Issue[]; trace: [] }
-  | { status: 'failed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; failure: Failure }
-  | { status: 'completed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; outputs: Record<string, Quantity>; curves: CurveResult[] }
+  | { status: 'failed'; given: GivenInput[]; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; failure: Failure }
+  | { status: 'completed'; given: GivenInput[]; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; outputs: Record<string, Quantity>; curves: CurveResult[] }
 );
 
 export class MethodologyDefinitionError extends Error {}
@@ -107,8 +109,9 @@ export function runCalculation(m: MethodologyDefinition, inputs: Readonly<Record
   const trace: TraceEntry[] = [];
   const outputs: Record<string, Quantity> = {};
 
+  const given = m.parameters.map((p): GivenInput => ({ id: p.id, symbol: p.symbol, name: p.name, given: { value: inputs[p.id].value, unit: inputs[p.id].unit }, used: { value: values[p.id], unit: p.unit } }));
   const checks: CheckEntry[] = [], issues = [...checked.issues];
-  const stopped = (stepId: string, code: FailureCode, message: string): CalculationResult => ({ ...identity, status: 'failed', issues, trace, checks, failure: { stepId, code, message } });
+  const stopped = (stepId: string, code: FailureCode, message: string): CalculationResult => ({ ...identity, status: 'failed', given, issues, trace, checks, failure: { stepId, code, message } });
   /** Checks every condition whose values are all known by now. Returns a failure when one must stop the calculation. */
   const checkConditions = (): CalculationResult | null => {
     for (const c of m.conditions ?? []) {
@@ -160,5 +163,5 @@ export function runCalculation(m: MethodologyDefinition, inputs: Readonly<Record
     if (points.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return stopped(c.id, 'math', 'The list holds a value that is not a finite number.');
     curves.push({ id: c.id, title: c.title, equation: c.equation, source: c.source, along: c.along, unit: c.unit, inputs: c.uses.map((id) => ({ id, value: values[id], ...labels.get(id)! })), points });
   }
-  return { ...identity, status: 'completed', issues, trace, checks, outputs, curves };
+  return { ...identity, status: 'completed', given, issues, trace, checks, outputs, curves };
 }

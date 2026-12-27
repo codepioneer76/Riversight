@@ -32,19 +32,23 @@ function isRoot(f: (x: number) => number, low: number, high: number): boolean {
  * together than 1/128 of the interval can still be missed. A general numerical method: whether to
  * use it, and with what tolerance, must come from the methodology.
  */
+const say = (x: number) => Number(x.toPrecision(4));
 export function bisect(f: (x: number) => number, low: number, high: number, o: IterationOptions): { value: number; convergence: ConvergenceRecord } {
   if (!(o.tolerance > 0) || !Number.isInteger(o.maxIterations) || o.maxIterations < 1) throw new Error('Iteration needs a positive tolerance and iteration limit.');
   if (!(low < high)) throw new RangeError('The lower bound must be below the upper bound.');
   const known = (x: number) => { const v = f(x); if (Number.isNaN(v)) throw new RangeError(`The expression has no value at ${Number(x.toPrecision(6))}, between the bounds.`); return v; };
+  const path: ConvergenceRecord['path'] = [];
+  let start = `Between ${say(low)} and ${say(high)}`;
   const done = (value: number, iterations: number, converged: boolean) => ({
     value,
-    convergence: { method: 'Bisection', criterion: 'Half the interval width is within the tolerance', tolerance: o.tolerance, iterations, residual: f(value), converged },
+    convergence: { method: 'Bisection', criterion: 'Half the interval width is within the tolerance', tolerance: o.tolerance, iterations, most: o.maxIterations, residual: f(value), converged, start, path },
   });
   const search = (from: number, to: number) => {
     let a = from, b = to, fa = known(a), mid = (a + b) / 2;
     for (let i = 1; i <= o.maxIterations; i++) {
       mid = (a + b) / 2;
       const fm = known(mid);
+      path.push({ at: [mid], residual: fm });
       if (fm === 0 || (b - a) / 2 <= o.tolerance) return done(mid, i, true);
       if (fa * fm < 0) b = mid;
       else { a = mid; fa = fm; }
@@ -62,13 +66,14 @@ export function bisect(f: (x: number) => number, low: number, high: number, o: I
     else if (last && last.v * v < 0) { if (isRoot(f, last.x, x)) roots.push([last.x, x]); else jumps.push(x); }
     last = { x, v };
   }
-  const say = (x: number) => Number(x.toPrecision(4));
   if (roots.length > 1) throw new RangeError(`More than one solution lies between the bounds, near ${say(roots[0][1])} and ${say(roots[1][1])}. Narrow the bounds as the source intends.`);
   if (!roots.length) throw new RangeError(jumps.length ? `The expression jumps past zero near ${say(jumps[0])} without ever being zero, so there is no solution between the bounds.` : 'No sign change between the bounds, so a root is not bracketed.');
   const [from, to] = roots[0];
-  if (from === to) return done(from, 0, true);
+  if (from === to) { path.push({ at: [from], residual: 0 }); return done(from, 0, true); }
   // From the bounds of the source when they enclose this root alone, otherwise from the part that does.
-  return ends[0] * ends[1] < 0 && !jumps.length ? search(low, high) : search(from, to);
+  if (ends[0] * ends[1] < 0 && !jumps.length) return search(low, high);
+  start = `Between ${say(from)} and ${say(to)}, the part of the bounds that holds the solution`;
+  return search(from, to);
 }
 
 /* ---------- several unknowns at once ---------- */
@@ -116,9 +121,10 @@ export function solveTogether(f: Array<(x: number[]) => number>, u: Unknown[], m
   const size = f.map((_, i) => Math.max(...starts.map((s) => Math.abs(residuals(s)[i])).filter(Number.isFinite), 0) || 1);
   const norm = (r: number[]) => (r.every(Number.isFinite) ? Math.hypot(...r.map((v, i) => v / size[i])) : Infinity);
   const narrow = u.map((v) => v.tolerance / (v.high - v.low));
-  const found: Array<{ s: number[]; iterations: number }> = [];
+  const found: Array<{ s: number[]; iterations: number; start: number[]; path: ConvergenceRecord['path'] }> = [];
   for (const start of starts) {
     let s = start, r = residuals(s), size0 = norm(r);
+    const path: ConvergenceRecord['path'] = [], most = (r: number[]) => Math.max(...r.map(Math.abs));
     for (let it = 1; it <= maxIterations && Number.isFinite(size0); it++) {
       const J = f.map(() => Array<number>(n).fill(0));
       for (let j = 0; j < n; j++) { const h = s[j] > 0.5 ? -1e-6 : 1e-6, q = residuals(s.map((v, i) => (i === j ? v + h : v))); for (let i = 0; i < n; i++) J[i][j] = (q[i] - r[i]) / h / size[i]; }
@@ -127,19 +133,20 @@ export function solveTogether(f: Array<(x: number[]) => number>, u: Unknown[], m
       if (step.every((d, i) => Math.abs(d) <= narrow[i])) {
         const last = s.map((v, i) => v + step[i]);
         // A root just outside the bounds is not a root between them.
-        if (last.every((v, i) => v >= -narrow[i] && v <= 1 + narrow[i])) { const at = last.map((v) => Math.min(1, Math.max(0, v))), end = norm(residuals(at)) <= size0 ? at : s; found.push({ s: end, iterations: it }); }
+        if (last.every((v, i) => v >= -narrow[i] && v <= 1 + narrow[i])) { const at = last.map((v) => Math.min(1, Math.max(0, v))), end = norm(residuals(at)) <= size0 ? at : s; path.push({ at: real(end), residual: most(residuals(end)) }); found.push({ s: end, iterations: it, start, path }); }
         break;
       }
       let k = 1, next = s, rn = r, sn = Infinity;
       for (; k > 1e-6; k /= 2) { next = s.map((v, i) => Math.min(1, Math.max(0, v + k * step[i]))); rn = residuals(next); sn = norm(rn); if (sn < size0) break; }
       if (!(sn < size0)) break;
       s = next; r = rn; size0 = sn;
+      path.push({ at: real(s), residual: most(r) });
     }
   }
   if (!found.length) throw new RangeError('No values between the bounds satisfy these equations together.');
   const first = found[0], other = found.find((g) => g.s.some((v, i) => Math.abs(v - first.s[i]) > 20 * narrow[i] + 1e-9));
-  const say = (s: number[]) => real(s).map((v) => Number(v.toPrecision(5))).join(', ');
-  if (other) throw new RangeError(`More than one solution lies between the bounds, for example ${say(first.s)} and ${say(other.s)}. Narrow the bounds as the source intends.`);
+  const list = (s: number[]) => real(s).map((v) => Number(v.toPrecision(5))).join(', ');
+  if (other) throw new RangeError(`More than one solution lies between the bounds, for example ${list(first.s)} and ${list(other.s)}. Narrow the bounds as the source intends.`);
   const values = real(first.s);
-  return { values, convergence: { method: `Newton’s method, ${n} equations together`, criterion: 'The next step of every unknown is within its tolerance', tolerance: Math.max(...u.map((v) => v.tolerance)), iterations: first.iterations, residual: Math.max(...f.map((g) => Math.abs(g(values)))), converged: true } };
+  return { values, convergence: { method: `Newton’s method, ${n} equations together`, criterion: 'The next step of every unknown is within its tolerance', tolerance: Math.max(...u.map((v) => v.tolerance)), iterations: first.iterations, most: maxIterations, start: `At ${list(first.start)}, the first of ${starts.length} places. No other place led to another solution`, path: first.path, residual: Math.max(...f.map((g) => Math.abs(g(values)))), converged: true } };
 }

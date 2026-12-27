@@ -52,8 +52,13 @@ export interface ConvergenceRecord {
   criterion: string;
   tolerance: number;
   iterations: number;
+  /** The most iterations that were allowed. */
+  most: number;
   residual: number;
   converged: boolean;
+  /** Where the search began, and every value tried with what the expression gave there. */
+  start: string;
+  path: Array<{ at: number[]; residual: number }>;
 }
 
 export interface CalculationStep {

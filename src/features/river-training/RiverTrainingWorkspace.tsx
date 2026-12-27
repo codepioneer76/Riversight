@@ -86,7 +86,7 @@ function Studio() {
     verify: method ? <Pad>{reports.length > 0 && <div className="mb-4 flex flex-wrap gap-2"><Button className="h-8" onClick={() => reportVerification('html')}><Download size={14} aria-hidden />Full report</Button><Button className="h-8" onClick={() => reportVerification('md')}><Download size={14} aria-hidden />Report as Markdown</Button><Button className="h-8" onClick={() => exportVerification('csv')}><Download size={14} aria-hidden />CSV</Button><Button className="h-8" onClick={() => exportVerification('json')}><Download size={14} aria-hidden />JSON</Button></div>}<VerificationTable reports={reports} steps={method.steps} />{draft && reports.length > 0 && <ScrutinyPanel key={shortMark(JSON.stringify(draft))} draft={draft} />}</Pad> : blocked,
     layout: <Pad><SpurSketch /></Pad>,
     compare: scenario ? <Pad><ComparePanel scenarios={scenarios} active={scenario} /></Pad> : needCase,
-    report: scenario && method ? <Pad>{result ? <ReportPanel scenario={scenario} method={method} result={result} verification={reports} /> : <p className="type-body text-ink-2">Fill in the inputs in the Calculate stage first.</p>}</Pad> : scenario ? blocked : needCase,
+    report: scenario && method ? <Pad>{result ? <ReportPanel scenario={scenario} method={method} result={result} verification={reports} inputs={run.inputs} methodMark={draft ? fingerprint(draft) : `${method.id} ${method.version}`} /> : <p className="type-body text-ink-2">Fill in the inputs in the Calculate stage first.</p>}</Pad> : scenario ? blocked : needCase,
     engine: <Pad><EngineCheck /></Pad>,
   };
 

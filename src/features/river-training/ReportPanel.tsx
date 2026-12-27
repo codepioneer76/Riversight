@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Download, Printer } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { siteConfig } from '@/config/siteConfig';
-import { buildReport, type CalculationResult, type CaseReport, type MethodologyDefinition, type Scenario } from '@/lib/river-training';
+import { buildReport, runMark, type CalculationResult, type CaseReport, type MethodologyDefinition, type Quantity, type Scenario } from '@/lib/river-training';
 import { downloadText, fileName } from '@/lib/download';
 
 interface ReportPanelProps {
@@ -11,13 +11,16 @@ interface ReportPanelProps {
   method: MethodologyDefinition;
   result: CalculationResult;
   verification: CaseReport[];
+  inputs: Record<string, Quantity>;
+  /** Mark of the contents of a typed-in method, or the version of a built-in one. */
+  methodMark: string;
 }
 
-export default function ReportPanel({ scenario, method, result, verification }: ReportPanelProps) {
+export default function ReportPanel({ scenario, method, result, verification, inputs, methodMark }: ReportPanelProps) {
   // Dated from the last edit, so the same scenario always gives the same report.
   const text = useMemo(
-    () => buildReport({ scenario, methodology: method, result, verification, dataChangedAt: scenario.updatedAt, appVersion: siteConfig.version, attribution: siteConfig.attribution }),
-    [scenario, method, result, verification],
+    () => buildReport({ scenario, methodology: method, result, verification, dataChangedAt: scenario.updatedAt, appVersion: siteConfig.version, attribution: siteConfig.attribution, ...(result.status === 'completed' && { mark: runMark(methodMark, inputs, siteConfig.version) }) }),
+    [scenario, method, result, verification, inputs, methodMark],
   );
   return (
     <div className="space-y-4">

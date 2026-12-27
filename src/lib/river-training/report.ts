@@ -18,15 +18,17 @@ export interface ReportInput {
   dataChangedAt: string;
   appVersion: string;
   attribution: string;
+  /** Identifies the method, the inputs and the version together. See runMark. */
+  mark?: string;
 }
 
 /** Plain Markdown. States what was not done as clearly as what was. */
-export function buildReport({ scenario: s, methodology: m, result, verification, dataChangedAt, appVersion, attribution }: ReportInput): string {
+export function buildReport({ scenario: s, methodology: m, result, verification, dataChangedAt, appVersion, attribution, mark }: ReportInput): string {
   const out: string[] = [
     '**RIVERSIGHT** research report', `# ${cell(s.name)}`, DISCLAIMER, '## Record',
     table(['Item', 'Value'], [
       ['River', s.river || 'Not entered'], ['Reach', s.reach || 'Not entered'], ['Data last changed', dataChangedAt], ['RIVERSIGHT version', appVersion],
-      ['Method', `${m.title}, version ${m.version}`], ['Method status', m.status],
+      ['Method', `${m.title}, version ${m.version}`], ['Method status', m.status], ...(mark ? [['Repeat mark', `${mark}. The same method, inputs and version give this mark again, and the same digits`]] : []),
       ['Reference', m.reference ? `${m.reference.authors}, ${m.reference.title}, ${m.reference.edition}, ${m.reference.year}` : 'Not supplied'],
     ]),
     ...(m.assumptions?.length ? ['## Assumptions of the method', table(['Assumption', 'Source'], m.assumptions.map((a) => [a.text, cite(a.source)]))] : []),
@@ -40,9 +42,11 @@ export function buildReport({ scenario: s, methodology: m, result, verification,
   else {
     if (m.status !== 'approved') out.push('This method is still under review. Do not rely on these results.');
     if (result.status === 'failed') out.push(`Stopped at step "${cell(result.failure.stepId)}": ${cell(result.failure.message)}`);
-    if (result.trace.length) out.push(table(['Step', 'Equation', 'Inputs', 'Result', 'Source'], result.trace.map((t) => [
+    out.push('### Inputs', table(['Input', 'As given', 'As used', 'Source'], result.given.map((g) => [`${g.name}, ${g.symbol}`, `${g.given.value} ${g.given.unit}`, g.given.unit === g.used.unit ? 'the same' : `${g.used.value} ${g.used.unit}`, cite(m.parameters.find((p) => p.id === g.id)!.source)])));
+    if (result.trace.length) out.push('### Steps', table(['Step', 'Equation', 'Inputs', 'Result', 'Source'], result.trace.map((t) => [
       t.title, t.equation, t.inputs.map((i) => `${i.symbol} = ${i.value} ${i.unit}`).join('; '), `${t.result.symbol} = ${t.result.value} ${t.result.unit}`, cite(t.source),
     ])));
+    for (const t of result.trace) if (t.convergence) { const c = t.convergence; out.push(`### Search for ${cell(t.result.symbol)}`, table(['Item', 'Value'], [['Method', c.method], ['Began', c.start], ['Ends when', c.criterion], ['Tolerance', c.tolerance], ['Iterations', `${c.iterations} of at most ${c.most}`], ['Left over', c.residual], ['Status', c.converged ? 'converged' : 'NOT converged']]), table(['Iteration', 'Tried', 'Left over'], c.path.map((p, i) => [i + 1, p.at.join('; '), p.residual]))); }
     const read = result.trace.flatMap((t) => t.lookups ?? []);
     if (read.length) out.push('### Values read from tables and charts', table(['Read from', 'Entered with', 'Value', 'Source'], read.map((l) => [`${l.name} (${l.kind})`, l.z === null ? l.x : `${l.x}; ${l.z}`, l.y, l.locator])));
     if (result.status === 'completed') for (const l of result.curves) out.push(`### ${cell(l.title)}`, `${cell(l.equation)} (${cite(l.source)})`, table([`${l.along.name} (${l.along.unit})`, `${l.title} (${l.unit})`], l.points.map((p) => [p.x, p.y])));

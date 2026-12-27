@@ -1,11 +1,23 @@
 import { ProvenanceTag } from '@/components/ui/Provenance';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
-import type { CalculationResult, FailureCode } from '@/lib/river-training';
+import type { CalculationResult, ConvergenceRecord, FailureCode, Unit } from '@/lib/river-training';
 import CurveResultView from './CurveResultView';
 import { showNumber, showQuantity } from './format';
 
 const WHY: Record<FailureCode, string> = { math: 'Arithmetic', 'no-solution': 'No solution', 'outside-table': 'Outside a table', condition: 'A requirement is not met', definition: 'Fault in the method' };
+
+/** The course of an iteration: where it began, what was tried, and why it ended. */
+function Search({ c, name, unit }: { c: ConvergenceRecord; name: string; unit: Unit }) {
+  return (
+    <details className="type-caption mt-0.5 font-normal text-ink-2">
+      <summary className="cursor-pointer text-ink-muted">{c.method}, {c.iterations} iterations, residual {showNumber(c.residual)}</summary>
+      <p className="mt-1 max-w-[46ch]">{c.start}. {c.criterion}, {showNumber(c.tolerance)}. {c.converged ? 'It converged' : 'It did not converge'} after {c.iterations} of at most {c.most} iterations.</p>
+      <ol className="mt-1 max-h-48 list-decimal overflow-y-auto pl-7 tabular-nums">{c.path.map((p, i) => <li key={i}>{p.at.length === 1 ? showQuantity(p.at[0], unit) : `(${p.at.map(showNumber).join('; ')})`}, left over {showNumber(p.residual)}</li>)}</ol>
+      {c.path.at(0)?.at.length === 1 && <p className="mt-1">Values tried for {name}.</p>}
+    </details>
+  );
+}
 
 export default function TraceTable({ result: r }: { result: CalculationResult }) {
   if (r.status === 'awaiting-methodology') {
@@ -15,13 +27,18 @@ export default function TraceTable({ result: r }: { result: CalculationResult })
     <div className="space-y-4">
       {r.status === 'failed' && <p role="alert" className="type-warning text-crit">{WHY[r.failure.code]}{r.failure.code !== 'condition' && `, at ${r.failure.stepId}`}. {r.failure.message}</p>}
       {r.issues.map((i) => <p key={`${i.code}-${i.parameterId}`} className={i.severity === 'error' ? 'type-warning text-crit' : 'type-warning text-warn'}>{i.message}</p>)}
+      {'given' in r && r.given.some((g) => g.given.unit !== g.used.unit) && (
+        <Table caption="Inputs that were converted" columns={['Input', 'As given', 'As used'].map((label) => ({ label }))}>
+          {r.given.filter((g) => g.given.unit !== g.used.unit).map((g) => <tr key={g.id}><RowHead className="py-2">{g.name}, {g.symbol}</RowHead><Cell className="py-2">{showQuantity(g.given.value, g.given.unit)}</Cell><Cell className="py-2">{showQuantity(g.used.value, g.used.unit)}</Cell></tr>)}
+        </Table>
+      )}
       {r.trace.length > 0 && (
         <Table caption="Calculation steps" columns={['Step', 'Equation', 'Inputs', 'Result', 'Source'].map((label) => ({ label }))}>
           {r.trace.map((t) => (
             <tr key={t.stepId} className="align-top">
               <RowHead>
                 {t.title}
-                {t.convergence && <span className="type-caption block font-normal text-ink-muted">{t.convergence.method}, {t.convergence.iterations} iterations, residual {showNumber(t.convergence.residual)}</span>}
+                {t.convergence && <Search c={t.convergence} name={t.result.symbol} unit={t.result.unit} />}
                 {t.readFromChart && <ProvenanceTag kind="unverified" className="mt-1">Read from a chart: {t.readFromChart.uncertainty}</ProvenanceTag>}
               </RowHead>
               <Cell className="type-equation min-w-40 text-ink">{t.equation}</Cell>
