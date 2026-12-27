@@ -2,7 +2,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import ClockLine from './ClockLine';
 import { usePlotPointer } from './usePlotPointer';
-import { AXIS_LABEL, AXIS_LINE, AXIS_TICK, GRID, REFERENCE, TOOLTIP } from './theme';
+import { AXIS_LABEL, AXIS_LINE, AXIS_TICK, GRID, LINE_NAME, REFERENCE, TOOLTIP } from './theme';
 
 export interface Series { key: string; name: string; color: string; dashed?: boolean }
 export type Row = Record<string, number | null> & { x: number };
@@ -56,8 +56,8 @@ export default function LinesChart({ rows, series, height = 260, xLabel, yLabel,
         {gaps.map((g) => <ReferenceArea key={`g${g.from}`} x1={g.from} x2={g.to} fill="var(--rs-ink-muted)" fillOpacity={0.16} ifOverflow="hidden" />)}
         {bands.map((b) => <ReferenceArea key={b.from} x1={b.from} x2={b.to} fill="var(--rs-crit)" fillOpacity={0.12} />)}
         <Tooltip {...TOOLTIP} isAnimationActive={false} labelFormatter={(x) => xFormat(Number(x))} formatter={(v, n) => [`${Number(v).toFixed(decimals)} ${unit}`, n]} />
-        {hLines.map((l) => <ReferenceLine key={l.label} y={l.y} stroke={REFERENCE} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', fill: REFERENCE, fontSize: 12 }} />)}
-        {vLines.map((l) => <ReferenceLine key={l.label} x={l.x} stroke="var(--rs-ink)" strokeWidth={1.25} label={{ value: l.label, position: 'insideTopRight', fill: REFERENCE, fontSize: 12 }} />)}
+        {hLines.map((l) => <ReferenceLine key={l.label} y={l.y} stroke={REFERENCE} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', ...LINE_NAME }} />)}
+        {vLines.map((l) => <ReferenceLine key={l.label} x={l.x} stroke="var(--rs-ink)" strokeWidth={1.25} label={{ value: l.label, position: 'insideTopRight', ...LINE_NAME }} />)}
         {series.map((s) => <Line key={s.key} dataKey={s.key} name={s.name} type="linear" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '6 4' : undefined} dot={dots ? { r: 3.5, fill: s.color, strokeWidth: 0 } : false} connectNulls={!breaks} isAnimationActive={false} activeDot={{ r: 4, stroke: 'var(--rs-surface)', strokeWidth: 2 }} />)}
         {drag && <ReferenceArea x1={drag.a} x2={drag.b} fill="var(--rs-accent)" fillOpacity={0.18} />}
       </LineChart>

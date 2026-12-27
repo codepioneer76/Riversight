@@ -7,7 +7,7 @@ export interface Found { svg: SVGSVGElement; text: PictureText }
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** What the page's style sheet decides, which the copy must carry itself. */
-const CARRIED = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'opacity', 'font-size', 'font-weight', 'text-anchor', 'visibility', 'display'] as const;
+const CARRIED = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'opacity', 'font-size', 'font-weight', 'text-anchor', 'paint-order', 'stroke-linejoin', 'visibility', 'display'] as const;
 const words = (e: Element | null | undefined) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** The charts on the page, each with the texts around it. */

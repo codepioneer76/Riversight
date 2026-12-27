@@ -14,3 +14,6 @@ export const TOOLTIP = {
   itemStyle: { color: 'var(--rs-ink)' },
   cursor: { stroke: 'var(--rs-line-strong)', strokeWidth: 1 },
 };
+
+/** The name of a line inside a chart, with a rim in the colour of the page, so that a curve that passes behind it leaves it readable. */
+export const LINE_NAME = { fill: REFERENCE, fontSize: 12, stroke: 'var(--rs-surface)', strokeWidth: 4, paintOrder: 'stroke', strokeLinejoin: 'round' } as const;

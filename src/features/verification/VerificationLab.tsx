@@ -52,7 +52,7 @@ export default function VerificationLab() {
     <Workspace title="Verification laboratory" data={{ kind: 'none', text: 'Does the program reproduce published answers? Passing does not show that a design is safe in a real river.' }}
       toolbar={<><Button variant="primary" onClick={runAll}><Play size={15} aria-hidden />Run every example</Button><Button disabled={!ranAt} onClick={exportCsv}><Download size={15} aria-hidden />Export results</Button></>}>
       <PaneGrid className="-m-4 lg:-m-5">
-        <div className="grid grid-cols-1 gap-px bg-line md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 xl:grid-cols-4">
           {SUITES.map((s) => {
             const r = results[s.id], n = r && summarise(r);
             const [tone, text]: [Tone, string] = s.cases.length === 0 ? ['warn', 'Not verified: no examples supplied'] : !n ? ['unavailable', `${s.cases.length} example${s.cases.length === 1 ? '' : 's'}, not run yet`] : n.verified ? ['ok', `${n.passed} of ${r.length} reproduced`] : ['crit', `${n.failed} of ${r.length} failed`];

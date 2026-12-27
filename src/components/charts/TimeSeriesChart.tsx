@@ -4,7 +4,7 @@ import { formatDayTime, formatTimestamp } from '@/lib/formatters';
 import { axisLabel, axisTicks } from '@/lib/timeAxis';
 import ClockLine from './ClockLine';
 import { usePlotPointer } from './usePlotPointer';
-import { AXIS_LINE, AXIS_TICK, GRID, REFERENCE, SERIES, TOOLTIP } from './theme';
+import { AXIS_LINE, AXIS_TICK, GRID, LINE_NAME, REFERENCE, SERIES, TOOLTIP } from './theme';
 
 interface TimeSeriesChartProps {
   /** Null where there is no reading. */
@@ -39,7 +39,7 @@ export default function TimeSeriesChart({ data, name, unit, decimals = 2, height
         <YAxis width={52} tickCount={height < 110 ? 3 : 6} domain={domain ?? ['auto', 'auto']} tick={AXIS_TICK} axisLine={false} tickLine={false} />
         <Tooltip {...TOOLTIP} isAnimationActive={false} labelFormatter={(t) => format(Number(t))} formatter={(v) => [`${Number(v).toFixed(decimals)} ${unit}`, name]} />
         {limits.map((l) => (
-          <ReferenceLine key={l.label} y={l.value} stroke={REFERENCE} strokeWidth={1.5} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', fill: REFERENCE, fontSize: 12 }} />
+          <ReferenceLine key={l.label} y={l.value} stroke={REFERENCE} strokeWidth={1.5} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', ...LINE_NAME }} />
         ))}
         <Area type="linear" dataKey="value" stroke={SERIES[0]} strokeWidth={2} strokeLinejoin="round" fill={SERIES[0]} fillOpacity={domain?.[0] === 0 ? 0.1 : 0} isAnimationActive={false} activeDot={{ r: 4, stroke: 'var(--rs-surface)', strokeWidth: 2 }} />
       </AreaChart>
