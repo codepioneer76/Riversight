@@ -33,6 +33,7 @@ Put them in `.env.local` beside `package.json`, or in the environment. Those tha
 |---|---|---|
 | `RIVERSIGHT_DATA_DIR` | Folder of the storage file | Storage is off |
 | `RIVERSIGHT_TOKEN` | Secret of at least 24 characters | Storage is off |
+| `RIVERSIGHT_NOTIFY_URL` | Address that gets the events of observed readings | Nobody is told |
 | `RIVERSIGHT_RATE_LIMIT` | Requests to `/api` from one client in a minute; 0 switches it off | 300 |
 | `NEXT_PUBLIC_TILE_URL` | Map service, as `https://…/{z}/{x}/{y}.png` | OpenStreetMap |
 | `NEXT_PUBLIC_TILE_NAME`, `NEXT_PUBLIC_TILE_CREDIT` | Its name, and the credit it asks for | “Map of this site”, OpenStreetMap's credit |
@@ -53,14 +54,15 @@ Put them in `.env.local` beside `package.json`, or in the environment. Those tha
 | Copy the storage while the site runs | `npm run storage:backup`. The copy is checked before the command says that it is sound |
 | Restore | Stop the site, delete `riversight.db` and the files beside it that start with the same name, put the copy there as `riversight.db`, start again |
 | Change the token | Replace it in `.env.local` and restart. Every browser and logger must then use the new one |
-| See whether it answers | `GET /api/v1/status` |
+| See whether it answers | `npm run health -- https://your-site`, or `GET /api/v1/status` |
+| See who wrote what | Alerts and incidents, On the server, Log of writes. Names are as the senders state them |
 | Look for faults | Server faults are printed by the process. Faults in a browser are listed in that browser, under Diagnostics, and are sent to nobody |
 | Update | Copy the storage, get the new version, `npm ci`, `npm run check`, `npm run build`, restart |
 
 ## Not provided
 
-- Accounts, roles, or a record of who read what.
+- Accounts, roles, or a record of who read what. Writes are recorded, reads are not.
 - More than one server process. The storage file and the request limit belong to one process on one computer.
 - Hosts without a disk that lasts, such as serverless platforms. The site runs there, but storage must stay off.
 - Collected error reports or usage statistics. Adding them means sending data somewhere, which needs a decision.
-- A service that warns people. Browser notices reach only someone who has the page open.
+- A service that warns people. The server can pass events on to one address that you name; what happens there is up to that service.

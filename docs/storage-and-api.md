@@ -20,9 +20,13 @@ server", and enter the token once.
 |---|---|
 | `RIVERSIGHT_DATA_DIR` | Folder of the file `riversight.db`. Without it, storage is off |
 | `RIVERSIGHT_TOKEN` | At least 24 characters. Needed to read or write anything |
+| `RIVERSIGHT_NOTIFY_URL` | Optional. An address that gets each event the server notices; see below. Without it nobody is told |
 
 `npm run storage:backup` copies the storage into one file, also while RIVERSIGHT runs, and checks the copy. How to restore it is in
 [deployment.md](deployment.md). Neither the folder nor `.env.local` goes into Git.
+
+When a newer version needs another form of the file, it changes the file by itself at the first start, and first keeps a copy as
+`riversight.db.before-step-N` beside it. An older version refuses a file from a newer one instead of damaging it.
 
 ## Send readings
 
@@ -61,19 +65,48 @@ npm run readings:send -- readings.csv --station OWN-1 --nature observed --source
 To see the readings, add a station with the same code, then tick "Show them in Your data". The page asks for new ones every
 10 seconds. While the clock stands at the newest reading, it moves on with each new one.
 
-**RIVERSIGHT connects to no instrument by itself.** An MQTT gateway or logger needs a small program that passes its messages on.
+**RIVERSIGHT connects to no instrument by itself.** A logger can send its readings as above. For devices that speak MQTT there is a bridge.
+
+### From an MQTT broker
+
+`npm run mqtt:bridge` listens to a broker that you name and stores what arrives. Copy `scripts/mqtt-bridge.example.json` to
+`mqtt-bridge.json` and fill in the broker, and for each topic the station, the measure, its unit, what the values are, and where the value
+and the time stand in the message. The broker's password goes into `MQTT_USERNAME` and `MQTT_PASSWORD`, never into the file.
+
+The bridge was tested with a broker inside the test (`src/server/mqttBridge.test.ts`). **It has never been connected to a real device**, because none was available. For that
+you need the broker's address, an account, the list of topics and one real message.
+
+## The server watches by itself
+
+Rules and expected stations are sent to the server under **Alerts and incidents, On the server**. From then on, also while no page is open:
+
+- Each new reading is judged by your rules, with the same calculation as in the browser. Demonstration rules never reach the server.
+- A station that sends nothing for longer than the interval you set is listed as silent, and again when it returns. Looked at once a minute.
+- Every write and every refused write is listed with its time and the name the sender gives in the header `X-Riversight-Sender`. That
+  name is stated, not proven.
+
+With `RIVERSIGHT_NOTIFY_URL` set, the server sends each event of **observed** readings there as JSON (`text`, `notice` and `event`), up to five times until it is accepted.
+Events of simulated, model or unstated values are never sent. An address of a messaging service can turn that into an email or a message;
+none is set up. **These are not official warnings.**
+
+`npm run health -- https://your-site` answers with 0 when all is well, 1 when a station is silent and 2 when the server or its storage does not work, for a
+scheduled task or a monitoring service.
 
 ## All routes
 
 | Route | Method | Purpose |
 |---|---|---|
-| `/api/v1/status` | GET | Whether storage is on. The only one without a token |
+| `/api/v1/status` | GET | Whether storage is on. Needs no token |
 | `/api/v1/session` | POST, DELETE | Exchange the token for a cookie; remove it |
 | `/api/v1/observations` | POST | Store readings |
 | `/api/v1/observations?series=1&from=&to=&limit=&format=csv` | GET | Read one series, as JSON or CSV |
 | `/api/v1/changes?after=0` | GET | What arrived since |
 | `/api/v1/series`, `/api/v1/series/1` | GET, DELETE | List series; delete one with its readings |
 | `/api/v1/snapshots`, `/api/v1/snapshots/<id>` | GET, POST, DELETE | Copies of a browser's work |
+| `/api/v1/rules` | GET, PUT | The rules and expected stations that the server uses |
+| `/api/v1/events?limit=200` | GET | What the server noticed, and which stations are silent now |
+| `/api/v1/log?limit=200` | GET | Every write and every refused write |
+| `/api/v1/offline` | GET | Which files a browser must keep to open the program without the server. Needs no token and names nothing private |
 
 Errors have one form: `{ "success": false, "error": { "code", "message", "problems" } }`. The older routes under `/api/` still
 return the demonstration data and are marked `simulated: true`.

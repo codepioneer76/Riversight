@@ -1,21 +1,22 @@
-// Opens RIVERSIGHT in Mozilla Firefox and goes through its main paths. Playwright drives Chromium only here, so this speaks
-// the W3C WebDriver protocol to geckodriver directly, and listens to the console over WebDriver BiDi.
-// Needs Firefox and geckodriver, and a running site.
-// Set HEADED=1 to see the window. Some computers draw no 3D without it.
-// Run with: FIREFOX=/path/to/firefox GECKODRIVER=/path/to/geckodriver npm run test:firefox -- http://localhost:3000
+// Opens RIVERSIGHT in Mozilla Firefox, or in WebKitGTK, whose engine is the one in Safari, and goes through its main paths.
+// Playwright drives Chromium only here, so this speaks the W3C WebDriver protocol to the browser's own driver.
+// Needs the browser, its driver, and a running site. Set HEADED=1 to see the window. Some computers draw no 3D without it.
+// Firefox: FIREFOX=/path/to/firefox GECKODRIVER=/path/to/geckodriver npm run test:firefox -- http://localhost:3000
+// WebKit:  WEBKIT=/path/to/MiniBrowser WEBKITDRIVER=/path/to/WebKitWebDriver npm run test:webkit -- http://localhost:3000 (Linux only)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const site = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, ''), PORT = 4455, HERE = `http://127.0.0.1:${PORT}`;
+const webkit = process.argv[2] === 'webkit';
+const site = (process.argv[3] ?? 'http://localhost:3000').replace(/\/$/, ''), PORT = 4455, HERE = `http://127.0.0.1:${PORT}`;
 const PAGES = ['/', '/telemetry', '/gis', '/alerts', '/reach', '/bathymetry', '/depth', '/sediment', '/hydraulics', '/river-training', '/verification', '/research', '/data', '/pressure', '/analytics', '/predictions', '/stations', '/scenarios', '/reports', '/settings', '/diagnostics'];
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const folder = mkdtempSync(join(tmpdir(), 'riversight-firefox-'));
+const folder = mkdtempSync(join(tmpdir(), 'riversight-browser-'));
 
-const driver = spawn(process.env.GECKODRIVER ?? 'geckodriver', ['--port', String(PORT), '--log', 'error'], { stdio: 'ignore' });
-driver.on('error', (e) => { console.error(`geckodriver does not start: ${e.message}`); process.exit(2); });
+const driver = webkit ? spawn(process.env.WEBKITDRIVER ?? 'WebKitWebDriver', [`--port=${PORT}`], { stdio: 'ignore' }) : spawn(process.env.GECKODRIVER ?? 'geckodriver', ['--port', String(PORT), '--log', 'error'], { stdio: 'ignore' });
+driver.on('error', (e) => { console.error(`The driver does not start: ${e.message}`); process.exit(2); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let session = '';
 async function ask(method, path, body) {
@@ -41,6 +42,7 @@ async function check(name, work) {
   errors = [];
   try {
     await work(); await wait(150);
+    if (!bidi) errors.push(...(await noted()));
     if (errors.length) throw new Error(`errors in the console: ${errors.slice(0, 3).join(' | ')}`);
     passed++; console.log(`  passed  ${name}`);
   } catch (e) {
@@ -50,14 +52,23 @@ async function check(name, work) {
 }
 
 for (let i = 0; i < 40; i++) { try { if ((await ask('GET', '/status')).ready) break; } catch { /* not up yet */ } await wait(250); }
-const { sessionId, capabilities: c } = await ask('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'firefox', webSocketUrl: true, 'moz:firefoxOptions': { binary: process.env.FIREFOX, args: [...(process.env.HEADED ? [] : ['-headless']), '--width=1440', '--height=960'], prefs: { 'webgl.force-enabled': true, 'browser.download.folderList': 2, 'browser.download.dir': folder } } } } });
+const options = webkit
+  ? { 'webkitgtk:browserOptions': { binary: process.env.WEBKIT, args: ['--automation', '--geometry=1440x960'] } }
+  : { browserName: 'firefox', webSocketUrl: true, 'moz:firefoxOptions': { binary: process.env.FIREFOX, args: [...(process.env.HEADED ? [] : ['-headless']), '--width=1440', '--height=960'], prefs: { 'webgl.force-enabled': true } } };
+const { sessionId, capabilities: c } = await ask('POST', '/session', { capabilities: { alwaysMatch: options } });
 session = sessionId;
-const bidi = new WebSocket(c.webSocketUrl);
-await new Promise((ok, no) => { bidi.onopen = ok; bidi.onerror = no; });
-// A map picture that the network refuses is the network's, and the page has its own message for it.
-bidi.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === 'log.entryAdded' && d.params.level === 'error' && !/openstreetmap/.test(d.params.text + JSON.stringify(d.params.source ?? ''))) errors.push(d.params.text.slice(0, 200)); };
-bidi.send(JSON.stringify({ id: 1, method: 'session.subscribe', params: { events: ['log.entryAdded'] } }));
-console.log(`Firefox ${c.browserVersion} on ${c.platformName}, ${site}\n`);
+if (webkit) await ask('POST', '/window/rect', { width: 1440, height: 960 }).catch(() => {});
+// The console is heard over WebDriver BiDi, which only Firefox offers here. In WebKit, faults that the program notes itself are read instead.
+let bidi = null;
+if (c.webSocketUrl) {
+  bidi = new WebSocket(c.webSocketUrl);
+  await new Promise((ok, no) => { bidi.onopen = ok; bidi.onerror = no; });
+  // A map picture that the network refuses is the network's, and the page has its own message for it.
+  bidi.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === 'log.entryAdded' && d.params.level === 'error' && !/openstreetmap/.test(d.params.text + JSON.stringify(d.params.source ?? ''))) errors.push(d.params.text.slice(0, 200)); };
+  bidi.send(JSON.stringify({ id: 1, method: 'session.subscribe', params: { events: ['log.entryAdded'] } }));
+}
+const noted = () => run("const l = JSON.parse(localStorage.getItem('riversight.faults.v1') || '[]'); localStorage.removeItem('riversight.faults.v1'); return l.map((f) => f.message)");
+console.log(`${webkit ? 'WebKitGTK' : 'Firefox'} ${c.browserVersion} on ${c.platformName}, ${site}\n`);
 
 try {
   await go('/');
@@ -92,7 +103,7 @@ await click('//label[starts-with(normalize-space(.), "Station these readings bel
     await go('/'); await wait(500); if ((await run('return getComputedStyle(document.body).backgroundColor')) !== after) throw new Error('the choice was lost');
   });
 } finally {
-  bidi.close(); await ask('DELETE', '').catch(() => {}); driver.kill();
+  bidi?.close(); await ask('DELETE', '').catch(() => {}); driver.kill();
 }
 console.log(`\n${passed} passed, ${failed} failed${failed ? `. Pictures of the failures: ${folder}` : ''}`);
 process.exit(failed ? 1 : 0);

@@ -3,7 +3,8 @@
 States come from alert rules. There are two kinds:
 
 - **Demonstration rules**, listed below. They judge simulated readings only and cannot be edited.
-- **Your rules**, written in Alerts and incidents. Each one must say where its limit comes from. Only these judge imported readings.
+- **Your rules**, written in Alerts and incidents. Each one must say where its limit comes from. Only these judge imported readings, and only
+  these can be sent to the server.
 
 No demonstration limit has a cited source. All are demonstration values carried over from the original project, defined
 once in `src/config/demoThresholds.ts`.
@@ -19,6 +20,16 @@ once in `src/config/demoThresholds.ts`.
 | Flow velocity (m/s) | 3.5 | 4.0 | High |
 
 A reading equal to a "high" limit has reached it. A LAD equal to a limit still satisfies it.
+
+## Limits that the program asks for and never suggests
+
+| Limit | Where | Why it begins empty |
+|---|---|---|
+| Change that counts as a zone of deposition or erosion | GIS studio and 3D reach, Zones | No general definition of a “sediment hotspot” exists |
+| Criteria of a decision | Scenarios, Decisions | They belong to the question |
+| Scale and classes of risk | Scenarios, Risks | They belong to the organisation that answers for them |
+| Longest silence of a station | Alerts and incidents, On the server | It depends on the logger |
+| Pressure limits of an imported series | Pressure analysis | They depend on the pipe |
 
 ## Unresolved conflicts
 

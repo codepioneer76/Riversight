@@ -1,7 +1,10 @@
 # River Training Works module
 
-**Status: awaiting the reference methodology.** The module holds no river engineering equation, coefficient, default or
+**Status: awaiting the reference methodology.** `registry.ts`, where the assignment belongs, holds no equation, coefficient, default or
 solved example. Do not add any without a source.
+
+`published.ts` holds two procedures of the Central Water Commission's handbook of 2012 as a **rehearsal**. They are marked everywhere as not the
+assignment. [VERIFICATION.md](VERIFICATION.md) lists their 26 printed values beside the calculated ones.
 
 ## What exists
 
@@ -11,7 +14,7 @@ solved example. Do not add any without a source.
 | `types.ts` | Methodology, parameter, step and source types |
 | `validation.ts` | Checks inputs. Missing values are errors; nothing is defaulted or clamped |
 | `engine.ts` | Checks the definition, runs the steps, records a full trace |
-| `iteration.ts` | Bisection with a convergence record |
+| `iteration.ts` | Bisection with a convergence record, and up to six equations solved together (Newton's method from several places) |
 | `verification.ts` | Compares results with published answers |
 | `scenario.ts` | Site data, import and export |
 | `compare.ts` | Pairs the site data of two cases |
@@ -22,6 +25,8 @@ solved example. Do not add any without a source.
 | `runs.ts` | Saved runs: what went in, what came out, and whether a repeat gives the same |
 | `draft.ts` | A method typed into the design studio: checks, conversion to a runnable method, import and export |
 | `extraction.ts` | Compares two readings of the reference, records how each difference was settled, and builds the agreed method |
+| `doubt.ts` | How far each result may be off when an input or a chart reading is off by an amount that the user states |
+| `published.ts` | Two published procedures with printed answers, as a rehearsal |
 | `verificationReport.ts` | The full verification report |
 | `selfTest.ts` | Rectangle arithmetic that exercises the engine. Not river engineering |
 
@@ -56,6 +61,11 @@ solved example. Do not add any without a source.
 
 Two readers can make the same mistake. Agreement between them is not proof, so an engineer still has to check the result against the page.
 
+### Checking that all this works before it arrives
+
+Choose “Published method…” in the design studio, load the boulder spur, open Verify, then make a case and choose “Fill in from an example…”
+in Calculate. Everything the assignment will need is then on screen, with a method that has a source.
+
 ### Other ways
 
 Both lead to the same method record. The first needs no programming.
@@ -80,9 +90,12 @@ share it for review. A typed-in method is always "under review" and never become
 
 ## Known limits
 
-- A typed-in method can solve one unknown at a time by bisection, choose between formulas with `if`, skip a step by a condition, and
-  read tables and charts. It cannot solve several unknowns together, and each result is one number, not a series such as the points of a curve.
-- A chart read from a picture is only as good as the clicks. The reading error you state is kept with the chart and shown in the trace,
-  but it is not carried through to the result.
+- A typed-in method can solve one unknown by bisection or up to six together, choose between formulas with `if`, skip a step by a condition, read tables and
+  charts, and give lists of results such as the points of a scour line. It has no loops, no optimisation and no drawings of its own.
+- Unknowns are sought between bounds that must come from the method. When two solutions lie between them, the calculation stops and names
+  both; the program does not choose.
+- A chart read from a picture is only as good as the clicks. The error you state is carried through to every result under “How sure are the results?”.
+  That changes one value at a time and adds the effects as if they were independent. It is not a statistical confidence interval.
+- The pages of the reference can be shown beside the form. The program does not read them; a person or an AI outside it does.
 - Whether these features are enough is not known until the methodology arrives.
 - Cases and typed-in methods are stored in one browser. Export them, or download a backup in Settings.
