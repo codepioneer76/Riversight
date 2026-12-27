@@ -21,10 +21,10 @@ Settings, imports and results are kept in this browser only. Clearing the browse
 
 | Quantity | Method | Limit |
 |---|---|---|
-| Distance | Vincenty's inverse formula on WGS 84 (Survey Review 23, 1975) | Falls back to a sphere for places almost opposite each other |
-| Area | Equal-area sphere of WGS 84 (Snyder, USGS Professional Paper 1395, equations 3-11 to 3-13) | Sides are straight on an equal-area map. The difference is small for sides under 50 km |
+| Distance | Vincenty's inverse formula on WGS 84 (Survey Review 23, 1975) | Agrees with GeographicLib to 0.06 mm over 1 m to 18,000 km. Falls back to a sphere for places almost opposite each other |
+| Area | Equal-area sphere of WGS 84 (Snyder, USGS Professional Paper 1395, equations 3-11 to 3-13) | Sides are straight in longitude and latitude, as GeoJSON defines them. Agrees with GeographicLib to 0.000002%. Joined by the shortest way over the ground instead, a shape 50 km across would differ by up to 0.08% |
 | Moving a point | The ellipsoid's radii at that latitude | A few kilometres |
-| UTM | Krüger's series to sixth order (Karney, Journal of Geodesy 85, 2011) | Agrees with PROJ 9.8.1 to 0.15 mm at 13 places. WGS 84 only: positions on Everest 1830 or another datum must be converted by a surveyor first |
+| UTM | Krüger's series to sixth order (Karney, Journal of Geodesy 85, 2011) | Agrees with PROJ 9.8.1 to 0.06 mm at 13 places. WGS 84 only: positions on Everest 1830 or another datum must be converted by a surveyor first |
 | Buffer | Union of the ground within a distance, on a transverse Mercator plane through the middle of the data | Agrees with GEOS to 0.2% of the area in four cases. Up to 6° of longitude and 100 km |
 | Overlay | Common, joined or remaining area of two layers (polygon-clipping library) | Sides are straight in longitude and latitude, as GeoJSON defines them |
 | Surface between points | Inverse distance weighting (Shepard 1968), power chosen by you | Never outside the points. The average error, found by leaving out one point at a time, is shown before you use it. It knows nothing of the river's direction |

@@ -48,18 +48,19 @@ const Q = (lat: number) => { const e = Math.sqrt(E2), s = Math.sin(rad(lat)); re
 /** Radius of the sphere with the same area as the ellipsoid, and the latitude on it (Snyder, USGS PP 1395, eq. 3-11 to 3-13). */
 const QP = Q(90), RQ = A * Math.sqrt(QP / 2);
 
+/** Places along a side, and what each counts for, so that a curve of up to fifth order is averaged exactly (Gauss and Legendre). */
+const ALONG = [[0.5 - Math.sqrt(0.15), 5 / 18], [0.5, 8 / 18], [0.5 + Math.sqrt(0.15), 5 / 18]] as const;
 /**
- * Area of a simple polygon in m² on the WGS 84 ellipsoid, through the equal-area sphere. Sides are
- * taken as straight on an equal-area map, which for sides under 50 km changes the area very little.
- * The ring may be open or closed.
+ * Area of a simple polygon in m² on the WGS 84 ellipsoid, through the equal-area sphere. Sides are straight in longitude
+ * and latitude, as GeoJSON defines them (RFC 7946, section 3.1.1), so parts cut by an overlay add up to the whole. The ring may be open or closed.
  */
 export function polygonArea(ring: LngLat[]): number {
   let sum = 0;
   for (let i = 0; i < ring.length; i++) {
     const [lon1, lat1] = ring[i], [lon2, lat2] = ring[(i + 1) % ring.length];
-    sum += rad(lon2 - lon1) * (2 + Q(lat1) / QP + Q(lat2) / QP);
+    if (lon1 !== lon2) sum += rad(lon2 - lon1) * (1 + ALONG.reduce((q, [t, w]) => q + w * Q(lat1 + t * (lat2 - lat1)), 0) / QP);
   }
-  return Math.abs((sum * RQ ** 2) / 2);
+  return Math.abs(sum * RQ ** 2);
 }
 
 /** Point at a distance along a path, with the local bearing as a unit vector (east, north). */

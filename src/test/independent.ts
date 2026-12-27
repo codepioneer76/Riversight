@@ -1,4 +1,5 @@
 /** Compares the program with the results of independent/recalculate.py. Used by a test and by the verification report. */
+import { distance, polygonArea, type LngLat } from '@/lib/geo/geodesy';
 import { HYDRAULIC_CASES, HYDRAULIC_METHODS } from '@/lib/hydraulics/hds4';
 import { findCrossings, findPulses, trailingMean } from '@/lib/pressure/analysis';
 import { reachChange } from '@/lib/reach/change';
@@ -23,6 +24,7 @@ interface Results {
   spurs: Array<{ bank: 'left' | 'right' } & Record<'index' | 'length' | 'angle' | 'crest' | 'stage' | 'root' | 'projection' | 'covered' | 'open' | 'widthOpen' | 'widthCovered', number>>;
   sediment: { discharge: number[]; concentration: number[]; mean: number; total: number; sizes: number[]; finer: number[]; d: Record<string, number>; uniformity: number; curvature: number };
   forecast: Record<'3' | '14', Record<'chosen' | 'plain' | 'log', { penalty: number; log: boolean; runs: number; mae: number[]; rmse: number[]; still: number[]; stillRmse: number[]; inside?: number; insideHigh?: number; rises: Array<Record<'mae' | 'still' | 'share', number>> }>>;
+  geodesy: { lines: number[][]; areas: Array<{ size: number; ring: LngLat[]; area: number; /** The same with corners joined by the shortest way over the ground. */ shortest: number }> };
   pressure: { t: number[]; v: number[]; baseline: number; limits: number[]; pulses: Array<Record<'start' | 'end' | 'peakAt' | 'peak' | 'readings' | 'rise' | 'fall', number> & { cut: boolean }>; crossings: Record<string, number>; trailing: number[] };
 }
 export const INDEPENDENT = data as unknown as Results;
@@ -64,5 +66,8 @@ export function worstDifferences(): GroupDifference[] {
   group('Pressure pulses, crossings and trailing mean', 'Runs labelled in an array (SciPy), slopes and a convolution by NumPy', 1e-10,
     [...(pulses.length === P.pulses.length ? P.pulses.flatMap((p, i): Pair[] => { const q = pulses[i]; return [[q.start, p.start], [q.end, p.end], [q.peakAt, p.peakAt], [q.peak, p.peak], [q.readings, p.readings], [q.steepestRise, p.rise], [q.steepestFall, p.fall], [Number(q.cut), Number(p.cut)]]; }) : [[NaN, 0] as Pair]),
       ...P.limits.map((l): Pair => [crossings.filter((c) => c.limit.value === l).length, P.crossings[l.toFixed(1)]]), ...trailingMean(points, 12).map((v, i): Pair => [v, P.trailing[i]])]);
+  // Vincenty's formula is good to half a millimetre, which is much of a short distance and nothing of a long one.
+  group('Distances on the map, in metres', 'Geodesics of GeographicLib, through PROJ, from 1 m to 18,000 km', 1e-3, I.geodesy.lines.map(([a, b, c, d, metres]): Pair => [distance([a, b], [c, d]) - metres, 0]));
+  group('Areas on the map', 'Sides straight in longitude and latitude, cut into 200 pieces each, then GeographicLib through PROJ; up to 50 km across. The pieces themselves leave 2e-8', 1e-7, I.geodesy.areas.map((p): Pair => [polygonArea(p.ring), p.area]));
   return out;
 }

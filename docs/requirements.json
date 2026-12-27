@@ -386,7 +386,7 @@
    "name": "Coordinate handling",
    "was": "P",
    "now": "C",
-   "evidence": "UTM on WGS 84, both ways, within 0.15 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts`",
+   "evidence": "UTM on WGS 84, both ways, within 0.06 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts`",
    "left": ""
   },
   {

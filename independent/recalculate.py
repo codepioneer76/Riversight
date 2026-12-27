@@ -10,7 +10,7 @@ What it shows: the program does the arithmetic that docs/methods.md describes.
 What it does not show: that a method suits a river, that an equation was copied correctly from its document, or that the
 author, who wrote both, did not misunderstand something in the same way twice.
 
-    pip install numpy scipy shapely
+    pip install numpy scipy shapely pyproj
     python independent/recalculate.py            compares with the saved results and prints the largest difference
     python independent/recalculate.py --write    writes src/test/data/independent.json, which `npm test` compares with the program
 """
@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pyproj
 import scipy
 import shapely
 from scipy import ndimage, optimize
@@ -295,16 +296,36 @@ def pressure():
     return dict(t=t.tolist(), v=v.tolist(), baseline=base, limits=limits, pulses=pulses, crossings=crossings, trailing=(np.convolve(v, kernel)[: len(v)] / np.minimum(np.arange(len(v)) + 1, 12)).tolist())
 
 
+# ---------- lengths and areas on the map: GeographicLib, through PROJ ----------
+def geodesy():
+    rng, ball, lines, areas = np.random.default_rng(29), pyproj.Geod(ellps="WGS84"), [], []
+    # Along a river, across a country, and across the world, but not to the opposite side of it, where the program uses a sphere and says so.
+    for low, high in [(1, 3_000), (3_000, 500_000), (500_000, 18_000_000)]:
+        for _ in range(60):
+            lng, lat = float(rng.uniform(-180, 180)), float(rng.uniform(-70, 70))
+            there, up, _ = ball.fwd(lng, lat, float(rng.uniform(-180, 180)), float(rng.uniform(low, high)))
+            p = [round(v, 9) for v in (lng, lat, there, up)]
+            lines.append(p + [ball.inv(*p)[2]])
+    for size in (500, 5_000, 25_000):
+        for _ in range(20):
+            lng, lat, n = float(rng.uniform(-170, 170)), float(rng.uniform(-60, 60)), int(rng.integers(3, 9))
+            ring = [[round(v, 9) for v in ball.fwd(lng, lat, 360 * k / n + float(rng.uniform(0, 300 / n)), size * float(rng.uniform(0.4, 1)))[:2]] for k in range(n)]
+            # GeoJSON draws its sides straight in longitude and latitude. GeographicLib joins corners by the shortest way, so each side gets 200 corners more.
+            fine = [np.add(a, np.multiply(np.subtract(b, a), k / 200)) for a, b in zip(ring, ring[1:] + ring[:1]) for k in range(200)]
+            areas.append(dict(size=size, ring=ring, area=abs(ball.polygon_area_perimeter(*zip(*fine))[0]), shortest=abs(ball.polygon_area_perimeter(*zip(*ring))[0])))
+    return dict(lines=lines, areas=areas)
+
+
 def everything():
     rows = sections()
     c = change(rows)
     return dict(
         about="Written by independent/recalculate.py. The first survey is the geometry of a HEC-RAS model of the White River; the second survey, the concentrations and the pressures are invented.",
-        made_with=dict(python=sys.version.split()[0], numpy=np.__version__, scipy=scipy.__version__, shapely=shapely.__version__, geos=shapely.geos_version_string),
+        made_with=dict(python=sys.version.split()[0], numpy=np.__version__, scipy=scipy.__version__, shapely=shapely.__version__, geos=shapely.geos_version_string, proj=pyproj.proj_version_str),
         channels=channels(), handbook=handbook(), sections=rows, change=c, zones=dict(limit=0.05, least=60, found=zones(rows, c, 0.05, 60)),
         navigation=dict(width=30, level=287.5, fall=0.8, depth=navigation(rows, 30, 287.5, 0.8)),
         spurs=walls(rows),
-        sediment=sediment(), pressure=pressure(), forecast={str(lags): forecast(choptank(), lags) for lags in (3, 14)},
+        sediment=sediment(), pressure=pressure(), geodesy=geodesy(), forecast={str(lags): forecast(choptank(), lags) for lags in (3, 14)},
     )
 
 

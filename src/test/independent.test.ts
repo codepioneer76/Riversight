@@ -9,7 +9,7 @@ import { publishedSuites, runCalculation } from '@/lib/river-training';
 
 it('every group agrees within its limit', () => {
   const rows = worstDifferences();
-  expect(rows.map((r) => r.group)).toHaveLength(8);
+  expect(rows.map((r) => r.group)).toHaveLength(10);
   expect(rows.filter((r) => !(r.worst <= r.allowed))).toEqual([]);
   expect(rows.every((r) => r.values > 0)).toBe(true);
 });

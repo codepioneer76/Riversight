@@ -94,8 +94,9 @@ ${table(['Evidence', 'Source of the reference values', 'Compared', 'Result', 'Wh
     ['FHWA HDS-4, open-channel flow', 'Printed worked examples', `${h.cases} examples, ${h.values} values`, `${h.passed} of ${h.cases} reproduced`, 'That uniform flow suits a real river. Compared with pictures of the printed pages on 27 December 2026 by the AI system that wrote the program; no person has done it, so the methods stay “under review”'],
     ['Section geometry and conveyance', 'HEC-RAS 6.5, US Army Corps of Engineers', `${ras.sections} sections, ${ras.n} water levels`, `Area, perimeter and width within ${pct(Math.max(ras.worst.area, ras.worst.perimeter, ras.worst.width))}, conveyance within ${pct(ras.worst.K)}`, '16 sections with ineffective flow areas are left out'],
     ['Statistics and a trained forecast', 'NumPy 2, worked out separately', `${river.rows.length} values from 4,383 days of the Choptank River`, 'Equal to 9 digits', 'That the forecast can warn of high water. See section 5: it cannot'],
+    ['Distances and areas on the map', 'GeographicLib, through PROJ 9.8.1', '180 distances from 1 m to 18,000 km, 60 shapes', 'Distances within 0.06 mm, areas within 0.000002%', 'That a drawn shape is where the river is'],
     ['UTM coordinates', 'PROJ 9.8.1', `${PROJ.length} places`, `Within ${num(utm * 1000, 2)} mm`, 'Other map projections, which are refused'],
-    ['Eight groups of calculation', 'NumPy, SciPy and GEOS, in [independent/recalculate.py](../independent/recalculate.py)', `${again.reduce((n, g) => n + g.values, 0)} values`, 'All within their limits, see section 6', 'That the method behind a group is the right one. The same author wrote both'],
+    ['Ten groups of calculation', 'NumPy, SciPy, GEOS and PROJ, in [independent/recalculate.py](../independent/recalculate.py)', `${again.reduce((n, g) => n + g.values, 0)} values`, 'All within their limits, see section 6', 'That the method behind a group is the right one. The same author wrote both'],
     ['Buffers on the map', 'GEOS through shapely 2.2.0', '4 shapes', 'Area within 0.2% (`src/lib/geo/geo.test.ts`)', ''],
     ['Shapefile reader', 'GeoJSON of the same layers by their publisher, Natural Earth', '2 layers', 'Same corners, apart from one that the publisher rounded', ''],
     ['Formula reader of the design studio', 'Algebra worked out apart from it', '5,000 formulas made at random', 'Equal (`src/lib/river-training/hostile.test.ts`)', 'That an equation was typed in correctly'],
@@ -158,15 +159,15 @@ So it is a fair guide to an ordinary week and **no warning of a flood**: before 
 
 ## 6. Worked out a second time, by other routes
 
-[independent/recalculate.py](../independent/recalculate.py) is a separate program in Python. It never calls or reads the code of RIVERSIGHT, and where a library has the operation, the library does it (Python ${made.python}, NumPy ${made.numpy}, SciPy ${made.scipy}, shapely ${made.shapely} with GEOS ${made.geos}). The first survey is real ground, the geometry of the model of section 4. The second survey, the concentrations and the pressures are invented.
+[independent/recalculate.py](../independent/recalculate.py) is a separate program in Python. It never calls or reads the code of RIVERSIGHT, and where a library has the operation, the library does it (Python ${made.python}, NumPy ${made.numpy}, SciPy ${made.scipy}, shapely ${made.shapely} with GEOS ${made.geos}, PROJ ${made.proj}). The first survey is real ground, the geometry of the model of section 4. The second survey, the concentrations and the pressures are invented.
 
 ${table(['Group', 'How it was done there', 'Values', 'Largest difference', 'Allowed'], again.map((g) => [g.group, g.how, g.values, g.worst < 1e-9 ? 'below 0.000000001' : g.worst.toExponential(1), g.allowed.toExponential(0)]))}
 
-Differences are relative for values above 1 and absolute below. **This comparison found a fault:** the area that a sketched wall covers was up to 0.09 m² too large in 9 of 40 cases, where the ground rises through the crest. It has been corrected.
+Differences are relative for values above 1 and absolute below. **This comparison found two faults.** The area that a sketched wall covers was up to 0.09 m² too large in 9 of 40 cases, where the ground rises through the crest. Areas on the map took their sides as straight on another kind of map than GeoJSON does, which changed shapes 50 km across by up to 0.06%. Both have been corrected.
 
 ## 7. How far each group has come
 
-Fourteen groups of calculation. **${8} of 14 (57%)** were compared with figures that others published or that other software produced: the rows of the summary, without the professor's method and without the recalculation. **13 of 14** were worked out a second time or compared with outside figures. The one left is the professor's method, which does not exist here.
+Fifteen groups of calculation. **${9} of 15 (60%)** were compared with figures that others published or that other software produced: the rows of the summary, without the professor's method and without the recalculation. **14 of 15** were worked out a second time or compared with outside figures. The one left is the professor's method, which does not exist here.
 
 | Group | Outside figures | Recalculated |
 |---|---|---|
@@ -176,7 +177,7 @@ Fourteen groups of calculation. **${8} of 14 (57%)** were compared with figures 
 | Geometry of a spur in a section | No | Yes |
 | Sediment load and grain size | No | Yes |
 | Pressure pulses | No | Yes |
-| The other eight, in the summary above | Yes | Two of them also here |
+| The other nine, in the summary above | Yes | Three of them also here |
 
 - The synthetic river and its readings are invented for demonstration and describe no real place.
 - No result has been compared with a measurement in the river that the project is about.

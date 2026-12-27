@@ -127,7 +127,7 @@ within its part. The weights are those of the audit and were not changed. The fi
 | C6 | Bathymetric mapping | Completed and verified | Depth of a survey as areas on the map: `depthShapes`, `e2e/gis.spec.ts` | – |
 | C7 | River reach visualization | Completed and verified | `src/features/reach/reachScene.ts`; survives loss of graphics memory (`e2e/analysis.spec.ts`) | – |
 | C8 | Map tile integration | Implemented, awaiting verification | `BASEMAPS` in `src/config/siteConfig.ts`; tests use stand-in tiles | Look at real tiles on a normal connection |
-| C9 | Coordinate handling | Completed and verified | UTM on WGS 84, both ways, within 0.15 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts` | – |
+| C9 | Coordinate handling | Completed and verified | UTM on WGS 84, both ways, within 0.06 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts` | – |
 | C10 | Geospatial import and export | Completed and verified | GeoJSON both ways; KML, shapefiles and points from CSV can be read: `files.test.tsx`, `layers.test.ts`, `e2e/gis.spec.ts`. No GeoTIFF | – |
 | C11 | Drawing, measuring, notes and shape editing | Completed and verified | `e2e/gis.spec.ts` | – |
 
