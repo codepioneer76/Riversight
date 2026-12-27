@@ -121,6 +121,11 @@ describe('how sure the results are', () => {
     expect(rows[0].around).toBeCloseTo(Math.hypot(1.2, 1.2), 9);
     expect(rows[0].shifts.map((s) => [s.lower, s.higher].map((v) => Number(v!.toFixed(9))))).toEqual([[-1.2, 1.2], [-1.2, 1.2]]);
   });
+  it('a chart with a family of curves moves as a whole', () => {
+    const one = charted('0.1'), d: MethodDraft = { ...one, tables: [{ ...one.tables[0], twoWay: true, z: { ...emptyAxis(), name: 'other side', unit: 'm' }, points: '0, 0, 1\n0, 10, 1\n8, 0, 3\n8, 10, 3' }], steps: [{ ...one.steps[0], expression: 'k(a, b)*a*b' }] }, r = resultRanges(d, { a: m(3), b: m(4) }, chartDoubts(d))!;
+    // Half way between the curves the factor is 2, so 24, and 0.1 more or less on it is 1.2.
+    expect(r[0].value).toBeCloseTo(24, 9); expect(r[0].shifts.map((s) => [s.lower, s.higher].map((v) => Number(v!.toFixed(9))))).toEqual([[-1.2, 1.2]]);
+  });
   it('are not known when the method fails at one end, and a chart without a number is left out', () => {
     expect(resultRanges(charted(), { a: m(9.9), b: m(4) }, [{ kind: 'input', id: 'a', name: 'a', by: 0.3, unit: 'm' }])![0]).toMatchObject({ around: null, shifts: [{ higher: null }] });
     expect(chartDoubts(charted())).toEqual([]);

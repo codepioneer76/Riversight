@@ -128,7 +128,7 @@ export function coverage(points: Array<{ t: number }>, from: number, to: number,
   for (const p of points) if (p.t >= from && p.t <= to) seen.add(Math.round((p.t - from) / step));
   return Math.min(1, seen.size / n);
 }
-/** Periods longer than twice the usual step without a reading. */
+/** Breaks of about twice the usual step or more. The 1.9 leaves room for clocks that are not quite even. */
 export function gaps(points: Array<{ t: number }>, step: number): Array<{ from: number; to: number }> {
   const out: Array<{ from: number; to: number }> = [];
   for (let i = 1; i < points.length; i++) if (points[i].t - points[i - 1].t > 1.9 * step) out.push({ from: points[i - 1].t, to: points[i].t });

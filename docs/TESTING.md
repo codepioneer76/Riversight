@@ -33,7 +33,9 @@
 
 Tests that need WebGL, a real browser database or a drawn chart are in `e2e/`, because jsdom has none of these.
 
-@@RESULTS@@
+## Last results
+
+<!--results-->The run for 2.0.0-alpha.8 is entered here when it is over.<!--/results-->
 
 ## What a screen reader says
 
@@ -78,5 +80,18 @@ They are listed because a test that never finds anything proves little. All are 
 | A million readings | One day of one series took 182 ms, and 50 requests at once 9.7 s |
 | Looking at all pages | Names of limits were crossed by the curves |
 | The full run in a clean copy | A browser test still expected four hydraulic examples where there are eight. The test was wrong, not the program |
-@@MUT@@
+
+## How much the tests notice
+
+A test that passes says little if it would also pass on a wrong program. So 240 single mistakes, such as a plus for a minus or a number that is one too high, were put into the calculations and the server one after the other
+(`scripts/deliberate-mistakes.mjs`, chosen by chance out of 4,386 places).
+
+| | Noticed |
+|---|---|
+| By the tests as they were | 151 of 240 (63%) |
+| After the gaps were closed, mostly in `src/test/missed-mistakes.test.ts` | 176 of 240 (73%) |
+
+The gaps were real: nothing checked the bias of a forecast, the direction in which a place is moved on the map, the fall of the water level, a single missing reading, or the limit of a clock that runs fast. **None of them hid a wrong
+result**: the new tests passed on the program as it was. The others were read one by one. Most change nothing that can be measured: the last digit of a long series, a limit met exactly, one try more. Some change a word on the
+screen, or how damaged saved work is read, which other tests cover (`src/data/stores.test.tsx`). A few remain in the choice of test values for comparing two formulas, and in the count of starts that a model passes over.
 Faults found by the tests of earlier versions are in [CHANGELOG.md](../CHANGELOG.md).

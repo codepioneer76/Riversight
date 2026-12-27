@@ -9,7 +9,7 @@ Every method here is general arithmetic, statistics or a published formula. None
 | A view shows simulated readings or imported ones, never both | `src/lib/series/archive.ts` |
 | Demonstration limits judge simulated readings only. Imported readings are judged only by rules you write; without one they show "No rule" | `src/lib/rules/rules.ts` |
 | Missing readings stay missing. Nothing is filled in, and lines break at a gap | `archive.ts` |
-| A gap is a break longer than twice the usual step, which is the middle gap between readings | `archive.ts` |
+| A gap is a break of 1.9 times the usual step or more, which means at least one reading is missing. The usual step is the middle one of all steps | `archive.ts` |
 | A column joins the shared views only when its measure and unit are stated. Conversion factors are exact | `src/lib/series/metricUnits.ts` |
 | Times need a stated zone, either in the file or chosen on import. Day-first and month-first dates are confirmed by you | `src/lib/datasets/timeSeries.ts` |
 | Statistics use every reading in the range. Charts may draw fewer points, but every point drawn is a real reading | `archive.ts`, `prepare.ts` |

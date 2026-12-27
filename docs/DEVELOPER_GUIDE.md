@@ -25,6 +25,7 @@ No setting is needed. `.env.example` lists the optional ones; copy it to `.env.l
 | `npx vitest run src/test -u` | Writes [VERIFICATION.md](VERIFICATION.md) and [EQUATION_REGISTRY.md](EQUATION_REGISTRY.md) again, after a change that is meant |
 | `npm run docs:checklist` | Writes the checklist again from `docs/requirements.json` |
 | `npm run build`, then `npm run test:e2e` | Browser tests on the built program. Once before: `npx playwright install chromium` |
+| `node scripts/deliberate-mistakes.mjs ../copy 100` | How many single mistakes the tests notice. It needs a copy of the repository, whose files it changes |
 | `npm run test:performance` | Speed and memory. Close other programs |
 
 ## Find a calculation, and where it comes from

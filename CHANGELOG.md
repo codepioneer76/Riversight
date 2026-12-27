@@ -38,6 +38,7 @@ weight or leaving out a requirement.
 ### Documents
 
 - Eighteen new ones, among them an equation registry with twelve fields for each equation, a specification form for the methodology, a data provenance register, a device integration specification and one completion report
+- 240 deliberate mistakes were put into the program to see what the tests notice; thirteen new tests close the gaps that this showed
 - A test that compares the documents with the program: links, files, commands, settings, routes, workspaces, versions
 
 ## 2.0.0-alpha.7 (27 December 2026)

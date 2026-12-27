@@ -110,7 +110,7 @@ Every calculated value beside its reference value: [VERIFICATION.md](VERIFICATIO
 
 How everything is tested, the last results, and what was not tested: [TESTING.md](TESTING.md).
 
-@@SHORT@@
+<!--results-->Results: [TESTING.md](TESTING.md).<!--/results-->
 
 **Not tested:** Safari itself, a phone, Windows, a person with a screen reader, paper, real map tiles, a real sensor, real users.
 

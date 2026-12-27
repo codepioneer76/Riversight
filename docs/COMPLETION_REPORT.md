@@ -74,7 +74,7 @@ The highest count that is possible without the assignment is 75%. The new docume
 
 ## Tests
 
-@@TESTS@@
+<!--results-->See [TESTING.md](TESTING.md).<!--/results-->
 
 The three failures of the browser run at 13:44 on 27 December, from its log: a note looked for in one place now stood in two, because versions of a dataset had been added; and 3D reach scrolled sideways by 7 px at 1024 px, once in each theme. The first was a
 fault of the test, the other two of the program. Both were corrected in `0604fb8`. The same three tests passed in each full run since.

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, it } from 'vitest';
 import type { Submission } from '@/lib/api/observations';
-import { Storage } from './storage';
+import { STORAGE_LIMITS, Storage } from './storage';
 
 const root = mkdtempSync(path.join(tmpdir(), 'riversight-copy-')), T0 = Date.parse('2026-07-01T00:00:00Z');
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -34,4 +34,9 @@ it('writes over nothing, and says why it cannot copy', () => {
   expect(run(path.join(root, 'data'), there)).toMatchObject({ code: 1, said: expect.stringContaining('exists already') });
   expect(run(path.join(root, 'nowhere'), path.join(root, 'x.db'))).toMatchObject({ code: 1, said: expect.stringContaining('Nothing has been stored yet') });
   expect(existsSync(path.join(root, 'x.db'))).toBe(false);
+});
+it('keeps fifty copies of browsers, and not one more', () => {
+  const s = open(path.join(root, 'many')), keep = (i: number) => s.addSnapshot({ id: `c${i}`, name: `Copy ${i}`, version: 'x', body: '{}' }, T0 + i);
+  for (let i = 0; i < STORAGE_LIMITS.snapshots; i++) keep(i);
+  expect(s.snapshots()).toHaveLength(50); expect(() => keep(50)).toThrow(/At most 50 copies/); expect(s.snapshots()).toHaveLength(50); s.close();
 });
