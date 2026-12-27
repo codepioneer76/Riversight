@@ -41,15 +41,19 @@ export function readShapefile(shp: ArrayBuffer, dbf?: ArrayBuffer, prj?: string,
   const xy = (o: number) => [v.getFloat64(o, true), v.getFloat64(o + 8, true)];
   let record = 0;
   for (let o = 100; o + 12 <= shp.byteLength; record++) {
-    const size = v.getInt32(o + 4) * 2, at = o + 8, type = v.getInt32(at, true) % 10;
+    const size = v.getInt32(o + 4) * 2, at = o + 8;
     if (size < 4 || at + size > shp.byteLength) throw new BadFile('The shapefile ends in the middle of a shape.');
+    // 1, 11 and 21 are points without heights, with heights and with measures, and so on. 31 is a solid body, which is none of these.
+    const kind = v.getInt32(at, true), type = kind === 31 ? 9 : kind % 10, damaged = (need: number) => { if (need > size) throw new BadFile(`Shape ${record + 1} is damaged.`); };
+    damaged({ 1: 20, 3: 44, 5: 44, 8: 40 }[type] ?? 0);
+    if (type === 8) damaged(40 + v.getInt32(at + 36, true) * 16);
     o = at + size;
     let geometry: GeoJSON.Geometry | null = null;
     if (type === 1) geometry = { type: 'Point', coordinates: xy(at + 4) };
     else if (type === 8) geometry = { type: 'MultiPoint', coordinates: Array.from({ length: v.getInt32(at + 36, true) }, (_, i) => xy(at + 40 + i * 16)) };
     else if (type === 3 || type === 5) {
       const parts = v.getInt32(at + 36, true), points = v.getInt32(at + 40, true), first = at + 44 + parts * 4;
-      if (parts < 1 || first + points * 16 > at + size) throw new BadFile(`Shape ${record + 1} is damaged.`);
+      damaged(parts < 1 ? Infinity : first + points * 16 - at);
       const starts = [...Array.from({ length: parts }, (_, i) => v.getInt32(at + 44 + i * 4, true)), points];
       const lines = starts.slice(1).map((end, i) => Array.from({ length: Math.max(0, end - starts[i]) }, (_, k) => xy(first + (starts[i] + k) * 16)));
       if (type === 3) geometry = lines.length === 1 ? { type: 'LineString', coordinates: lines[0] } : { type: 'MultiLineString', coordinates: lines };
