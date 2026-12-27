@@ -15,6 +15,7 @@ import type { ServerEvent, Watch } from '@/lib/api/storageTypes';
 import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { formatRelativeTime } from '@/lib/formatters';
+import { DeviceReports, Senders } from './Senders';
 
 const TONE: Record<string, Tone> = { normal: 'ok', warning: 'warn', critical: 'crit', silent: 'warn', reporting: 'ok' };
 const DELIVERY: Record<ServerEvent['delivery'], string> = { none: 'Not meant to be passed on', waiting: 'Still to be passed on', sent: 'Passed on', failed: 'Could not be passed on' };
@@ -56,8 +57,10 @@ export default function ServerWatch() {
         <Pane title="Noticed by the server" note={String(state.events.length)} pad={false}>
           {state.events.length === 0 ? <p className="type-body p-4 text-ink-2">Nothing so far.</p> : <Table inset caption="Events noticed by the server" columns={[{ label: 'State' }, { label: 'Station' }, { label: 'What' }, { label: 'Rule' }, { label: 'Reading of' }, { label: 'Passed on' }]}>{state.events.map((e) => <tr key={e.id}><RowHead><Status tone={TONE[e.state] ?? 'info'}>{e.state.replace(/^./, (c) => c.toUpperCase())}</Status></RowHead><Cell className="whitespace-nowrap">{e.station}{e.nature && e.nature !== 'observed' && <span className="type-caption block text-simulated">{e.nature}</span>}</Cell><Cell className="text-ink">{what(e)}</Cell><Cell>{e.rule}{e.kind === 'limit' && e.limit !== null && `, ${e.limit} ${e.unit}`}<span className="type-caption block">{e.basis}</span></Cell><Cell className="whitespace-nowrap">{when(e.time)}<span className="type-caption block">noticed {formatRelativeTime(e.noticed)}</span></Cell><Cell>{DELIVERY[e.delivery]}</Cell></tr>)}</Table>}
         </Pane>
-        <Pane title="Log of writes" note="Every write and every refused one. Names are as the senders state them" pad={false}>
-          {state.writes.length === 0 ? <p className="type-body p-4 text-ink-2">Nothing has been written yet.</p> : <Table inset caption="Log of writes" columns={[{ label: 'When' }, { label: 'What' }, { label: 'Station' }, { label: 'Sender' }, { label: 'Result' }]}>{state.writes.map((w) => <tr key={w.id}><RowHead className="whitespace-nowrap py-2 font-normal">{when(w.at)}</RowHead><Cell className="py-2 text-ink">{w.action}</Cell><Cell className="whitespace-nowrap py-2">{w.station || '–'}</Cell><Cell className="py-2">{w.sender}</Cell><Cell className="py-2">{w.result}</Cell></tr>)}</Table>}
+        <DeviceReports reports={state.reports} />
+        <Senders senders={state.senders} codes={codes} onChange={() => void load()} />
+        <Pane title="Log of writes" note="Every write and every refused one" pad={false}>
+          {state.writes.length === 0 ? <p className="type-body p-4 text-ink-2">Nothing has been written yet.</p> : <Table inset caption="Log of writes" columns={[{ label: 'When' }, { label: 'What' }, { label: 'Station' }, { label: 'Sender' }, { label: 'Result' }]}>{state.writes.map((w) => <tr key={w.id}><RowHead className="whitespace-nowrap py-2 font-normal">{when(w.at)}</RowHead><Cell className="py-2 text-ink">{w.action}</Cell><Cell className="whitespace-nowrap py-2">{w.station || '–'}</Cell><Cell className="py-2">{w.sender}<span className="type-caption block text-ink-2">{w.proven ? 'known by its own key' : 'as stated'}</span></Cell><Cell className="py-2">{w.result}</Cell></tr>)}</Table>}
         </Pane>
       </>}
     </PaneGrid>

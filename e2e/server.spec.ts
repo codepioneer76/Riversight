@@ -106,3 +106,45 @@ test('the server judges readings by the user’s rule while no page is open, not
   // Leaves nothing behind for the other tests.
   await request.put('/api/v1/rules', { headers: AUTH, data: { rules: [], watches: [] } });
 });
+
+test('a logger gets a key of its own, sends with it, reports its battery and clock, and can be shut out', async ({ page, request }) => {
+  await page.request.post('/api/v1/session', { data: { token: TEST_TOKEN } });
+  await open(page, '/alerts', 'Alerts and incidents');
+  await main(page).getByRole('button', { name: 'On the server', exact: true }).click();
+  const name = `Logger ${Date.now()}`;
+  await main(page).getByLabel('Name of the sender').fill(name);
+  await main(page).getByRole('button', { name: 'Make a key' }).click();
+  const key = (await main(page).getByText(/^rsk_/).textContent())!;
+  await main(page).getByRole('button', { name: 'I have copied it' }).click();
+  await expect(main(page).getByText(key)).toBeHidden();
+  const post = () => request.post('/api/v1/observations', { headers: { Authorization: `Bearer ${key}` }, data: { station: 'ASI-GHT', source: 'Test logger', nature: 'observed', readings: [], health: { batteryVolts: 11.9, signalDbm: -88, clock: new Date(Date.now() - 1_200_000).toISOString() } } });
+  expect((await post()).status()).toBe(201);
+  expect((await request.get('/api/v1/series', { headers: { Authorization: `Bearer ${key}` } })).status()).toBe(401);
+  await main(page).getByRole('button', { name: 'Check now' }).click();
+  const device = main(page).getByRole('table', { name: 'Reports of devices' }).getByRole('row').filter({ hasText: 'ASI-GHT' });
+  await expect(device).toContainText('11.9 V'); await expect(device).toContainText('20 minutes slow');
+  await expect(main(page).getByRole('table', { name: 'Log of writes' }).getByRole('row').filter({ hasText: name }).first()).toContainText('known by its own key');
+  await main(page).getByRole('button', { name: `End the key of ${name}` }).click();
+  await main(page).getByRole('button', { name: 'End this key' }).click();
+  await expect(main(page).getByRole('table', { name: 'Senders' }).getByRole('row').filter({ hasText: name })).toContainText('Ended');
+  expect((await post()).status()).toBe(401);
+});
+
+test('faults go to the own server only after the user switches that on', async ({ page, request }) => {
+  await request.delete('/api/v1/faults', { headers: AUTH });
+  await page.request.post('/api/v1/session', { data: { token: TEST_TOKEN } });
+  await open(page, '/diagnostics', 'Integration and diagnostics');
+  // An event as the browser makes it for a fault that nothing caught. A real one would fail this test on purpose.
+  const fault = (text: string) => page.evaluate((m) => { window.dispatchEvent(new ErrorEvent('error', { error: new Error(m), message: m })); }, text);
+  await fault('Made for a test');
+  await expect(main(page).getByRole('table', { name: 'Faults noticed in this browser' })).toContainText('Made for a test');
+  await expect(main(page).getByText('No browser has reported a fault.')).toBeVisible();
+  await main(page).getByLabel(/Send the faults of this browser to this server/).check();
+  const all = main(page).getByRole('table', { name: 'Faults reported by browsers' });
+  await expect(all.getByRole('row').filter({ hasText: 'Made for a test' })).toContainText('Chrome');
+  await fault('Made later');
+  await main(page).getByRole('button', { name: 'Check now' }).click();
+  await expect(async () => { await main(page).getByRole('button', { name: 'Check now' }).click(); await expect(all.getByRole('row').filter({ hasText: 'Made later' })).toBeVisible({ timeout: 1000 }); }).toPass();
+  await main(page).getByRole('button', { name: 'Clear on the server' }).click();
+  await expect(main(page).getByText('No browser has reported a fault.')).toBeVisible();
+});

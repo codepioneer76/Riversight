@@ -18,6 +18,7 @@ export default function WhatIfLinks({ d, onSaid }: { d: Dataset; onSaid: (text: 
   return (
     <div className="space-y-2">
       <p className="type-body text-ink"><ProvenanceTag kind="simulated" /> {d.whatIf.changes}</p>
+      <p className="type-caption text-ink-2">Only these numbers were changed. No other quantity follows them, because nothing here models the river.</p>
       <p className="type-caption text-ink-2">Copy of {base ? <Link href={`/data?dataset=${base.id}`} className="text-accent underline underline-offset-2">{base.name}</Link> : `“${d.whatIf.baseName}”, which is no longer here`}, version {d.whatIf.baseRevision}{base && base.revision !== d.whatIf.baseRevision && `. The original is now version ${base.revision}, so the copy may be out of date`}.</p>
       {base && there && <Button className="h-8" onClick={() => void swap(base, d, `${there} now shows the what-if copy in every workspace. Put the original back when you are done.`).then(() => showMode('data'))}>Show it at {there} in place of the original</Button>}
       {base && here && <Button className="h-8" onClick={() => void swap(d, base, `${here} shows the original readings again.`)}>Put the original back at {here}</Button>}

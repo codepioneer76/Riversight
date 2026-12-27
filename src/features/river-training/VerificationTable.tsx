@@ -10,6 +10,9 @@ const COLUMNS = [
   { label: 'Relative error', numeric: true }, { label: 'Tolerance basis' }, { label: 'Outcome' },
 ];
 
+/** What is left of the last binary digits of the computer is not a difference between the program and the document. */
+const small = (v: number, scale: number) => (v !== 0 && v <= 1e-12 * Math.max(Math.abs(scale), 1e-300) ? 'below 1e-12' : showNumber(v));
+
 export default function VerificationTable({ reports, steps = [] }: { reports: CaseReport[]; steps?: readonly CalculationStep[] }) {
   // A result that a later equation reads is a step on the way, not an answer of the method.
   const between = new Set(steps.flatMap((s) => s.uses));
@@ -36,8 +39,8 @@ export default function VerificationTable({ reports, steps = [] }: { reports: Ca
                   <RowHead>{c.resultId}{between.has(c.resultId) && <span className="type-caption ml-2 font-normal text-ink-2">intermediate</span>}</RowHead>
                   <Cell numeric>{showQuantity(c.expected.value, c.expected.unit)}</Cell>
                   <Cell numeric>{c.actual === null ? 'None' : showQuantity(c.actual, c.expected.unit)}</Cell>
-                  <Cell numeric>{c.absoluteError === null ? 'None' : showNumber(c.absoluteError)}</Cell>
-                  <Cell numeric>{c.relativeError === null ? 'Not defined' : `${showNumber(c.relativeError * 100)}%`}</Cell>
+                  <Cell numeric>{c.absoluteError === null ? 'None' : small(c.absoluteError, c.expected.value)}</Cell>
+                  <Cell numeric>{c.relativeError === null ? 'Not defined' : `${small(c.relativeError * 100, 100)}%`}</Cell>
                   <Cell>{c.toleranceReason}</Cell>
                   <Cell><Status tone={c.passed ? 'ok' : 'crit'}>{c.passed ? 'Pass' : 'Fail'}</Status></Cell>
                 </tr>

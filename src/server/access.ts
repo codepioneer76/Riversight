@@ -1,5 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ApiError } from '@/lib/api/http';
+import type { SenderInfo } from '@/lib/api/storageTypes';
 import { serverConfig, type ServerConfig } from './config';
 import { openStorage, type Storage } from './storage';
 
@@ -53,7 +54,26 @@ export function storageFor(request: Request): Storage {
   if (!isAllowed(request, c)) refuse(request, c);
   return openStorage(c.folder);
 }
-/** Who sent a request, as far as this can be known: one token serves everyone, so a name is only what the sender says. */
+
+/** Keys of senders begin with this, so that one found in a file or a log is recognised for what it is. */
+const KEY = 'rsk_';
+/** 192 random bits. Shown once; only its mark is stored. */
+export const newKey = () => `${KEY}${randomBytes(24).toString('base64url')}`;
+/** The key is random and long, so a plain hash cannot be guessed back. */
+export const markOfKey = (key: string) => createHash('sha256').update(`riversight-sender-1:${key}`).digest('hex');
+export interface Caller { name: string; proven: boolean; sender: SenderInfo | null }
+/** The storage, for a request that brings readings: with the owner's token, or with the key of a sender. Such a key opens nothing else. */
+export function storageForReadings(request: Request): { storage: Storage; caller: Caller } {
+  const c = readyConfig();
+  checkOrigin(request);
+  const key = /^Bearer (rsk_[\w-]{20,80})$/.exec(request.headers.get('authorization') ?? '')?.[1];
+  if (!key) return { storage: storageFor(request), caller: { name: senderOf(request), proven: false, sender: null } };
+  const storage = openStorage(c.folder), sender = storage.senderOfMark(markOfKey(key));
+  if (!sender) refuse(request, c);
+  storage.senderUsed(sender.id, Date.now());
+  return { storage, caller: { name: sender.name, proven: true, sender } };
+}
+/** Who sent a request, as far as this can be known without a key of its own: a name is only what the sender says. */
 export function senderOf(request: Request): string {
   const name = (request.headers.get('x-riversight-sender') ?? '').replace(/[^\p{L}\p{N} ._:/@-]/gu, '').trim().slice(0, 60);
   return name || (request.headers.get('authorization') ? 'a script with the token' : 'a browser');

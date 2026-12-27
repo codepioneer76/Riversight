@@ -1,17 +1,20 @@
 'use client';
-import type { ServerEvent, ServerRule, Watch, WriteLogEntry } from '@/lib/api/storageTypes';
+import type { HealthReport, SenderInfo, ServerEvent, ServerRule, Watch, WriteLogEntry } from '@/lib/api/storageTypes';
 import type { AlertRule } from '@/lib/rules/rules';
 import type { Station } from '@/types/station';
 import { ask } from './serverStore';
 
 export interface ServerRules { rules: ServerRule[]; watches: Watch[]; savedAt: number | null; passesOn: boolean }
-export interface ServerWatchState extends ServerRules { events: ServerEvent[]; silent: Array<{ station: string; since: number }>; writes: WriteLogEntry[] }
+export interface ServerWatchState extends ServerRules { events: ServerEvent[]; silent: Array<{ station: string; since: number }>; writes: WriteLogEntry[]; senders: SenderInfo[]; reports: HealthReport[] }
 
 export async function loadWatch(): Promise<ServerWatchState> {
-  const [rules, seen, log] = await Promise.all([ask<ServerRules>('rules'), ask<Pick<ServerWatchState, 'events' | 'silent'>>('events?limit=300'), ask<Pick<ServerWatchState, 'writes'>>('log?limit=200')]);
-  return { ...rules, ...seen, writes: log.writes };
+  const [rules, seen, log, who, devices] = await Promise.all([ask<ServerRules>('rules'), ask<Pick<ServerWatchState, 'events' | 'silent'>>('events?limit=300'), ask<Pick<ServerWatchState, 'writes'>>('log?limit=200'), ask<Pick<ServerWatchState, 'senders'>>('senders'), ask<Pick<ServerWatchState, 'reports'>>('health')]);
+  return { ...rules, ...seen, writes: log.writes, senders: who.senders, reports: devices.reports };
 }
 export const saveWatch = (rules: ServerRule[], watches: Watch[]) => ask<ServerRules>('rules', { method: 'PUT', body: { rules, watches } });
+/** The key is in this answer and nowhere else. */
+export const makeSender = (name: string, station: string | null) => ask<{ key: string }>('senders', { method: 'POST', body: { name, station } });
+export const endSender = (id: number) => ask(`senders/${id}`, { method: 'DELETE' });
 
 /** The user's rules with station codes in place of the ids of this browser. Rules whose stations are all gone are left out and named. */
 export function toServerRules(rules: readonly AlertRule[], stations: readonly Pick<Station, 'id' | 'code'>[]): { rules: ServerRule[]; left: string[] } {

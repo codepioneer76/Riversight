@@ -3,13 +3,13 @@ import path from 'node:path';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import type { Nature } from '@/lib/datasets/dataset';
 import type { Submission } from '@/lib/api/observations';
-import type { ServerEvent, SnapshotInfo, StoredSeries, WriteLogEntry } from '@/lib/api/storageTypes';
+import type { HealthReport, SenderInfo, ServerEvent, ServerFault, SnapshotInfo, StoredSeries, WriteLogEntry } from '@/lib/api/storageTypes';
 import { sqlite, type Database } from './config';
 
 export interface AddResult { added: number; repeated: number; /** Readings refused because another value is already stored for that time. */ conflicts: Array<{ metric: ThresholdMetric; time: number; stored: number; sent: number }> }
 export class StorageConflict extends Error {}
 
-export const STORAGE_LIMITS = { series: 500, snapshots: 50, readings: 50_000, events: 5000, log: 5000 } as const;
+export const STORAGE_LIMITS = { series: 500, snapshots: 50, readings: 50_000, events: 5000, log: 5000, senders: 100, health: 20_000, faults: 500 } as const;
 
 /**
  * The database, one step after another. A step is never changed once it has been released: a file made by any earlier
@@ -27,9 +27,17 @@ CREATE TABLE judged (series INTEGER PRIMARY KEY REFERENCES series(id) ON DELETE 
 CREATE TABLE event (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, station TEXT NOT NULL, metric TEXT, state TEXT NOT NULL, previous TEXT NOT NULL, value REAL, unit TEXT NOT NULL, limit_value REAL, rule TEXT NOT NULL, basis TEXT NOT NULL, nature TEXT NOT NULL, time INTEGER NOT NULL, noticed INTEGER NOT NULL, delivery TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE silence (station TEXT PRIMARY KEY, since INTEGER NOT NULL);
 CREATE TABLE write_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, action TEXT NOT NULL, station TEXT NOT NULL, sender TEXT NOT NULL, result TEXT NOT NULL);` },
+  { what: 'Senders with a key of their own, what devices report about themselves, and faults of the program', sql: `
+CREATE TABLE sender (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, mark TEXT NOT NULL UNIQUE, station TEXT, created INTEGER NOT NULL, used INTEGER, ended INTEGER);
+ALTER TABLE write_log ADD COLUMN proven INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE health (id INTEGER PRIMARY KEY AUTOINCREMENT, station TEXT NOT NULL, received INTEGER NOT NULL, clock INTEGER, volts REAL, percent REAL, signal REAL, celsius REAL, note TEXT NOT NULL, sender TEXT NOT NULL);
+CREATE INDEX health_station ON health (station, id);
+CREATE TABLE fault (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL, page TEXT NOT NULL, version TEXT NOT NULL, browser TEXT NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL, times INTEGER NOT NULL, UNIQUE (message, page, version, browser));` },
 ];
 
 const text = (v: unknown) => String(v), num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+
+const senderFrom = (r: Record<string, unknown>): SenderInfo => ({ id: Number(r.id), name: text(r.name), station: r.station === null ? null : text(r.station), created: Number(r.created), used: num(r.used), ended: num(r.ended) });
 
 /** One file, opened once. Every statement takes its values as parameters, never as part of the SQL text. */
 export class Storage {
@@ -142,10 +150,43 @@ export class Storage {
   setSilence(station: string, since: number | null) { if (since === null) this.db.prepare('DELETE FROM silence WHERE station = ?').run(station); else this.db.prepare('INSERT OR REPLACE INTO silence (station, since) VALUES (?, ?)').run(station, since); }
 
   log(e: Omit<WriteLogEntry, 'id'>) {
-    this.db.prepare('INSERT INTO write_log (at, action, station, sender, result) VALUES (?, ?, ?, ?, ?)').run(e.at, e.action, e.station.slice(0, 40), e.sender.slice(0, 80), e.result.slice(0, 300));
+    this.db.prepare('INSERT INTO write_log (at, action, station, sender, result, proven) VALUES (?, ?, ?, ?, ?, ?)').run(e.at, e.action, e.station.slice(0, 40), e.sender.slice(0, 80), e.result.slice(0, 300), e.proven ? 1 : 0);
     this.db.prepare('DELETE FROM write_log WHERE id <= (SELECT MAX(id) FROM write_log) - ?').run(STORAGE_LIMITS.log);
   }
-  writes(limit: number): WriteLogEntry[] { return this.db.prepare('SELECT * FROM write_log ORDER BY id DESC LIMIT ?').all(limit).map((r) => ({ id: Number(r.id), at: Number(r.at), action: text(r.action), station: text(r.station), sender: text(r.sender), result: text(r.result) })); }
+  writes(limit: number): WriteLogEntry[] { return this.db.prepare('SELECT * FROM write_log ORDER BY id DESC LIMIT ?').all(limit).map((r) => ({ id: Number(r.id), at: Number(r.at), action: text(r.action), station: text(r.station), sender: text(r.sender), result: text(r.result), proven: Number(r.proven) === 1 })); }
+
+  /* ---------- senders, devices and faults ---------- */
+
+  /** Keeps a mark that recognises the key, never the key. */
+  addSender(s: { name: string; mark: string; station: string | null }, now: number): number {
+    if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM sender WHERE ended IS NULL').get()!.n) >= STORAGE_LIMITS.senders) throw new StorageConflict(`At most ${STORAGE_LIMITS.senders} senders can have a key. End one first.`);
+    if (this.db.prepare('SELECT 1 FROM sender WHERE name = ? AND ended IS NULL').get(s.name)) throw new StorageConflict('Another sender has this name. Two with one name could not be told apart in the log.');
+    return Number(this.db.prepare('INSERT INTO sender (name, mark, station, created) VALUES (?, ?, ?, ?)').run(s.name, s.mark, s.station, now).lastInsertRowid);
+  }
+  senders(): SenderInfo[] { return this.db.prepare('SELECT * FROM sender ORDER BY ended IS NOT NULL, id DESC').all().map(senderFrom); }
+  /** The sender a key belongs to, unless the key was ended. */
+  senderOfMark(mark: string): SenderInfo | null { const r = this.db.prepare('SELECT * FROM sender WHERE mark = ? AND ended IS NULL').get(mark); return r ? senderFrom(r) : null; }
+  senderUsed(id: number, now: number) { this.db.prepare('UPDATE sender SET used = ? WHERE id = ?').run(now, id); }
+  /** The key stops working at once. The row stays, so that the log keeps its meaning. */
+  endSender(id: number, now: number): boolean { return Number(this.db.prepare('UPDATE sender SET ended = ? WHERE id = ? AND ended IS NULL').run(now, id).changes) > 0; }
+
+  addHealth(h: Omit<HealthReport, 'ahead'>) {
+    this.db.prepare('INSERT INTO health (station, received, clock, volts, percent, signal, celsius, note, sender) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(h.station, h.received, h.clock, h.batteryVolts, h.batteryPercent, h.signalDbm, h.temperatureC, h.note, h.sender);
+    this.db.prepare('DELETE FROM health WHERE id <= (SELECT MAX(id) FROM health) - ?').run(STORAGE_LIMITS.health);
+  }
+  /** The last report of every station, or the reports of one, newest first. */
+  health(station?: string, limit = 200): HealthReport[] {
+    const rows = station === undefined ? this.db.prepare('SELECT * FROM health WHERE id IN (SELECT MAX(id) FROM health GROUP BY station) ORDER BY station').all() : this.db.prepare('SELECT * FROM health WHERE station = ? ORDER BY id DESC LIMIT ?').all(station, limit);
+    return rows.map((r) => ({ station: text(r.station), received: Number(r.received), clock: num(r.clock), ahead: r.clock === null ? null : Number(r.clock) - Number(r.received), batteryVolts: num(r.volts), batteryPercent: num(r.percent), signalDbm: num(r.signal), temperatureC: num(r.celsius), note: text(r.note), sender: text(r.sender) }));
+  }
+
+  /** The same fault in the same browser is counted, not repeated. */
+  addFault(f: Pick<ServerFault, 'message' | 'page' | 'version' | 'browser' | 'times'>, at: number) {
+    this.db.prepare('INSERT INTO fault (message, page, version, browser, first, last, times) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (message, page, version, browser) DO UPDATE SET last = excluded.last, times = times + excluded.times').run(f.message, f.page, f.version, f.browser, at, at, f.times);
+    this.db.prepare('DELETE FROM fault WHERE id NOT IN (SELECT id FROM fault ORDER BY last DESC, id DESC LIMIT ?)').run(STORAGE_LIMITS.faults);
+  }
+  faults(): ServerFault[] { return this.db.prepare('SELECT * FROM fault ORDER BY last DESC, id DESC').all().map((r) => ({ id: Number(r.id), message: text(r.message), page: text(r.page), version: text(r.version), browser: text(r.browser), first: Number(r.first), last: Number(r.last), times: Number(r.times) })); }
+  clearFaults(): number { return Number(this.db.prepare('DELETE FROM fault').run().changes); }
 
   removeSnapshot(id: string): boolean { return Number(this.db.prepare('DELETE FROM snapshot WHERE id = ?').run(id).changes) > 0; }
 }

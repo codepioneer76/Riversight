@@ -11,6 +11,7 @@ import { downloadText } from '@/lib/download';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { CHECKS, INTEGRATIONS, runCheck, type CheckResult, type Outcome } from './checks';
+import ServerFaults from './ServerFaults';
 
 const OUTCOME: Record<Outcome, [Tone, string]> = { ok: ['ok', 'Working'], attention: ['warn', 'Limited'], failed: ['crit', 'Failed'] };
 const GROUPS = [...new Set(CHECKS.map((c) => c.group))];
@@ -42,12 +43,13 @@ export default function DiagnosticsCenter() {
             ])}
           </Table>
         </Pane>
-        <Pane title="Faults of the program" note="Noticed in this browser. Nothing is sent to anyone" pad={faults.length === 0} actions={faults.length > 0 && <Button className="h-8" onClick={() => clearFaults()}>Clear</Button>}>
+        <Pane title="Faults of the program" note="Noticed in this browser. They stay here unless you have them sent to your server below" pad={faults.length === 0} actions={faults.length > 0 && <Button className="h-8" onClick={() => clearFaults()}>Clear</Button>}>
           {faults.length === 0 ? <p className="type-body text-ink-2">None noticed since the list was last cleared.</p> : (
             <Table inset caption="Faults noticed in this browser" columns={[{ label: 'Last seen' }, { label: 'Page' }, { label: 'Message' }, { label: 'Times', numeric: true }, { label: 'Version' }]}>
               {faults.map((f) => <tr key={`${f.page}${f.message}${f.version}`}><RowHead className="whitespace-nowrap">{new Date(f.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</RowHead><Cell>{f.page}</Cell><Cell className="[overflow-wrap:anywhere]">{f.message}</Cell><Cell numeric>{f.times}</Cell><Cell>{f.version}</Cell></tr>)}
             </Table>)}
         </Pane>
+        <ServerFaults />
         <Pane title="Not connected" note="RIVERSIGHT has no link to any of these. Nothing in the application pretends otherwise." pad={false}>
           <Table inset caption="Integrations that are not connected" columns={[{ label: 'System' }, { label: 'State' }, { label: 'What it is for' }, { label: 'What is needed to connect it' }]}>
             {INTEGRATIONS.map((i) => <tr key={i.name}><RowHead>{i.name}</RowHead><Cell><Status tone="unavailable">Not connected</Status></Cell><Cell>{i.purpose}</Cell><Cell>{i.needs}</Cell></tr>)}

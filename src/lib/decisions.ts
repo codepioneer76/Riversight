@@ -55,6 +55,7 @@ export const describe = (j: Judged) => `${j.found.name}${j.found.ok ? `: ${show(
 export function cautions(judged: readonly Judged[]): string[] {
   const of = (n: Nature) => judged.filter((j) => j.found.ok && j.found.nature === n).length, out: string[] = [];
   if (of('simulated')) out.push(`${of('simulated')} of ${judged.length} values ${of('simulated') === 1 ? 'is' : 'are'} simulated, so this says nothing about a real river.`);
+  if (of('model')) out.push(`${of('model')} of ${judged.length} values ${of('model') === 1 ? 'comes' : 'come'} from a calculation that nobody has approved for design.`);
   if (of('unstated')) out.push(`Nobody has said how ${of('unstated')} of the values ${of('unstated') === 1 ? 'was' : 'were'} made.`);
   return out;
 }

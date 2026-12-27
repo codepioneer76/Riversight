@@ -19,5 +19,12 @@ export interface ServerEvent {
   /** Whether it was passed on: not meant to be, still to do, done, or given up. */
   delivery: 'none' | 'waiting' | 'sent' | 'failed';
 }
-export interface WriteLogEntry { id: number; at: number; action: string; station: string; sender: string; result: string }
+/** `proven`: the sender used a key of its own, so its name is known. Otherwise the name is only what the request said. */
+export interface WriteLogEntry { id: number; at: number; action: string; station: string; sender: string; result: string; proven?: boolean }
+/** Someone or something with a key of its own, which can send readings and do nothing else. The key itself is not kept, only a mark that recognises it. */
+export interface SenderInfo { id: number; name: string; /** The only station it may send for, or null for any. */ station: string | null; created: number; used: number | null; ended: number | null }
+/** What a device said about itself, beside its readings. */
+export interface HealthReport { station: string; received: number; /** The device's own clock when it sent, and how far that was ahead of the server, in ms. */ clock: number | null; ahead: number | null; batteryVolts: number | null; batteryPercent: number | null; signalDbm: number | null; temperatureC: number | null; note: string; sender: string }
+/** A fault of the program in some browser, sent here because its user switched that on. */
+export interface ServerFault { id: number; message: string; page: string; version: string; browser: string; first: number; last: number; times: number }
 export type StorageState = 'off' | 'no-token' | 'old-node' | 'ready';

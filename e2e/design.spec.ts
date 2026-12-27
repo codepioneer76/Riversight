@@ -116,6 +116,10 @@ test('a published method reproduces its example, is never called the assignment,
   await expect(table.getByText('Pass', { exact: true })).toHaveCount(16);
   const report = await download(page, main(page).getByRole('button', { name: 'Report as Markdown' }));
   expect(report.text).toContain('Handbook for Flood Protection, Anti Erosion & River Training Works');
+  expect(report.text).toContain('How much the examples prove');
+  await main(page).getByRole('button', { name: 'Check the examples' }).click();
+  await expect(main(page).getByText('No gap found')).toBeVisible();
+  await expect(main(page).getByText('91 of 91')).toBeVisible();
   // The same inputs, now in a case of the user's own.
   await stage(page, 'Site data');
   await main(page).getByRole('button', { name: 'New case' }).click();
@@ -142,10 +146,10 @@ test('the pages of the reference are shown beside the form, on this computer onl
   const pane = page.getByRole('region', { name: 'Reference pages' });
   await expect(pane.getByText(/never sent anywhere, and it is not part of the backup file/)).toBeVisible();
   const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; c.getContext('2d')!.fillRect(0, 0, 40, 60); return c.toDataURL('image/png').split(',')[1]; });
-  await pane.getByLabel('Reference document').setInputFiles([58, 59].map((n) => ({ name: `page-${n}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })));
-  await pane.getByLabel('Pages before page 1').fill('-57');
-  await pane.getByRole('button', { name: '59', exact: true }).click();
-  const picture = pane.getByRole('img', { name: /^Page 59 of/ });
+  await pane.getByLabel('Reference document').setInputFiles([57, 58].map((n) => ({ name: `page-${n}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })));
+  await pane.getByLabel('Pages before page 1').fill('-56');
+  await pane.getByRole('button', { name: '58', exact: true }).click();
+  const picture = pane.getByRole('img', { name: /^Page 58 of/ });
   await expect(picture).toBeVisible();
   await expect.poll(() => picture.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(40);
   await expect(pane.getByRole('button', { name: 'Next page' })).toBeDisabled();
@@ -170,4 +174,27 @@ test('a list of results is calculated for each place, drawn and written out', as
   await expect(values.getByRole('row')).toHaveCount(5);
   await expect(values.getByRole('row').last()).toContainText(/^312$/);
   await expect(main(page).locator('.recharts-line-curve').first()).toBeVisible();
+});
+
+test('an example that proves little is shown for what it is, and the course of an iteration can be followed', async ({ page }) => {
+  await open(page, '/river-training', 'River training works design studio');
+  await page.getByRole('button', { name: 'Practice' }).click();
+  // The area may now be off by half, and so may the side that follows from it, so a mistake in the first equation would pass.
+  for (const [id, by] of [['A', '6'], ['s', '1.7']]) await page.getByLabel(`Tolerance for ${id}`, { exact: true }).fill(by);
+  await stage(page, 'Verify');
+  await main(page).getByRole('button', { name: 'Check the examples' }).click();
+  await expect(main(page).getByText('Gaps found')).toBeVisible();
+  await expect(main(page).getByRole('heading', { name: /^Mistakes that no example would have caught/ })).toBeVisible();
+  await expect(main(page).getByRole('heading', { name: /^Tolerances wider than the last printed digit/ })).toBeVisible();
+  await stage(page, 'Site data');
+  await main(page).getByRole('button', { name: 'New case' }).first().click();
+  await stage(page, 'Calculate');
+  await main(page).getByLabel('Fill in from a solved example').selectOption({ index: 1 });
+  await main(page).getByLabel('Unit of Side a').selectOption('cm');
+  await main(page).getByLabel('Side a', { exact: true }).fill('300');
+  await expect(main(page).getByRole('table', { name: 'Inputs that were converted' }).getByRole('row').nth(1)).toContainText('300 cm');
+  await main(page).getByText(/^Bisection, \d+ iterations/).click();
+  await expect(main(page).getByRole('list', { name: 'Values tried for s' }).getByRole('listitem').first()).toHaveText('3.5 m, left over 0.25');
+  await stage(page, 'Report');
+  await expect(main(page).getByLabel('Report preview')).toContainText('| Repeat mark |');
 });

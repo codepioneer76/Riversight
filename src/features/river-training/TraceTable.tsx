@@ -13,8 +13,8 @@ function Search({ c, name, unit }: { c: ConvergenceRecord; name: string; unit: U
     <details className="type-caption mt-0.5 font-normal text-ink-2">
       <summary className="cursor-pointer text-ink-muted">{c.method}, {c.iterations} iterations, residual {showNumber(c.residual)}</summary>
       <p className="mt-1 max-w-[46ch]">{c.start}. {c.criterion}, {showNumber(c.tolerance)}. {c.converged ? 'It converged' : 'It did not converge'} after {c.iterations} of at most {c.most} iterations.</p>
-      <ol className="mt-1 max-h-48 list-decimal overflow-y-auto pl-7 tabular-nums">{c.path.map((p, i) => <li key={i}>{p.at.length === 1 ? showQuantity(p.at[0], unit) : `(${p.at.map(showNumber).join('; ')})`}, left over {showNumber(p.residual)}</li>)}</ol>
-      {c.path.at(0)?.at.length === 1 && <p className="mt-1">Values tried for {name}.</p>}
+      <p className="mt-1">{c.path.at(0)?.at.length === 1 ? `Values tried for ${name}:` : 'Values tried for all unknowns together:'}</p>
+      <ol aria-label={`Values tried for ${name}`} tabIndex={0} className="mt-1 max-h-48 list-decimal overflow-y-auto pl-7 tabular-nums">{c.path.map((p, i) => <li key={i}>{p.at.length === 1 ? showQuantity(p.at[0], unit) : `(${p.at.map(showNumber).join('; ')})`}, left over {showNumber(p.residual)}</li>)}</ol>
     </details>
   );
 }

@@ -75,10 +75,10 @@ export async function runCheck(c: Check): Promise<CheckResult> {
 
 /** What the project was meant to connect to, and what is really there. */
 export const INTEGRATIONS: Array<{ name: string; purpose: string; needs: string }> = [
-  { name: 'MQTT broker', purpose: 'Receives readings from river stations', needs: 'A broker address, a topic plan and access rights, and a small program that passes messages on to /api/v1/observations' },
+  { name: 'MQTT broker', purpose: 'Receives readings from river stations', needs: 'The address of a broker, an account and the list of its topics. The bridge that passes messages on is ready: npm run mqtt:bridge' },
   { name: 'TimescaleDB', purpose: 'Stores real time series', needs: 'Only if the data outgrows the built-in SQLite file: a PostgreSQL server with TimescaleDB' },
-  { name: 'ADCP and level sensors', purpose: 'Measure velocity, discharge and level', needs: 'Installed instruments that send to /api/v1/observations, or files from past campaigns, which can be imported today in Data studio' },
+  { name: 'ADCP and level sensors', purpose: 'Measure velocity, discharge and level', needs: 'Instruments that send to /api/v1/observations, each with a key of its own, or files from past campaigns, which can be imported today in Data studio' },
   { name: 'Survey and terrain service', purpose: 'Supplies real bed and bank levels', needs: 'Survey files with a stated height reference. Reach surveys can be imported today in Data studio' },
-  { name: 'Forecasts for a real river', purpose: 'Level, depth or sediment ahead of time', needs: 'A long record of real readings. Models can be trained and tested on one today in Forecast lab; none has been' },
-  { name: 'Alert delivery (SMS, email)', purpose: 'Sends warnings to people', needs: 'Official limits, a responsible operator and a delivery service. Must not be used with simulated data' },
+  { name: 'Forecasts for a real river', purpose: 'Level, depth or sediment ahead of time', needs: 'A long record of that river. Models can be trained and tested on one in Forecast lab, as was done with the Choptank River of the examples' },
+  { name: 'Alert delivery (SMS, email)', purpose: 'Sends warnings to people', needs: 'Official limits, a responsible operator and an account with a delivery service. The server can pass events of observed readings to one address; none is set up. Never for simulated data' },
 ];
