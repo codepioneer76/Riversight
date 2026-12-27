@@ -20,6 +20,10 @@ export const EQUATIONS: EquationEntry[] = (() => {
   }
   own('geo', 'Distance on the ellipsoid', 'inverse formula of Vincenty on WGS 84; on a sphere (haversine) only for places almost opposite each other', 'Distance', 'm', 'T. Vincenty, Survey Review 23, 1975, pp. 88–93', 'GIS studio');
   own('geo-area', 'Area on the map', 'planar area on the authalic sphere of WGS 84, in a cylindrical equal-area projection', 'Area', 'm²', 'Snyder, USGS Professional Paper 1395, 1987, eqs. 3-11 to 3-13', 'GIS studio');
+  own('utm', 'UTM coordinates', 'transverse Mercator projection by the series of Krüger to sixth order, scale 0.9996, false easting 500 000 m', 'Easting and northing', 'm', 'C. F. F. Karney, Journal of Geodesy 85, 2011, eqs. 7 to 36', 'GIS studio, Data studio');
+  own('buffer', 'Buffer', 'union of the ground within a distance, on a transverse Mercator plane; circles as 64-sided polygons', 'Area', 'm²', 'Plane geometry; union by the polygon-clipping library', 'GIS studio');
+  own('idw', 'Surface between points', 'z = Σ zᵢ·dᵢ⁻ᵖ / Σ dᵢ⁻ᵖ over all points', 'Value', 'as measured', 'D. Shepard, Proc. 23rd ACM National Conference, 1968, pp. 517–524', 'GIS studio');
+  own('zones', 'Zones of change', 'neighbouring sections whose change of bed is at least the limit that the user enters', 'Length, volume', 'm, m³', 'The user’s own limit, with its source; volumes by the trapezoidal rule', 'Bathymetric lab');
   own('section', 'Area under a water level', 'A = Σ of trapezoids between survey points', 'Flow area', 'm²', 'Plane geometry', 'Bathymetric lab');
   own('load', 'Suspended load', 'Load = C·Q / 1000', 'Load', 'kg/s', 'Unit conversion', 'Sediment');
   own('d50', 'Grain size at a percentage', 'linear in log(size) between sieves', 'Dₙ', 'mm', 'Interpolation, no extrapolation', 'Sediment');

@@ -3,6 +3,7 @@ import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { CONDITIONS, type ConditionId } from '@/lib/simulation/conditions';
 import type { ThemePreference } from '@/theme/theme';
 import { allDatasets } from '@/data/datasetStore';
+import { allDecisions } from '@/data/decisionStore';
 import { allIncidents } from '@/data/incidentStore';
 import { allRiverScenarios } from '@/data/scenarioStore';
 import { sedimentZones } from '@/data/riverGeoJSON';
@@ -47,6 +48,7 @@ export function savedItems(): Command[] {
     ...allDatasets().map((d) => go('Dataset', d.id, d.name, `${d.kind} ${d.source}`, `/data?dataset=${d.id}`)),
     ...allNotes().map((n) => go('Note', n.id, n.title, `${n.source} ${n.text.slice(0, 500)}`, `/research?note=${n.id}`)),
     ...allIncidents().map((i) => go('Incident', i.id, i.title, `${i.status} ${i.owner}`, `/alerts?incident=${i.id}`)),
+    ...allDecisions().decisions.map((d) => go('Decision', d.id, d.question || 'A question without words yet', 'criteria outcome', `/scenarios?view=decisions&decision=${d.id}`)),
     ...allDrawings().map((d) => go('Drawing', d.id, d.name, d.kind, `/gis?drawing=${d.id}`)),
     ...layerCollection.getSnapshot().map((l) => go('Map layer', l.id, l.name, `${l.data.features.length} features`, `/gis?layer=${l.id}`)),
     ...scenarioStore.getSnapshot().scenarios.map((c) => go('Engineering case', c.id, c.name, `${c.river} ${c.reach}`, `/river-training?case=${c.id}`)),

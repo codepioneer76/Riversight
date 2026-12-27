@@ -31,7 +31,7 @@ import ScenarioSensitivity from './ScenarioSensitivity';
 const PICK = 'type-td max-w-52 h-9 rounded-control border border-line-strong bg-canvas px-2 text-ink';
 const FIELDS = Object.keys(SHAPE_FIELDS) as Array<keyof RecordShape>;
 
-export default function ScenarioLab() {
+export default function ScenarioLab({ tabs }: { tabs?: React.ReactNode }) {
   const t = useTelemetryFrame();
   const { stationId, update } = useWorkspace();
   const everything = useRiverScenarios();
@@ -76,6 +76,7 @@ export default function ScenarioLab() {
   return (
     <Workspace fill title="Scenarios" data={{ kind: 'simulated', text: 'What if the synthetic record were drawn differently? This changes curves, not river physics.' }}
       toolbar={<>
+        {tabs}
         <select aria-label="Station" value={station.id} onChange={(e) => update({ stationId: e.target.value })} className={PICK}>{demo.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <select aria-label="Measure" value={m.key} onChange={(e) => telemetryStore.setMetric(e.target.value as ThresholdMetric)} className={PICK}>{SENSOR_METRICS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select>
         <Button onClick={() => file.current?.click()}><Upload size={15} aria-hidden />Import</Button><input ref={file} type="file" accept=".json,application/json" hidden aria-label="Scenario file" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />

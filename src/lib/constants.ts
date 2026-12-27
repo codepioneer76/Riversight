@@ -85,7 +85,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { label: 'Hydraulic lab', path: '/hydraulics', icon: 'Waves', section: 'engineering', keywords: 'manning normal critical depth froude rating curve' },
   { label: 'Design studio', path: '/river-training', icon: 'Waypoints', section: 'engineering', keywords: 'river training works methodology case laboratory spur' },
   { label: 'Verification', path: '/verification', icon: 'BadgeCheck', section: 'engineering', keywords: 'examples tests published hds-4 errors' },
-  { label: 'Scenarios', path: '/scenarios', timeline: true, icon: 'FlaskConical', section: 'engineering', keywords: 'what if flood size compare' },
+  { label: 'Scenarios', path: '/scenarios', timeline: true, icon: 'FlaskConical', section: 'engineering', keywords: 'what if flood size compare decision criteria risk' },
   { label: 'Data studio', path: '/data', timeline: true, icon: 'Database', section: 'library', keywords: 'manager import csv export datasets filter' },
   { label: 'Research library', path: '/research', icon: 'BookOpen', section: 'library', keywords: 'equations sources references notes' },
   { label: 'Reports', path: '/reports', timeline: true, icon: 'FileText', section: 'library', keywords: 'reporting center print html markdown' },

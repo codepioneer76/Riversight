@@ -1,7 +1,8 @@
-import ScenarioLab from '@/features/scenarios/ScenarioLab';
+import { Suspense } from 'react';
+import ScenarioViews from '@/features/scenarios/ScenarioViews';
 
 export const metadata = { title: 'Scenarios | RIVERSIGHT' };
 
 export default function Page() {
-  return <ScenarioLab />;
+  return <Suspense><ScenarioViews /></Suspense>;
 }

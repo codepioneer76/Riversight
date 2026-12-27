@@ -13,7 +13,7 @@ Every method here is general arithmetic, statistics or a published formula. None
 | A column joins the shared views only when its measure and unit are stated. Conversion factors are exact | `src/lib/series/metricUnits.ts` |
 | Times need a stated zone, either in the file or chosen on import. Day-first and month-first dates are confirmed by you | `src/lib/datasets/timeSeries.ts` |
 | Statistics use every reading in the range. Charts may draw fewer points, but every point drawn is a real reading | `archive.ts`, `prepare.ts` |
-| Limits on one file: 8 MB and 50,000 rows for tables; 2 MB, 5,000 features and 100,000 points for GeoJSON | `csv.ts`, `geojson.ts` |
+| Limits on one file: 8 MB and 50,000 rows for tables; 8 MB, 5,000 features and 100,000 points for map files | `csv.ts`, `geojson.ts` |
 
 Settings, imports and results are kept in this browser only. Clearing the browser's site data deletes them, so download a backup.
 
@@ -24,6 +24,11 @@ Settings, imports and results are kept in this browser only. Clearing the browse
 | Distance | Vincenty's inverse formula on WGS 84 (Survey Review 23, 1975) | Falls back to a sphere for places almost opposite each other |
 | Area | Equal-area sphere of WGS 84 (Snyder, USGS Professional Paper 1395, equations 3-11 to 3-13) | Sides are straight on an equal-area map. The difference is small for sides under 50 km |
 | Moving a point | The ellipsoid's radii at that latitude | A few kilometres |
+| UTM | Krüger's series to sixth order (Karney, Journal of Geodesy 85, 2011) | Agrees with PROJ 9.8.1 to 0.15 mm at 13 places. WGS 84 only: positions on Everest 1830 or another datum must be converted by a surveyor first |
+| Buffer | Union of the ground within a distance, on a transverse Mercator plane through the middle of the data | Agrees with GEOS to 0.2% of the area in four cases. Up to 6° of longitude and 100 km |
+| Overlay | Common, joined or remaining area of two layers (polygon-clipping library) | Sides are straight in longitude and latitude, as GeoJSON defines them |
+| Surface between points | Inverse distance weighting (Shepard 1968), power chosen by you | Never outside the points. The average error, found by leaving out one point at a time, is shown before you use it. It knows nothing of the river's direction |
+| Depth on the map | Water level less the bed, joined by straight lines between surveyed sections | Water level taken as level along the reach. Needs a survey with positions |
 
 These are distances over the ellipsoid, not over the ground. Accuracy is that of the drawing: the river line is good to 50 to 100 m.
 
@@ -55,7 +60,19 @@ These are distances over the ellipsoid, not over the ground. Accuracy is that of
 | Suspended load | Concentration × discharge, summed by the trapezoidal rule | Nothing is added across a gap. Assumes the sample stands for the whole section |
 | Grain sizes | Linear interpolation on the logarithm of size | Never outside the measured range |
 | Change between surveys | Areas gained and lost at sections with the same chainage, then the trapezoidal rule | Both surveys need the same height reference |
+| Zones of deposition or erosion | Neighbouring sections whose change is at least the limit you enter | The program suggests no limit. Survey error is not included |
 | Pressure pulses | Runs above a baseline you choose | Describes the series. No pipe, wave or pump model |
+
+## Decisions and risks
+
+You write the question, the criteria, their limits and the source of each limit. The program looks up the values and compares. A criterion
+without a value, a limit or a source cannot be judged, and is never taken as met. Classes of risk are read from a table that you fill in from
+your own manual. The program offers no criterion, limit or scale, works out no probability, and calls every outcome preliminary.
+
+## Corrections and versions
+
+A reading can be left out or replaced only with a reason, and what stood there is kept beside it. The ten latest earlier contents of each
+dataset are kept, 100 for all datasets together, and any of them can be brought back.
 
 ## Scenarios
 

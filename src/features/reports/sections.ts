@@ -1,6 +1,8 @@
 import { siteConfig } from '@/config/siteConfig';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import { INCIDENT_STATUS, allIncidents } from '@/data/incidentStore';
+import { allDecisions } from '@/data/decisionStore';
+import { OUTCOMES, classify } from '@/lib/decisions';
 import { findStation } from '@/data/stationStore';
 import { allDrafts } from '@/data/methodStore';
 import { modelCollection } from '@/data/modelStore';
@@ -41,6 +43,7 @@ export const SECTIONS = {
   quality: { label: 'Data checks', detail: 'Stuck values, spikes and gaps' },
   models: { label: 'Forecast models', detail: 'Every trained model, its data and its test' },
   scenarios: { label: 'Scenario comparison', detail: 'Main figures of every river scenario' },
+  decisions: { label: 'Decisions and risks', detail: 'What was recorded, and risks on your own scale' },
   depth: { label: 'Navigable depth', detail: 'Shallowest sections of the reach in use' },
   cases: { label: 'Engineering cases', detail: 'Cases saved in the design studio' },
   verification: { label: 'Verification', detail: 'Reruns every worked example now' },
@@ -77,6 +80,14 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
     return rows.length === 0 ? [none('The checks found nothing unusual.')] : [{ type: 'table', caption: `Values to look at${rows.length > 200 ? `, first 200 of ${rows.length}` : ''}`, head: ['Station', 'Measure', 'From', 'What was found'], rows: rows.slice(0, 200) }, none('Flags only. No reading was changed.')];
   },
   scenarios: (c) => { const s = c.stations.find((x) => !x.own); if (!s) return [none('River scenarios rescale the synthetic record, so they need a demonstration station.')]; const all = c.scenarios.slice(0, 6), f = all.map((x) => indicators(s.id, x.shape)); return [{ type: 'table', caption: `At ${s.name}, whole 90-day synthetic record`, head: ['Indicator', 'Unit', ...all.map((x) => x.name)], numeric: all.map((_, i) => i + 2), rows: f[0].map((x, i) => [x.label, x.unit, ...f.map((g) => g[i].value.toFixed(x.decimals))]) }, none('Scenarios rescale drawn curves. They do not predict what a river would do.')]; },
+  decisions: () => {
+    const { decisions, risks, scale } = allDecisions(), records = decisions.flatMap((d) => d.records.map((r) => [r.at.slice(0, 10), d.question, OUTCOMES[r.outcome], r.decided, r.by]));
+    return [
+      records.length === 0 ? none('No decision has been recorded.') : { type: 'table', caption: 'Recorded decisions', head: ['Date', 'Question', 'Outcome by the criteria', 'Decided', 'By'], rows: records.sort((a, b) => a[0].localeCompare(b[0])) },
+      ...(risks.length === 0 ? [] : [{ type: 'table' as const, caption: `Risks, on a scale from ${scale.basis || 'a source that is not stated'}`, head: ['Hazard', 'Likelihood', 'Consequence', 'Class', 'Why', 'What will be done', 'Responsible'], rows: risks.map((r) => { const k = classify(scale, r); return [r.hazard, scale.likelihood[r.likelihood] ?? '', scale.consequence[r.consequence] ?? '', k.ok ? k.name : k.why, r.grounds, r.response, r.owner]; }) }]),
+      none('Criteria, limits and the scale of risk were written by the user. RIVERSIGHT compared the values and suggested nothing. Preliminary, not reviewed.'),
+    ];
+  },
   depth: (c) => {
     const { stage, channelWidth, draught, clearance } = c.reach, need = draught + clearance;
     const list = analyseNavigation(c.reach.stations, channelWidth, need, stage)?.profile.toSorted((a, b) => a.depth - b.depth);

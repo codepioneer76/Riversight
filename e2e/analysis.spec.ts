@@ -171,3 +171,49 @@ test('a chart is saved as a picture that says what it is', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+test('a question is decided by the user’s own criteria, and recorded', async ({ page }) => {
+  await open(page, '/scenarios?view=decisions', 'Decisions');
+  await page.getByRole('button', { name: 'New question' }).click();
+  await main(page).getByLabel('What must be decided').fill('Must the bank be repaired?');
+  await main(page).getByLabel('If not met, in your words').fill('Repair it before the monsoon');
+  await main(page).getByRole('button', { name: 'Add criterion' }).click();
+  const one = main(page).getByRole('listitem', { name: 'Criterion 1' });
+  await expect(one.getByText('Cannot be judged')).toBeVisible();
+  await one.getByLabel('What it is').fill('Height of the bank'); await one.getByLabel('Its value').fill('2.4'); await one.getByLabel('Unit').fill('m'); await one.getByLabel('Source of the value').fill('Field note of 3 July');
+  await one.getByLabel('Limit, m').fill('3');
+  await expect(one.getByText('Nothing says where the limit comes from.')).toBeVisible();
+  await one.getByLabel('Where this limit comes from').fill('Specification, clause 4');
+  await expect(one.getByText('Not met')).toBeVisible();
+  await expect(main(page).getByText('Repair it before the monsoon.')).toBeVisible();
+  // One simulated reading is enough for a caution over the whole outcome.
+  await main(page).getByRole('button', { name: 'Add criterion' }).click();
+  await main(page).getByRole('listitem', { name: 'Criterion 2' }).getByLabel('Value', { exact: true }).selectOption('depth');
+  await expect(main(page).getByText('1 of 2 values is simulated, so this says nothing about a real river.')).toBeVisible();
+  await main(page).getByLabel('Your name').fill('S. T.'); await main(page).getByLabel('Decided', { exact: true }).fill('Repair in May');
+  await main(page).getByRole('button', { name: 'Record' }).click();
+  await expect(main(page).getByRole('list', { name: 'Recorded decisions' }).getByText('Repair in May')).toBeVisible();
+  const sheet = await download(page, main(page).getByRole('button', { name: 'Sheet' }));
+  for (const t of ['# Must the bank be repaired?', '**Not met**', 'Preliminary, not reviewed.', 'Height of the bank: 2.4 m, must be at least 3. Not met.', 'Repair in May']) expect(sheet.text).toContain(t);
+  await page.reload();
+  await expect(main(page).getByLabel('What must be decided')).toHaveValue('Must the bank be repaired?');
+});
+
+test('risks take their class from a scale that the user enters', async ({ page }) => {
+  await open(page, '/scenarios?view=risks', 'Risks');
+  await main(page).getByRole('button', { name: 'Enter a scale' }).click();
+  await main(page).getByLabel('Where this scale comes from').fill('A test');
+  for (const [group, add, names] of [['Likelihood', 0, ['Rare', 'Likely']], ['Consequence', 1, ['Small', 'Large']]] as const) for (const [i, n] of names.entries()) { await main(page).getByRole('button', { name: 'Add level' }).nth(add).click(); await main(page).getByLabel(`${group} level ${i + 1}`, { exact: true }).fill(n); }
+  for (const [i, n] of ['Accept', 'Act'].entries()) { await main(page).getByRole('button', { name: 'Add class' }).click(); await main(page).getByLabel(`Class ${i + 1}`, { exact: true }).fill(n); }
+  await main(page).getByLabel('Class for Likely and Large').selectOption({ label: 'Act' });
+  await main(page).getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'New risk' }).click();
+  const risk = main(page).getByRole('listitem', { name: 'Risk 1' });
+  await risk.getByLabel('What could go wrong').fill('The toe is washed out');
+  await risk.getByLabel('Likelihood').selectOption({ label: 'Likely' }); await risk.getByLabel('Consequence').selectOption({ label: 'Large' });
+  await expect(risk.getByText('Say why these levels were chosen.')).toBeVisible();
+  await risk.getByLabel('Why these levels').fill('Seen twice in ten years');
+  await expect(risk.getByText('Act', { exact: true })).toBeVisible();
+  await risk.getByLabel('Consequence').selectOption({ label: 'Small' });
+  await expect(risk.getByText('The scale leaves this combination open.')).toBeVisible();
+});
