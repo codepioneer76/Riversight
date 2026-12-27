@@ -35,11 +35,28 @@ Tests that need WebGL, a real browser database or a drawn chart are in `e2e/`, b
 
 ## Last results
 
-<!--results-->The run for 2.0.0-alpha.8 is entered here when it is over.<!--/results-->
+Version 2.0.0-alpha.8, run on 27 December 2026 in a new clone of commit `ca1c09c`, on Linux with Node.js 22.24, two processor cores and no graphics card. Firefox and WebKit ran on the build of that clone. The commits after it
+change documents only; types, lint and `npm test` were run again on the last one.
+
+| Check | Result |
+|---|---|
+| `npm ci` | Pass, 13 s |
+| Types, lint | Pass, no warning |
+| Tests without a browser | **853 of 853** in 58 files (alpha.7: 747) |
+| Coverage of calculations, stores, server and interface parts | 97% of lines, 87% of branches, 94% of functions, as in alpha.7 |
+| Production build | Pass, 33 s |
+| Chromium | **85 of 85**, 9.8 minutes (alpha.7: 82) |
+| Firefox 153, with 3D | **26 of 26** main paths |
+| WebKitGTK 2.52, with 3D | **26 of 26** main paths |
+| Speed and memory | 6 of 6. Figures in [PERFORMANCE.md](PERFORMANCE.md) |
+| Independent recalculation in Python | Agrees with its saved results, and the program with them: 1,153 values |
+| `npm audit` | No known fault in 702 packages |
+
+An earlier full run on the same evening, on `f043275`, had 84 of 85 in Chromium. The one failure was a test that still expected four hydraulic examples where there are eight. It was corrected and everything was run again.
 
 ## What a screen reader says
 
-Orca 46 in Firefox 153, driven by a script on 27 December 2026. This computer has no sound, so its words were written down instead of spoken.
+Orca 46 in Firefox 153, driven by a script on 27 December 2026, on alpha.7. On alpha.8 only the way through the top bar by Tab was repeated. This computer has no sound, so its words were written down instead of spoken.
 
 | Path | Heard |
 |---|---|

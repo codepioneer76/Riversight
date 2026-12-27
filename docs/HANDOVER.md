@@ -110,7 +110,7 @@ Every calculated value beside its reference value: [VERIFICATION.md](VERIFICATIO
 
 How everything is tested, the last results, and what was not tested: [TESTING.md](TESTING.md).
 
-<!--results-->Results: [TESTING.md](TESTING.md).<!--/results-->
+In short: 853 of 853 tests without a browser, 85 of 85 in Chromium, 26 of 26 main paths in Firefox and in WebKitGTK, 6 of 6 tests of speed and memory; types, lint, build, the independent recalculation and `npm audit` pass in a clean copy.
 
 **Not tested:** Safari itself, a phone, Windows, a person with a screen reader, paper, real map tiles, a real sensor, real users.
 

@@ -9,7 +9,7 @@ Repeat it with `npm run test:performance` on a quiet computer, and `scripts/load
 
 | What | Figure |
 |---|---|
-| Production build | 31 s |
+| Production build | 33 s |
 | Start of the built server until the first page answers | 0.53 to 0.57 s, three times |
 | All program files for the browser | 3.3 MB in 58 files, before compression |
 | What one page loads | 261 to 449 KB compressed; GIS studio is the largest |
@@ -21,10 +21,10 @@ Repeat it with `npm run test:performance` on a quiet computer, and `scripts/load
 
 | What | Figure |
 |---|---|
-| Page answers to a click, all 21 | 0.6 to 2.3 s. Slowest: Navigable depth and Scenarios |
-| Playback of the record | Command center 41, Telemetry 58, Historical analytics 59, Forecast lab 40, GIS studio 52 frames a second |
-| File of 50,000 rows: read and checked, then kept and shown | 2.3 s, 3.2 s |
-| Map layer of 2,000 areas with 62,000 points: kept and drawn; map while it is dragged | 2.9 s; 55 frames a second |
+| Page answers to a click, all 21 | 0.5 to 2.2 s. Slowest: Scenarios and Stations |
+| Playback of the record | Command center 41, Telemetry 59, Historical analytics 59, Forecast lab 43, GIS studio 54 frames a second |
+| File of 50,000 rows: read and checked, then kept and shown | 2.1 s, 3.3 s |
+| Map layer of 2,000 areas with 62,000 points: kept and drawn; map while it is dragged | 2.3 s; 58 frames a second |
 
 ## Calculations, not slowed
 
@@ -52,10 +52,10 @@ Repeat it with `npm run test:performance` on a quiet computer, and `scripts/load
 
 | What | Figure |
 |---|---|
-| Eight rounds through all 21 workspaces | 27.9 to 31.1 MB; parts of the page and listeners stay the same |
-| Telemetry left open for five minutes with moving readings | 13.4 to 14.2 MB; the same |
+| Eight rounds through all 21 workspaces | 28.2 to 31.8 MB; parts of the page and listeners stay the same |
+| Telemetry left open for five minutes with moving readings | 13.4 to 14.3 MB, highest 14.6; the same |
 
-Each round adds about 0.4 MB, which is small but not nothing. **Hours and days of use were not measured.**
+Each round adds about 0.5 MB, which is small but not nothing; what holds it was not found out. **Hours and days of use were not measured.**
 
 ## Not measured
 

@@ -203,7 +203,7 @@ It asks for 100%. The count gives 51.7%, for the same reason as before: the assi
 
 ### 27 December 2026, the ultimate endgame
 
-See the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.8. <!--results-->Results: [TESTING.md](TESTING.md).<!--/results-->
+See the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.8. 853 of 853 tests without a browser, 85 of 85 in Chromium, 26 of 26 main paths in Firefox and in WebKitGTK, 6 of 6 tests of speed and memory; types, lint, build, the independent recalculation and `npm audit` pass in a clean copy.
 
 The methodology was looked for again and is still missing. The CWC handbook could not be opened as pages. Nothing was pushed, published or deployed.
 

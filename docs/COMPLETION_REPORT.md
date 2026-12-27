@@ -74,7 +74,21 @@ The highest count that is possible without the assignment is 75%. The new docume
 
 ## Tests
 
-<!--results-->See [TESTING.md](TESTING.md).<!--/results-->
+In a new clone of commit `ca1c09c`; the commits after it change documents only. Details, and what was not tested: [TESTING.md](TESTING.md).
+
+| Check | Result |
+|---|---|
+| `npm ci` | Pass, 13 s |
+| Types, lint | Pass, no warning |
+| Tests without a browser | **853 of 853** in 58 files (alpha.7: 747) |
+| Coverage of calculations, stores, server and interface parts | 97% of lines, 87% of branches, 94% of functions, as in alpha.7 |
+| Production build | Pass, 33 s |
+| Chromium | **85 of 85**, 9.8 minutes (alpha.7: 82) |
+| Firefox 153, with 3D | **26 of 26** main paths |
+| WebKitGTK 2.52, with 3D | **26 of 26** main paths |
+| Speed and memory | 6 of 6. Figures in [PERFORMANCE.md](PERFORMANCE.md) |
+| Independent recalculation in Python | Agrees with its saved results, and the program with them: 1,153 values |
+| `npm audit` | No known fault in 702 packages |
 
 The three failures of the browser run at 13:44 on 27 December, from its log: a note looked for in one place now stood in two, because versions of a dataset had been added; and 3D reach scrolled sideways by 7 px at 1024 px, once in each theme. The first was a
 fault of the test, the other two of the program. Both were corrected in `0604fb8`. The same three tests passed in each full run since.
