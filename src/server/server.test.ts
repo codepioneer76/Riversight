@@ -139,3 +139,13 @@ describe('copies of a browser', () => {
   });
   it('must be a backup with a name', async () => { expect((await read(keep(ask('POST', '', { body: { name: 'x', body: '{}' } })))).status).toBe(400); expect((await read(keep(ask('POST', '', { body: { name: ' ', body } })))).status).toBe(400); });
 });
+
+it('counts of series follow every write and every deletion, though they are kept in between', () => {
+  const s = new Storage(':memory:'), put = (station: string, times: number[]) => s.add({ station, source: 't', nature: 'observed', units: new Map([['waterLevel', 'm']]), readings: times.map((time) => ({ metric: 'waterLevel' as const, time, value: time })), health: null }, 1);
+  put('A-1', [1, 2]); expect(s.series().map((x) => x.count)).toEqual([2]); expect(s.series()).toBe(s.series());
+  put('A-1', [2, 3]); expect(s.series()[0]).toMatchObject({ count: 3, last: 3 });
+  put('B-1', [9]); const [a, b] = s.series(); expect([a.count, b.count]).toEqual([3, 1]);
+  expect(s.oneSeries(b.id)).toMatchObject({ station: 'B-1', count: 1 }); expect(s.oneSeries(99)).toBeNull();
+  s.removeSeries(a.id); expect(s.series().map((x) => x.station)).toEqual(['B-1']); expect(s.oneSeries(a.id)).toBeNull();
+  s.close();
+});

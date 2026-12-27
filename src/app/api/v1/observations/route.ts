@@ -38,7 +38,7 @@ const moment = (p: URLSearchParams, name: string, fallback: number) => {
 export function GET(request: Request) {
   return answer(request, () => {
     const storage = storageFor(request), p = new URL(request.url).searchParams, id = readInteger(p, 'series', { default: 0, min: 1, max: 999_999_999 });
-    const series = storage.series().find((s) => s.id === id);
+    const series = storage.oneSeries(id);
     if (!series) throw new ApiError(404, 'NOT_FOUND', 'There is no such series. List them with /api/v1/series.', 'series');
     // The mark is taken first: a reading that arrives in between is then sent twice rather than missed.
     const seq = storage.newestSeq(), rows = storage.readings(id, { from: moment(p, 'from', -8.64e15), to: moment(p, 'to', 8.64e15), limit: readInteger(p, 'limit', { default: STORAGE_LIMITS.readings, min: 1, max: STORAGE_LIMITS.readings }) });

@@ -68,9 +68,15 @@ export class Storage {
     try { const r = work(); this.db.exec('COMMIT'); return r; } catch (e) { this.db.exec('ROLLBACK'); throw e; }
   }
 
-  series(): StoredSeries[] {
+  /** Counting takes time when there are millions of readings, and every open page asks every few seconds. Kept until something is written. */
+  private counted: StoredSeries[] | null = null;
+  series(): StoredSeries[] { return (this.counted ??= this.countSeries()); }
+  /** One series, counted alone. */
+  oneSeries(id: number): StoredSeries | null { return this.counted?.find((s) => s.id === id) ?? this.countSeries(id)[0] ?? null; }
+  private countSeries(id?: number): StoredSeries[] {
+    const one = id === undefined ? '' : 'WHERE s.id = ?';
     return this.db.prepare(`SELECT s.id, s.station, s.metric, s.unit, s.nature, s.source, COUNT(r.seq) AS n, MIN(r.time) AS first, MAX(r.time) AS last, MAX(r.received) AS received
-      FROM series s LEFT JOIN reading r ON r.series = s.id GROUP BY s.id ORDER BY s.station, s.id`).all()
+      FROM series s LEFT JOIN reading r ON r.series = s.id ${one} GROUP BY s.id ORDER BY s.station, s.id`).all(...(id === undefined ? [] : [id]))
       .map((r) => ({ id: Number(r.id), station: text(r.station), metric: text(r.metric) as ThresholdMetric, unit: text(r.unit), nature: text(r.nature) as Nature, source: text(r.source), count: Number(r.n), first: num(r.first), last: num(r.last), received: num(r.received) }));
   }
 
@@ -82,6 +88,7 @@ export class Storage {
 
   /** Stores a checked submission, wholly or not at all. A value already stored is never replaced. */
   add(s: Submission, now: number): AddResult {
+    this.counted = null;
     return this.all(() => {
       const ids = new Map<ThresholdMetric, number>();
       for (const [metric, unit] of s.units) {
@@ -114,7 +121,7 @@ export class Storage {
     return this.db.prepare('SELECT seq, series, time, value FROM reading WHERE seq > ? ORDER BY seq LIMIT ?').all(seq, limit).map((r) => ({ seq: Number(r.seq), series: Number(r.series), time: Number(r.time), value: Number(r.value) }));
   }
   newestSeq(): number { return Number(this.db.prepare('SELECT COALESCE(MAX(seq), 0) AS n FROM reading').get()!.n); }
-  removeSeries(id: number): boolean { return Number(this.db.prepare('DELETE FROM series WHERE id = ?').run(id).changes) > 0; }
+  removeSeries(id: number): boolean { this.counted = null; return Number(this.db.prepare('DELETE FROM series WHERE id = ?').run(id).changes) > 0; }
 
   snapshots(): SnapshotInfo[] { return this.db.prepare('SELECT id, name, version, created, bytes FROM snapshot ORDER BY created DESC').all().map((r) => ({ id: text(r.id), name: text(r.name), version: text(r.version), createdAt: Number(r.created), bytes: Number(r.bytes) })); }
   snapshot(id: string): string | null { const r = this.db.prepare('SELECT body FROM snapshot WHERE id = ?').get(id); return r ? text(r.body) : null; }
