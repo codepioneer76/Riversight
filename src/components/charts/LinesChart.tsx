@@ -63,13 +63,13 @@ export default function LinesChart({ rows, series, height = 260, xLabel, yLabel,
       </LineChart>
     </ResponsiveContainer>
   );
-  return <div className="relative" {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={left} right={right} top={10} bottom={xLabel ? 50 : 34} />}</div>;
+  return <div className="relative" data-unit={unit} {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={left} right={right} top={10} bottom={xLabel ? 50 : 34} />}</div>;
 }
 
 export function LineKey({ series }: { series: Series[] }) {
   if (series.length < 2) return null;
   return (
-    <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1 text-ink-2">
+    <ul data-chart-key className="type-caption flex flex-wrap gap-x-5 gap-y-1 text-ink-2">
       {series.map((s) => <li key={s.key} className="flex items-center gap-2"><span aria-hidden className="w-4 border-t-2" style={{ borderColor: s.color, borderStyle: s.dashed ? 'dashed' : 'solid' }} />{s.name}</li>)}
     </ul>
   );

@@ -48,7 +48,7 @@ function NetworkHeat({ stations, data, metric, rules, stationId, clock, onPick }
     <div>
       <div ref={ref} className="relative w-full">
         {width > 0 && (
-          <svg width={width} height={rows.length * ROW + 22} role="img" aria-label={`${m.label} at ${rows.length} stations over time, from ${grid.lo.toFixed(m.decimals)} to ${grid.hi.toFixed(m.decimals)} ${m.unit}`} className="block cursor-crosshair"
+          <svg width={width} height={rows.length * ROW + 22} data-picture role="img" aria-label={`${m.label} at ${rows.length} stations over time, from ${grid.lo.toFixed(m.decimals)} to ${grid.hi.toFixed(m.decimals)} ${m.unit}`} className="block cursor-crosshair"
             onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(), col = Math.floor((e.clientX - b.left - LABEL) / w), row = Math.floor((e.clientY - b.top) / ROW); setAt(col >= 0 && col < cols && row >= 0 && row < rows.length ? { row, col } : null); }} onPointerLeave={() => setAt(null)}
             onClick={() => { if (at && here) onPick(rows[at.row].s.id, here.t); }}>
             {rows.map(({ s }, r) => (

@@ -107,7 +107,7 @@ function Explorer() {
                 const lines = primary.id === shown[0]?.key ? limitLines(rules.for(primary.id, m.key)).filter((l) => rows.some((q) => { const v = q[primary.id]; return v !== null && (l.side === 'above' ? v > l.value * 0.75 : v < l.value * 1.25); })) : [];
                 const x0 = rows[0]?.x ?? 0, x1 = rows[rows.length - 1]?.x ?? 0;
                 return (
-                  <div key={m.key} id={m.key} className="min-h-[236px] bg-surface px-4 py-2.5">
+                  <div key={m.key} id={m.key} data-chart-title={m.label} className="min-h-[236px] bg-surface px-4 py-2.5">
                     <h3 className="type-metric text-ink-2">{m.label}, {m.unit}{silent.length > 0 && shown.length > 0 && <span className="text-ink-muted"> (nothing from {silent.map((s) => s.name).join(', ')})</span>}</h3>
                     {rows.length > 0 ? <LinesChart rows={rows} series={shown} unit={m.unit} decimals={m.decimals} xFormat={format} tickFormat={long ? (t) => axisLabel(t, x0, x1) : format} xTicks={long ? axisTicks(x0, x1) : undefined} height={196} clock={long} onPick={seek} onZoom={zoom} syncId="telemetry" breaks={long} hLines={lines.map((l) => ({ y: l.value, label: l.label }))} gaps={shown.length === 1 ? list.find((x) => x.id === shown[0].key)!.p.gaps : []} />
                       : <p className="type-body py-8 text-ink-2">{list.length === 0 ? 'None of these stations measures this.' : 'No readings in this range.'}</p>}

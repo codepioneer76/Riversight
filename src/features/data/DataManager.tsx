@@ -91,7 +91,7 @@ export default function DataManager() {
                 <Pane title="Built-in data" pad={false}><Table inset caption="Built-in data" columns={[{ label: 'Name' }, { label: 'Status' }, { label: 'Size' }, { label: 'Origin' }, { label: 'Open', hidden: true }]}>
                   {BUILT_IN.map((b) => <tr key={b.name}><RowHead>{b.name}</RowHead><Cell>{b.kind === 'Simulated' ? <ProvenanceTag kind="simulated" /> : 'Hand-traced'}</Cell><Cell>{b.size}</Cell><Cell className="type-source">{b.origin}</Cell><Cell className="text-right"><Link href={b.where} className="text-accent underline underline-offset-2">Open<span className="sr-only"> {b.name}</span></Link></Cell></tr>)}
                 </Table></Pane>
-              ) : <Explorer key={active.id} d={active} onSaved={open} />}
+              ) : <div data-source={`${active.name}. ${active.source}${active.kind === 'time-series' ? `. ${NATURES[active.nature]}` : ''}`} data-nature={active.nature}><Explorer key={active.id} d={active} onSaved={open} /></div>}
           </div>
         } />
       <Inspector title={showing === 'dataset' && active ? active.name : 'No dataset open'} subtitle={showing === 'dataset' && active ? KINDS[active.kind].label : undefined}>

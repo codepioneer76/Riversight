@@ -26,5 +26,5 @@ export default function BandChart({ rows, bandName, valueName, otherName, unit, 
       </ComposedChart>
     </ResponsiveContainer>
   );
-  return <div className="relative" {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={60} right={34} top={10} bottom={34} />}</div>;
+  return <div className="relative" data-unit={unit} data-band={bandName} {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={60} right={34} top={10} bottom={34} />}</div>;
 }

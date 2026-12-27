@@ -48,7 +48,7 @@ export default function SectionChart({ points, waterLevel, onWaterLevel, compare
   return (
     <div ref={ref} style={{ height }} className="relative w-full">
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-label={`${name}: ground from ${lo.toFixed(1)} to ${Math.max(...points.map((p) => p.elevation)).toFixed(1)} metres, water level ${waterLevel.toFixed(2)} metres`} className="touch-pan-y select-none"
+        <svg width={width} height={height} data-picture role="img" aria-label={`${name}: ground from ${lo.toFixed(1)} to ${Math.max(...points.map((p) => p.elevation)).toFixed(1)} metres, water level ${waterLevel.toFixed(2)} metres`} className="touch-pan-y select-none"
           onPointerMove={(e) => { const x = x0 + ((e.clientX - e.currentTarget.getBoundingClientRect().left - M.left) / W) * (x1 - x0); setAt(x >= x0 && x <= x1 ? x : null); }} onPointerLeave={() => setAt(null)}>
           <clipPath id={clip}><path d={air} /></clipPath>
           {ticks(y0, y1, 5).map((t) => <g key={t}><line x1={M.left} x2={M.left + W} y1={Y(t)} y2={Y(t)} stroke="var(--rs-grid)" /><text x={M.left - 8} y={Y(t)} dy="4" textAnchor="end" fontSize="12" fill="var(--rs-ink-muted)">{t}</text></g>)}

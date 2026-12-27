@@ -156,3 +156,18 @@ test('part of the record becomes a dataset that can be filtered but never linked
   await expect(page.getByLabel('These are the readings of')).toBeDisabled();
   await expect(page.getByText(/Its times are day numbers of the synthetic record/)).toBeVisible();
 });
+
+test('a chart is saved as a picture that says what it is', async ({ page }) => {
+  await open(page, '/analytics', 'Historical analytics');
+  await page.getByRole('button', { name: 'Save a chart as a picture' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save a chart as a picture' });
+  const svg = await download(page, dialog.getByRole('button', { name: 'SVG of Exceedance curve' }));
+  expect(svg.name).toBe('Exceedance curve.svg');
+  for (const t of ['Exceedance curve', 'Simulated data. It describes no real river.', 'Source: 90-day synthetic record.', 'a student research project']) expect(svg.text).toContain(t);
+  // It must stand alone: no variable of the page's style sheet, no class and no link to anything.
+  expect(svg.text).not.toMatch(/var\(--|class=|href=/);
+  const png = await download(page, dialog.getByRole('button', { name: 'PNG of Exceedance curve' }));
+  expect(png.text.slice(1, 4)).toBe('PNG');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});

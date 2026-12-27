@@ -45,5 +45,5 @@ export default function TimeSeriesChart({ data, name, unit, decimals = 2, height
       </AreaChart>
     </ResponsiveContainer>
   );
-  return <div className="relative" {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={52} right={30} top={8} bottom={showTime ? 30 : 0} />}</div>;
+  return <div className="relative" data-unit={unit} {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={52} right={30} top={8} bottom={showTime ? 30 : 0} />}</div>;
 }
