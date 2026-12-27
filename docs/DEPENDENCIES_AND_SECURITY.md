@@ -1,6 +1,6 @@
 # Dependency and security summary
 
-Checked on 26 December 2026 for version 2.0.0-alpha.6. `npm audit` found no known advisory in 652 packages, of which 69 are shipped.
+Checked on 27 December 2026 for version 2.0.0-alpha.7. `npm audit` found no known advisory in 702 packages, of which 73 are shipped.
 
 ## Shipped packages chosen by the project
 
@@ -14,14 +14,15 @@ Checked on 26 December 2026 for version 2.0.0-alpha.6. `npm audit` found no know
 | lucide-react | 1.16.0 | ISC | Icons |
 | @fontsource-variable/ibm-plex-sans | 5.3.1 | OFL-1.1 | Typeface, served by the site itself |
 | clsx, tailwind-merge | 2.1.1, 3.6.0 | MIT | Class names |
+| polygon-clipping | 0.15.7 | MIT | Overlays and buffers on the map |
 
 **To decide:** `react-leaflet` uses the Hippocratic licence, which adds ethical conditions and is not on the Open Source Initiative's list.
 That matters if the project is to be published as open source or handed to an institution. It is used in five files under
 `src/features/map/` and `gis/`, so it could be replaced by Leaflet alone. Next.js can also install image tools under the LGPL; they are optional and
 unused.
 
-Storage uses the SQLite inside Node.js. Two packages were added in this version to test components, `@testing-library/react` with
-`user-event`, and `jsdom`. They are not shipped. Several packages have newer versions; none of the updates fixes a known fault, so they
+Storage uses the SQLite inside Node.js. For the MQTT bridge, `mqtt` (MIT) was added, and `aedes` (MIT), a small broker for its test. Both are development packages, not part of the pages: the bridge is a
+program of its own. Several packages have newer versions; none of the updates fixes a known fault, so they
 were left for a separate change.
 
 ## What protects the application
@@ -35,6 +36,8 @@ were left for a separate change.
 | Another site using a signed-in browser | Same-site cookie that scripts cannot read, and a check of the origin | `server.test.ts` |
 | Guessing the token, or flooding | Ten wrong tries a minute; 300 requests a minute from one client, 3,000 from all | `server.test.ts`, `limit.test.ts` |
 | Database commands inside data | Every value is passed as a parameter | `server.test.ts` |
+| A write that nobody can trace | Every write and refusal is logged with time, stated sender and result | `watch.test.ts`, `e2e/server.spec.ts` |
+| The kept copy of the program serving old or foreign files | Only files of this site and build are kept, off until asked for, removable | `collections.test.tsx`, `e2e/server.spec.ts` |
 | Details of a fault shown to outsiders | One fixed message; the detail goes to the server's own log | `api.test.ts` |
 
 ## Data that leaves the browser
@@ -43,9 +46,19 @@ were left for a separate change.
 |---|---|---|
 | Map tile requests | OpenStreetMap, or the service the owner sets | While a map is open |
 | Copies of your work, and readings | Only this site's own server | Only if storage is on and you ask for it |
+| Events of observed readings | One address that the owner names | Only with `RIVERSIGHT_NOTIFY_URL` |
+| The pages of the reference document | Nowhere. Not even into the backup file | |
 | Anything else | Nowhere | |
 
 There is no usage tracking. Next.js has its own anonymous build statistics, which `npx next telemetry disable` turns off.
+
+## Example data and their licences
+
+| Data | From | Licence |
+|---|---|---|
+| Daily discharge of the Choptank River | US Geological Survey, station 01491000 | Public domain |
+| Sections of the White River at Muncie | Example model of HEC-RAS, through `fema-ffrd/rashdf` | MIT |
+| Rivers and lakes, in the tests only | Natural Earth | Public domain |
 
 ## Known limits
 

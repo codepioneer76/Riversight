@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before every session ends.
 
-**Last updated:** 26 December 2026, 2.0.0-alpha.6 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
+**Last updated:** 27 December 2026, 2.0.0-alpha.7 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
 
 ## Standing rules
 
@@ -68,7 +68,7 @@ chooses "Your data".
 | 11 | Numerical Verification Laboratory | Verification | Works; river training has no examples yet |
 | 12 | Scenario Intelligence | Scenarios | Works, on the drawn record or on copies of your own data. It is not a river model |
 | 13 | Data Intelligence Studio | Data studio | Works |
-| 14 | Predictive Intelligence | Forecast lab | Works: simple statistics, and models trained on the chosen series with a register. **None has been trained on real observations** |
+| 14 | Predictive Intelligence | Forecast lab | Works: simple statistics, and models trained on the chosen series with a register. One was trained and tested on 12 years of a real river, and gains little |
 | 15 | Historical Analytics | Historical analytics | Works, with imported series |
 | 16 | Alerts and Incident Management | Alerts and incidents | Works, with the student's own rules, shelving and a handling log. Browser notices only; nothing is sent to anyone |
 | 17 | Scientific Research Workspace | Research library | Works |
@@ -99,6 +99,21 @@ alpha.6. See [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md). W
 The directive asks to read `RIVERSIGHT_2.0_Master_Specification_7.6-39.md` in full. **That file has not arrived.** 100% can be claimed for
 neither the software nor the research until it and the professor's methodology are here.
 
+## Final major implementation (27 December 2026)
+
+| Step | Built | Commit |
+|---|---|---|
+| 1 | Engine: several unknowns, lists, doubts, reference pages; rehearsal with the CWC handbook | `936141b`, `f5e1646` |
+| 2 | Corrections, versions, storage upgrades, rules on the server, silent stations, write log, MQTT bridge | `5040b35` |
+| 3 | UTM, KML, shapefiles, buffers, overlays, surfaces, surveys on the map, zones | `8fb520a` |
+| 4 | Charts as pictures; offline copy; decisions and risks | `84d138f`, `b838951`, `52b7619` |
+| 5 | Comparison with HEC-RAS; two real public records; a sloping water surface | `3244431`, `c1a26f5`, `0604fb8` |
+| 6 | Tests of stores, clock, files, formulas, every workspace; Firefox, WebKit, screen reader, speed | `f5e1646` and after |
+| 7 | Counted checklist, verification report, registers, guides | the last commits |
+
+The directive set a target of 85%. The count gives 51%, because the assignment and 32 sections of the specification have never been received. See
+[MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md).
+
 ## Open items
 
 | Item | Waiting for |
@@ -111,7 +126,8 @@ neither the software nor the research until it and the professor's methodology a
 | Uncommitted changes on the student's computer | Student to compare or upload |
 | The outdated PDF report and its script | Decision on whether to replace them |
 | Rest of the completion drive, from section 11 on | Student to send it again |
-| Firefox, and Safari itself | A computer with those browsers. `E2E_BROWSER=firefox npm run test:e2e` runs the same tests. WebKitGTK, the same engine family as Safari, opened every page without a fault |
+| Safari itself, a phone, Windows | The devices. Firefox and WebKitGTK pass the main paths: `npm run test:firefox`, `test:webkit` |
+| CWC handbook values against the printed page | Someone to look at pages 43–44 and 58–59 |
 | Replacing `react-leaflet` | Decision on its Hippocratic licence; see [DEPENDENCIES_AND_SECURITY.md](DEPENDENCIES_AND_SECURITY.md) |
 
 ## Next steps
@@ -119,7 +135,7 @@ neither the software nor the research until it and the professor's methodology a
 1. When the methodology arrives, follow [river-training-module.md](river-training-module.md), starting with the reader kit. It comes before
    everything else.
 2. Receive specification sections 7.6 to 39 as an attached file, and compare them with what now exists.
-3. Try a real gauge file, a real survey and a real GeoJSON layer. Everything so far was tested with made-up files.
+3. Import a record and two surveys of the study river. The program has so far met only two real records, both from the USA.
 4. Receive the rest of the completion drive.
 5. Give [HANDOVER.md](HANDOVER.md) to the reviewer and settle what comes back.
 
@@ -127,6 +143,13 @@ neither the software nor the research until it and the professor's methodology a
 
 | Decision | Reason |
 |---|---|
+| No motion library | Nothing needs one. The transitions are CSS and follow the wish for less motion. The student can overrule this |
+| Documents are not read inside the program | Two readers outside it check each other. The pages are shown beside the entry form |
+| A published method is entered as a rehearsal, never as the assignment | It proves the way from page to verified result. The professor's method may be another |
+| Rules on the server are the user's alone | Demonstration limits must never raise an event about a real station |
+| Zones, decisions and risks ask for a limit and suggest none | No sourced limit exists |
+| Example data from US public sources | Free to use, documented, and with known answers to compare with |
+| The checklist is counted by a script from one list | A figure typed by hand drifts |
 | Modular monolith, no new service | Section 4 of the specification |
 | Engine in TypeScript, provisional | One language and no second deployment. Revisit once the method is known |
 | Unsupported metrics removed, not relabelled | A made-up accuracy figure has no honest label |
@@ -155,6 +178,13 @@ neither the software nor the research until it and the professor's methodology a
 | Neutral attribution, naming no institution | Section 7.3; the PDF report and the project description name different ones |
 
 ## Session log
+
+### 27 December 2026, final major implementation
+
+See the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.7. 747 of 747 tests without a browser, 82 of 82 in Chromium, 26 of 26 main paths in Firefox and in WebKitGTK, 3 of 3 speed tests; types, lint, build and `npm audit` pass in a clean copy.
+
+The methodology was searched for in every place within reach and is in none of them. The student's computer was not connected, so its copy is still
+unseen. Results of the tests and what was not tested: [TESTING.md](TESTING.md).
 
 ### 26 December 2026, mission 100%
 

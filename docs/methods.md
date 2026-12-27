@@ -48,7 +48,7 @@ These are distances over the ellipsoid, not over the ground. Accuracy is that of
   - Missing readings are never filled: a start time that needs one is passed over and counted.
   - A forecast says so when an input lies more than a tenth of its training range beyond that range.
   - A model trained on simulated curves is marked, and refused on imported readings.
-- No forecast uses river physics. **They are not flood or navigation warnings.** No model has been trained on real observations yet.
+- No forecast uses river physics. **They are not flood or navigation warnings.** One model was trained on a real record, the Choptank River: it gained nothing a day ahead and 7% a week ahead ([VERIFICATION.md](VERIFICATION.md)).
 
 ## River analysis
 

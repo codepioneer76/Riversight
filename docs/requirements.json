@@ -1502,7 +1502,7 @@
    "name": "Performance",
    "was": "P",
    "now": "A",
-   "evidence": "`perf/speed.spec.ts`: 41 to 59 frames a second with the processor slowed four times",
+   "evidence": "`perf/speed.spec.ts`: 36 to 59 frames a second with the processor slowed four times",
    "left": "A real phone or old laptop"
   },
   {
@@ -1718,7 +1718,7 @@
    "name": "Unit and integration tests",
    "was": "C",
    "now": "C",
-   "evidence": "`npm test`: @UNIT@, `TESTING.md`",
+   "evidence": "`npm test`: 747 of 747, `TESTING.md`",
    "left": ""
   },
   {
@@ -1745,7 +1745,7 @@
    "name": "Browser workflows",
    "was": "C",
    "now": "C",
-   "evidence": "`npm run test:e2e`: @E2E@, `TESTING.md`",
+   "evidence": "`npm run test:e2e`: 82 of 82, `TESTING.md`",
    "left": ""
   },
   {
@@ -1781,7 +1781,7 @@
    "name": "Coverage measured",
    "was": "C",
    "now": "C",
-   "evidence": "@COV@, with limits below which `npm run coverage` fails",
+   "evidence": "97% of lines, 87% of branches, with limits below which `npm run coverage` fails",
    "left": ""
   },
   {

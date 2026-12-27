@@ -142,6 +142,16 @@ Choptank River near Greensboro, Maryland, US Geological Survey station 01491000,
 
 ## 6. Not verified against anything outside
 
-- Tests check that these do what `docs/methods.md` says, but no outside figure exists to compare them with: change between two surveys, zones of deposition, navigable depth, spur geometry, sediment load, pressure pulses, alert rules, decision support.
+Eight groups of calculation were compared with outside values: the rows of the summary after the first. These six were not, so **8 of 14 groups, or 57%,** are numerically verified:
+
+1. The professor's method, which does not exist here
+2. Change between two surveys, and zones of deposition or erosion
+3. Navigable depth along a reach
+4. Geometry and volume of a spur
+5. Sediment load and grain size
+6. Pressure pulses
+
+Tests check that the last five do what `docs/methods.md` says, on cases that can be worked out by hand. No outside figure was at hand to compare them with.
+
 - The synthetic river and its readings are invented for demonstration and describe no real place.
 - No result has been compared with a measurement in the river that the project is about.

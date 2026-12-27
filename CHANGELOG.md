@@ -40,8 +40,8 @@ method is still missing, so the assignment itself has not started.** [PROFESSOR_
 ### Evidence
 
 - [VERIFICATION.md](docs/VERIFICATION.md) is written by the tests and fails when it no longer agrees with the program
-- Sections agree with HEC-RAS 6.5 at 450 water levels, UTM with PROJ, buffers with GEOS, statistics and a trained forecast with NumPy
-- TESTS_LINE
+- Sections agree with HEC-RAS 6.5 at 450 water levels, UTM with PROJ, buffers with GEOS, statistics and a trained forecast with NumPy. 8 of 14 groups of calculation now have an outside reference
+- 747 tests without a browser (421 in alpha.6) and 82 in Chromium (69). They reach 97% of the lines and 87% of the branches of the calculations, stores and server
 - Firefox and WebKit are driven through the main paths, and speed has its own tests
 
 ### Corrected

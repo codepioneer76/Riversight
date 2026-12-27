@@ -301,7 +301,7 @@ within its part. The weights are those of the audit and were not changed. The fi
 | L5 | Mobile layout | Completed and verified | 360 px up, emulated in Chromium | – |
 | L6 | Tablet layout | Completed and verified | 768 px, emulated | – |
 | L7 | Desktop layout | Completed and verified | 1024 to 1920 px | – |
-| L8 | Performance | Implemented, awaiting verification | `perf/speed.spec.ts`: 41 to 59 frames a second with the processor slowed four times | A real phone or old laptop |
+| L8 | Performance | Implemented, awaiting verification | `perf/speed.spec.ts`: 36 to 59 frames a second with the processor slowed four times | A real phone or old laptop |
 
 ### Security and reliability
 
@@ -340,14 +340,14 @@ within its part. The weights are those of the audit and were not changed. The fi
 | No. | Requirement | Status | Evidence | What is left |
 | --- | --- | --- | --- | --- |
 | T1 | Type check and lint | Completed and verified | `npm run typecheck`, `npm run lint`: no fault, no warning | – |
-| T2 | Unit and integration tests | Completed and verified | `npm test`: @UNIT@, `TESTING.md` | – |
+| T2 | Unit and integration tests | Completed and verified | `npm test`: 747 of 747, `TESTING.md` | – |
 | T3 | Component tests | Completed and verified | All 21 workspaces drawn on live, recorded and imported data, besides 60 tests of parts: `workspaces.test.tsx` | – |
 | T4 | API and storage tests | Completed and verified | `server.test.ts`, `watch.test.ts`, `limit.test.ts`, `api.test.ts`, `mqttBridge.test.ts` | – |
-| T5 | Browser workflows | Completed and verified | `npm run test:e2e`: @E2E@, `TESTING.md` | – |
+| T5 | Browser workflows | Completed and verified | `npm run test:e2e`: 82 of 82, `TESTING.md` | – |
 | T6 | Fault tests | Completed and verified | `e2e/faults.spec.ts`, `stores.test.tsx`: every store with each part damaged | – |
 | T7 | Automated accessibility tests | Completed and verified | `e2e/quality.spec.ts`, both themes; also in Firefox and WebKit | – |
 | T8 | Width and theme tests | Completed and verified | `e2e/quality.spec.ts`: eight widths in both themes, 320 px, 400% | – |
-| T9 | Coverage measured | Completed and verified | @COV@, with limits below which `npm run coverage` fails | – |
+| T9 | Coverage measured | Completed and verified | 97% of lines, 87% of branches, with limits below which `npm run coverage` fails | – |
 | T10 | Firefox | Completed and verified | Firefox 153: every page, 3D, import, calculation and map, `npm run test:firefox` | – |
 | T11 | Safari | Implemented, awaiting verification | WebKitGTK, whose engine is Safari’s: 26 of 26 main paths, `npm run test:webkit` | Safari itself, on a Mac or iPhone |
 | T12 | Real phone and tablet | Blocked by missing external input | – | The devices |

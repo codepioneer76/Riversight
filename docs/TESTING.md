@@ -31,7 +31,21 @@ Tests that need WebGL, a real browser database or a drawn chart are in `e2e/`, b
 
 ## Last results
 
-RESULTS_TABLE
+Run on 27 December 2026 in a new clone of commit `4f9dd52`, on Linux with Node.js 22.24, two processor cores and no graphics card. The commits after it change documents
+and the wording of one report only; types, lint and `npm test` were run again on the last one.
+
+| Check | Result |
+|---|---|
+| `npm ci` | Pass, 14 s |
+| Types, lint | Pass, no warning |
+| Tests without a browser | **747 of 747** in 50 files |
+| Coverage of calculations, stores, server and interface parts | 97% of lines, 87% of branches, 94% of functions (alpha.6: 87% and 69%) |
+| Production build | Pass, 32 s |
+| Chromium | **82 of 82**, 9.8 minutes |
+| Firefox 153, with 3D | **26 of 26** main paths |
+| WebKitGTK 2.52, with 3D | **26 of 26** main paths |
+| Speed, processor slowed four times | 3 of 3. Pages answer after 0.6 to 2.3 s; playback runs at 36 to 59 frames a second; a file of 50,000 rows is imported in 3 to 5 s |
+| `npm audit` | No known fault in 702 packages |
 
 ## What a screen reader says
 
