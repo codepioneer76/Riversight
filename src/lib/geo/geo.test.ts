@@ -1,6 +1,7 @@
 /** Reference values for the projection come from PROJ 9.8.1 through pyproj 3.8.0, and those for buffers from GEOS through shapely 2.2.0, with the same 64 corners. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import PROJ_ROWS from '@/test/data/proj-9.8.1.json';
 import { areasOf, buffer, numericProperties, overlay, samplesOf, surface, type Sample } from './analyse';
 import { BadFile, readShapefile } from './files';
 import { distance, polygonArea, type LngLat } from './geodesy';
@@ -9,11 +10,7 @@ import { CLASSES, classColor, classLabel, classOf, evenClasses, newLayer, readLa
 import { guessPosition, pointsFrom } from './points';
 import { LNGLAT, crsFromText, crsId, crsName, crsOf, formatUtm, fromMercator, fromUtm, placeIn, toMercator, toUtm, utmZone } from './project';
 
-const PROJ: Array<[number, number, string, number, number]> = [
-  [83.0125, 25.3065, '32644', 702600.7227, 2800408.1429], [87.3119, 22.3149, '32645', 532123.1329, 2467715.8429], [72.8, 19.0, '32643', 268405.0852, 2102275.5293], [78.0, 17.7, '32644', 181760.0998, 1959529.9228],
-  [83.3, 17.7, '32644', 743946.1963, 1958484.4301], [88.4, 22.57, '32645', 643934.7394, 2496595.196], [94.9, 27.48, '32646', 687721.7703, 3041038.0692], [81.0, 0.0, '32644', 500000, 0],
-  [84.0, 60.0, '32644', 667294.8211, 6655205.4836], [-43.2, -22.9, '32723', 684623.6733, 7466421.4007], [2.2945, 48.8584, '32631', 448252.0014, 5411954.9099], [90.0, 25.0, '32645', 802818.6878, 2768300.2188], [86.0, 25.0, '32644', 1004963.2865, 2774275.2112],
-];
+const PROJ = PROJ_ROWS as unknown as Array<[number, number, string, number, number]>;
 const utm = (id: string) => { const c = crsOf(id); if (c?.kind !== 'utm') throw new Error(id); return c; };
 
 describe('UTM', () => {

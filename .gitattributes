@@ -1,0 +1,8 @@
+# Text files keep the same line ends on Windows, where one test compares a document with the program letter by letter.
+* text=auto eol=lf
+*.shp binary
+*.dbf binary
+*.pdf binary
+*.png binary
+*.ico binary
+*.woff2 binary
