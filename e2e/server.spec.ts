@@ -68,6 +68,7 @@ test('a copy on the server brings back a browser that was emptied', async ({ pag
 });
 
 test('the server judges readings by the user’s rule while no page is open, notices silence and logs every write', async ({ page, request }) => {
+  await request.put('/api/v1/rules', { headers: AUTH, data: { rules: [], watches: [] } });
   await open(page, '/alerts', 'Alerts and incidents');
   await main(page).getByRole('button', { name: /^Rules/ }).click();
   await main(page).getByRole('button', { name: 'New', exact: true }).click();

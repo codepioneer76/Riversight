@@ -1,6 +1,6 @@
 {
   "name": "riversight",
-  "version": "2.0.0-alpha.6",
+  "version": "2.0.0-alpha.7",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -20,7 +20,8 @@
     "storage:backup": "node scripts/backup-storage.mjs",
     "readings:send": "node scripts/send-readings.mjs",
     "mqtt:bridge": "node scripts/mqtt-bridge.mjs",
-    "health": "node scripts/health.mjs"
+    "health": "node scripts/health.mjs",
+    "docs:checklist": "node scripts/checklist.mjs"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",

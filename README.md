@@ -1,10 +1,15 @@
 # RIVERSIGHT
 
-River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.6.
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.7.
 
-**Built-in readings are simulated.** You can import your own, and the two are never mixed. No instrument is connected, and no model
-has been trained on real observations. The design studio can enter, run and verify a river training method, but the reference methodology has not been
-supplied, so no design can be calculated.
+**Built-in readings are simulated.** You can import your own, and the two are never mixed. No instrument is connected. Two real public records come as examples,
+both from rivers in the USA; nothing real about the project's own river has been supplied.
+
+**The river training assignment has not started**, because the professor's methodology and its solved examples have not been supplied. The design studio can enter, run and
+verify such a method, and shows this on two procedures published by the Central Water Commission. What is needed is listed in
+[PROFESSOR_REQUEST.md](docs/PROFESSOR_REQUEST.md).
+
+New here? [WINDOWS.md](docs/WINDOWS.md) starts it on Windows with VS Code, and [USER_GUIDE.md](docs/USER_GUIDE.md) shows how to use it.
 
 ## Run it
 
@@ -22,9 +27,13 @@ npm run dev        # http://localhost:3000
 | `npm test` | Tests of calculations, data rules, stores, the server and components |
 | `npm run coverage` | The same tests, with a report of how much code they reach |
 | `npm run test:e2e` | Tests in a real browser, on the production build. First run `npx playwright install chromium` once |
+| `npm run test:performance` | Speed of every page with the processor slowed four times. On a quiet computer |
+| `npm run test:firefox`, `test:webkit` | The main paths in other browsers; see [TESTING.md](docs/TESTING.md) |
 | `npm run storage:on` | Switches on storage on this computer; see [storage-and-api.md](docs/storage-and-api.md) |
 | `npm run storage:backup` | Copies that storage into one checked file |
 | `npm run readings:send -- file.csv …` | Sends readings to it, as a data logger would |
+| `npm run mqtt:bridge` | Passes messages of an MQTT broker on to it. Never tried with a real device |
+| `npm run health` | Says whether a server is well, for a scheduled task |
 
 ## Map
 
@@ -34,7 +43,7 @@ If the map cannot load, a coordinate grid replaces it.
 
 ## Your data
 
-1. In Data studio, import a CSV, TSV or JSON file with a time column. State each column's unit, the time zone and the source.
+1. In Data studio, import a CSV, TSV or JSON file with a time column, or choose “load a real record” to practise. State each column's unit, the time zone and the source.
 2. Choose the station it belongs to, or add your own in Stations and sensors.
 3. Choose **Your data** at the top. The map, charts, history, forecasts, alerts and reports now use it.
 
@@ -53,7 +62,7 @@ backup file and restore it elsewhere.
 | `src/workspace/` | The frame around every page: tabs, sidebar, inspector, command palette |
 | `src/lib/hydraulics/` | Published open-channel methods (FHWA HDS-4) and their examples |
 | `src/lib/reach/`, `section/`, `sediment/`, `geo/`, `events/`, `datasets/` | Tested calculations behind each workspace |
-| `src/server/`, `src/app/api/v1/` | Optional storage, its access rules and its API |
+| `src/server/`, `src/app/api/v1/` | Optional storage, its access rules, its API, and the rules that go on working while no page is open |
 | `src/lib/series/`, `rules/`, `pressure/` | Reading long series, alert rules, pressure pulses |
 | `src/lib/collection.ts` | The browser database (IndexedDB) for datasets, layers, runs and method versions |
 | `src/lib/simulation/record.ts` | The 90-day synthetic record |
@@ -62,12 +71,20 @@ backup file and restore it elsewhere.
 | `src/hooks/telemetryStore.ts` | The clock, range and readings everything shares. The one place to connect a real telemetry source |
 | `src/theme/`, `src/app/globals.css` | Themes and design tokens |
 | `src/config/demoThresholds.ts` | Demonstration limits, for simulated readings only |
-| `e2e/` | Browser tests |
+| `public/examples/` | Two real public records, with where they come from |
+| `e2e/`, `perf/` | Browser tests, speed tests |
 | `.github/workflows/check.yml` | Runs all checks when code reaches GitHub. It deploys nothing |
 
 ## Documents
 
-- [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work.**
+- [WINDOWS.md](docs/WINDOWS.md): from nothing to a running program on Windows
+- [USER_GUIDE.md](docs/USER_GUIDE.md): how to use it, without programming
+- [PROFESSOR_REQUEST.md](docs/PROFESSOR_REQUEST.md): what is needed from the professor, with a message to send
+- [MISSING_REQUIREMENTS.md](docs/MISSING_REQUIREMENTS.md): everything that is missing, from whom, and what waits for it
+- [VERIFICATION.md](docs/VERIFICATION.md): every calculated value beside its reference value
+- [TESTING.md](docs/TESTING.md): what is tested, how, the last results, and what is not tested
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md): how the program is built
+- [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work**
 - [MASTER_COMPLETION_CHECKLIST.md](docs/MASTER_COMPLETION_CHECKLIST.md): what is done, partial and blocked, with evidence
 - [CHANGELOG.md](CHANGELOG.md): what changed since the original project
 - [design-system.md](docs/design-system.md): colours, type, themes and brand

@@ -1,256 +1,493 @@
 # RIVERSIGHT master completion checklist
 
-**Version assessed:** 2.0.0-alpha.6, branch `upgrade/riversight-2.0` · **Assessed:** 26 December 2026
+*Written by `npm run docs:checklist` from `docs/requirements.json`. Change that file, not this one.*
 
-> **Limits of this assessment**
->
-> 1. Specification sections 7.6 to 39 have never arrived, although the last directive names their file. **They are not scored**, so expect
->    the figures to fall when they do. Nothing here is “100% of the specification”.
-> 2. The professor's methodology has not arrived. That part stays at zero, whatever else is finished.
-> 3. The completion drive was cut off in section 11. What followed is pending, not cancelled.
-> 4. Imported data was tested with made-up files only.
+**Version:** 2.0.0-alpha.7, branch `upgrade/riversight-2.0`. **Counted:** 27 December 2026.
 
-## 1. Four measures
+## 1. Where the project stands
 
-| Measure | Complete | Items | Completed | Partial | Blocked | Deferred | Not applicable |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **A. Software implementation** | **87%** | 50 | 41 | 5 | 3 | 1 | 0 |
-| **B. Scientific research assignment** | **21%** | 14 | 2 | 2 | 9 | 1 | 0 |
-| **C. Testing and quality assurance** | **91%** | 11 | 9 | 2 | 0 | 0 | 0 |
-| **D. Operational and deployment readiness** | **62%** | 12 | 6 | 3 | 3 | 0 | 0 |
+**The whole project is at 51%** (46% in alpha.6), counted the same way as in the audit of 27 December 2026.
+**The assignment itself is at 0%**, because the professor's methodology and its solved examples have not been supplied.
 
-**No item is “not applicable”.** That needs a decision about the scope from you, and none has been made.
+| Part | Weight | Alpha.6 | Now | Requirements | Completed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Software implementation | 40% | 81% | **89%** | 154 | 124 |
+| River training assignment | 25% | 0% | **0%** | 12 | 0 |
+| Testing and quality assurance | 10% | 56% | **75%** | 16 | 11 |
+| Operational readiness | 10% | 55% | **55%** | 11 | 4 |
+| Documentation and specification | 15% | 19% | **20%** | 45 | 7 |
 
-How it is counted: every item counts the same. Completed = 1, partial = ½, blocked or deferred = 0. Blocked and deferred items stay in the
-total. These figures say how much of the known scope is covered, not how many hours are left. “Completed” means that it works and that the
-evidence named beside it passes. Data shown is simulated unless you import your own.
+### Why it is not 85%
 
-| Compared with alpha.5 | alpha.5 | Now |
-|---|---:|---:|
-| A. Software, with the 3 items added in this version | 79% | 87% |
-| B. Research | 21% | 21% |
-| C. Testing, with 2 items added | 78% | 91% |
-| D. Operation, with 2 items added | 45% | 62% |
-| The same 60 items as in the last checklist, blocked ones included | 73% | 81% |
+The target was 85% “if the available inputs and evidence genuinely support it”. They do not.
 
-**The professor's assignment itself is 0% complete.** The research figure comes only from preparation and records.
+- A quarter of the weight is the assignment. Without the document it stays at 0, so nothing could bring the total above 75%.
+- 33 requirements are texts that were never received: specification sections 8 to 39, and the end of a directive. They hold the part “Documentation and specification” at 20%.
+- The rest needs real data of the river, devices, other people or your decisions. [MISSING_REQUIREMENTS.md](MISSING_REQUIREMENTS.md) lists each with who can give it.
 
-### What keeps the software below 100%
+If the assignment were completed and everything else stayed as it is, the total would be 76%.
 
-9 items are not completed. Each waits for something that code cannot supply:
+### How it is counted
 
-| ID | Requirement | Status | What it waits for |
-|---|---|---|---|
-| UI-10 | Accessibility | Partial | A screen reader test and a person’s review |
-| UI-11 | Firefox and Safari | Partial | The full tests in Firefox and in Safari itself |
-| UI-12 | Trial with real users | Blocked | People: for example the professor and one engineer |
-| CF-06 | Base map | Partial | Confirm that real tiles load on your connection |
-| CF-15 | Alert delivery by email or SMS | Blocked | Official limits, a responsible operator and a service |
-| SE-07 | Open-channel hydraulics (FHWA HDS-4) | Partial | The text was read twice and agrees. Someone must look at the printed pages (52, 54, 55, 77, 92, 93); all methods stay “under review” |
-| DA-07 | Live sensor link (MQTT, ADCP, level sensors) | Partial | A real instrument, and a program that passes its messages on |
-| DA-08 | Documented terrain and survey data | Blocked | Real survey files |
-| DA-09 | Accounts and shared work between people | Deferred | Nobody has decided that several people will use it. Accounts without that decision would be guesswork |
+Completed and verified counts 1. “Implemented, awaiting verification” and “Partially completed” count ½. Blocked, not started and deferred count 0 and **stay in the total**. Every requirement counts the same
+within its part. The weights are those of the audit and were not changed. The figures say how much of the known scope is covered, not how many hours are left.
 
-## 2. Every requirement
+| Word | Meaning |
+|---|---|
+| Completed and verified | It works, and the evidence beside it was run and passes. **It does not mean that a person outside the project has confirmed it** |
+| Implemented, awaiting verification | It works on what was available. A real record, a device, a person or a definition is missing to confirm it |
+| Partially completed | Something that could be asked for is not there |
+| Blocked by missing external input | Nothing can be done until something arrives |
 
-IDs are the same as before. New items stand at the end of their area. SE-05, SE-06, SE-11 and SE-12 count under research, because they are
-scientific inputs and not software.
+## 2. Counts
 
-### Interface
+| Status | Requirements | Tasks of the audit |
+| --- | ---: | ---: |
+| Completed and verified | 146 | 17 |
+| Implemented, awaiting verification | 22 | 1 |
+| Partially completed | 13 | 7 |
+| Blocked by missing external input | 52 | 35 |
+| Not started | 3 | 1 |
+| Deferred with justification | 2 | 2 |
+| **Total** | **238** | **63** |
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| UI-01 | Completed | Tabs, sidebar, inspector, status bar, command palette | `e2e/shell.spec.ts` | Nothing known |
-| UI-02 | Completed | Resizable panes, saved layouts, start page, saved preferences | `e2e/shell.spec.ts`, `ui.test.tsx` | Nothing known |
-| UI-03 | Completed | Keyboard shortcuts, with an off switch | `e2e/shell.spec.ts` | Nothing known |
-| UI-04 | Completed | Dark, light and system themes | Automated contrast check of every page and 17 inner views in both themes | Nothing known |
-| UI-05 | Completed | Colour, type and brand system (specification 7.1 to 7.5) | `tokens.test.ts` | Nothing known |
-| UI-06 | Completed | Layouts from 360 to 1920 px | `e2e/quality.spec.ts`: 21 pages at eight widths in both themes, and at 320 px | Nothing known |
-| UI-07 | Completed | Purpose-built layout in every workspace | The sample alerts, the last older layout, are now a table | Nothing known |
-| UI-08 | Completed | Configurable dashboards | `e2e/operations.spec.ts`, `boards.test.ts`: up to 20 boards from eight kinds of tile | Nothing known |
-| UI-09 | Completed | Error and empty states | `e2e/faults.spec.ts`: damaged data, no database, full store, failing server, unknown address | Nothing known |
-| UI-10 | **Partial** | Accessibility | No fault against the WCAG 2.2 A and AA rules that a program can judge; keyboard, 400% enlargement and less motion tested | A screen reader test and a person’s review |
-| UI-11 | **Partial** | Firefox and Safari | Every page opened in WebKitGTK 2.52, the engine family of Safari, without a fault | The full tests in Firefox and in Safari itself |
-| UI-12 | **Blocked** | Trial with real users | None | People: for example the professor and one engineer |
+| Area | Alpha.6 | Now | Requirements | Completed | Awaiting verification | Partial | Blocked | Not started | Deferred |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Core application | 97% | **97%** | 15 | 14 | 0 | 1 | 0 | 0 | 0 |
+| Hydrological intelligence | 56% | **66%** | 16 | 6 | 9 | 0 | 1 | 0 | 0 |
+| GIS | 77% | **95%** | 11 | 10 | 1 | 0 | 0 | 0 | 0 |
+| Telemetry | 68% | **86%** | 11 | 8 | 2 | 1 | 0 | 0 | 0 |
+| Data management | 81% | **94%** | 18 | 16 | 2 | 0 | 0 | 0 | 0 |
+| Predictive analytics | 82% | **93%** | 14 | 13 | 0 | 0 | 0 | 1 | 0 |
+| River training tools | 93% | **95%** | 20 | 18 | 0 | 2 | 0 | 0 | 0 |
+| River training assignment | 0% | **0%** | 12 | 0 | 0 | 0 | 12 | 0 | 0 |
+| Dashboards | 95% | **100%** | 11 | 11 | 0 | 0 | 0 | 0 | 0 |
+| Alerts and incidents | 95% | **95%** | 11 | 10 | 0 | 1 | 0 | 0 | 0 |
+| Scenarios and decisions | 63% | **75%** | 8 | 5 | 2 | 0 | 0 | 1 | 0 |
+| Documentation | 72% | **78%** | 9 | 6 | 0 | 2 | 0 | 0 | 1 |
+| Look and access | 81% | **88%** | 8 | 6 | 1 | 1 | 0 | 0 | 0 |
+| Security and reliability | 73% | **73%** | 11 | 7 | 0 | 2 | 0 | 1 | 1 |
+| Operation | 55% | **55%** | 11 | 4 | 3 | 1 | 3 | 0 | 0 |
+| Testing | 56% | **75%** | 16 | 11 | 2 | 0 | 3 | 0 | 0 |
+| Specification | 6% | **6%** | 36 | 1 | 0 | 2 | 33 | 0 | 0 |
+| **All, each requirement the same** | 62% | **69%** | 238 | 146 | 22 | 13 | 52 | 3 | 2 |
 
-### Workspaces
+## 3. Every requirement
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| CF-01 | Completed | Shared clock, range and playback | `playback.test.ts`, `e2e/shell.spec.ts` | Nothing known |
-| CF-02 | Completed | Command center: map, network, events, linked charts | `e2e/shell.spec.ts` | Nothing known |
-| CF-03 | Completed | Telemetry: compare, zoom, statistics, correlation, averages, CSV and JSON export | `e2e/data.spec.ts` | Nothing known |
-| CF-04 | Completed | GIS: layers, coordinates, distance, area, GeoJSON in and out | `e2e/gis.spec.ts`, `layers.test.ts` | Nothing known |
-| CF-05 | Completed | GIS: annotations, saved imports, styles, order, search and shape editing | `e2e/gis.spec.ts` | Shapes from a file are edited as copies, so the source stays as it was |
-| CF-06 | **Partial** | Base map | Browser test with stand-in tiles, failure and retry | Confirm that real tiles load on your connection |
-| CF-07 | Completed | 3D reach: orbit, camera presets, sections, heights, layers | `e2e/analysis.spec.ts` | Nothing known |
-| CF-08 | Completed | Station and sensor management: add, edit, archive, delete, compare, link data | `e2e/stations.spec.ts` | No device is connected |
-| CF-09 | Completed | Bathymetric lab and navigable depth | `e2e/analysis.spec.ts` | Nothing known |
-| CF-10 | Completed | Data studio: guided import, checks, filter, compare, quality, calculated columns, units, export | `e2e/data.spec.ts`, `derive.test.ts` | Nothing known |
-| CF-11 | Completed | Imported time series used across the application | `e2e/data.spec.ts`: never mixed with simulated readings | Nothing known |
-| CF-12 | Completed | Scenarios, incidents, notes, settings, backup and restore | `e2e/operations.spec.ts`, `backup.test.ts` | Nothing known |
-| CF-13 | Completed | Reports as HTML, Markdown and print page | `document.test.ts`, `e2e/analysis.spec.ts` | Paper print not tried |
-| CF-14 | Completed | Diagnostics that run real checks, and a list of faults | `e2e/shell.spec.ts`, `e2e/faults.spec.ts` | Nothing known |
-| CF-15 | **Blocked** | Alert delivery by email or SMS | Browser notices only, on this computer | Official limits, a responsible operator and a service |
-| CF-16 | Completed | Alert rules you write, with severity, station, hold time and source | `e2e/stations.spec.ts` | Nothing known |
-| CF-17 | Completed | Alert life cycle: acknowledge, resolve, shelve with a reason, handling log; incidents with cause, outcome and review day | `e2e/operations.spec.ts`, `shelf.test.ts` | Names are typed, not checked |
-| CF-18 | Completed | What-if copies of your own series, tied to design cases and methods | `e2e/data.spec.ts`, `derive.test.ts` | Changes numbers, not river physics |
+### Core application
 
-### Scientific and engineering tools
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| A1 | React and Next.js | Completed and verified | `src/app/`, `package.json`: Next.js 16.5.3, React 19.2.4; 21 workspaces built and opened by `e2e/shell.spec.ts` | – |
+| A2 | TypeScript | Completed and verified | Strict mode; `npm run typecheck` exits 0 | – |
+| A3 | Tailwind CSS | Completed and verified | Tailwind 4, tokens in `src/app/globals.css`, guarded by `tokens.test.ts` | – |
+| A4 | Framer Motion and interaction design | Partially completed | Interaction design is in every workspace; transitions are CSS and follow the wish for less motion (`e2e/quality.spec.ts`). **No motion library**, on purpose: nothing needs one | Say so if you want Framer Motion all the same |
+| A5 | Routing and navigation | Completed and verified | `src/app/(workspaces)/`; `e2e/shell.spec.ts` opens every page and searches by keyboard | – |
+| A6 | Shared components | Completed and verified | `src/components/`, `src/workspace/`; `ui.test.tsx` | – |
+| A7 | Layout architecture | Completed and verified | `src/workspace/WorkspaceShell.tsx`, `src/components/ui/Pane.tsx`, `Split.tsx` | – |
+| A8 | Responsive design | Completed and verified | `e2e/quality.spec.ts`: eight widths, both themes, and 320 px | – |
+| A9 | Theme support | Completed and verified | `src/theme/`; `theme.test.ts`, contrast checked on every page | – |
+| A10 | Error handling | Completed and verified | `src/app/(workspaces)/error.tsx`; `e2e/faults.spec.ts` | – |
+| A11 | Loading and empty states | Completed and verified | `src/app/loading.tsx`, `src/components/brand/Loading.tsx`; `features.test.tsx` | – |
+| A12 | Application configuration | Completed and verified | `src/config/siteConfig.ts`, `next.config.ts`, `.env.example` | – |
+| A13 | Reusable utilities | Completed and verified | `src/lib/`, no React; covered by the unit tests | – |
+| A14 | State management | Completed and verified | `src/hooks/telemetryStore.ts`, `src/data/*Store.ts`; `series.test.ts`, `playback.test.ts` | – |
+| A15 | API architecture | Completed and verified | Twelve storage routes under `src/app/api/v1/`, `server.test.ts`, `watch.test.ts`. The five older routes return only demonstration data | – |
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| SE-01 | Completed | Method engine: units, input checks, trace, iteration, sources | `engine.test.ts` | One unknown at a time; each result is one number |
-| SE-02 | Completed | Design studio: type in a method, run, compare, report | `draft.test.ts`, `e2e/design.spec.ts` | Nothing known |
-| SE-03 | Completed | Method features a reference may need: tables, charts, constants, assumptions, conditions, versions, saved runs | `lookup.test.ts`, `draft.test.ts` | Whether they are enough is known only when the methodology arrives |
-| SE-04 | Completed | Verification laboratory: errors, tolerances with reasons, full report | `engine.test.ts`, `features.test.tsx`, `e2e/design.spec.ts` | Nothing known |
-| SE-05 | **Blocked** | River training equations and parameters | `registry.ts` is empty | Professor’s methodology |
-| SE-06 | **Blocked** | River training solved examples | `REFERENCE_CASES` is empty | Professor’s examples |
-| SE-07 | **Partial** | Open-channel hydraulics (FHWA HDS-4) | Four published examples reproduced | The text was read twice and agrees. Someone must look at the printed pages (52, 54, 55, 77, 92, 93); all methods stay “under review” |
-| SE-08 | Completed | Section geometry, navigable depth, sediment load, grain size | `core.test.ts`, `e2e/analysis.spec.ts` | Nothing known |
-| SE-09 | Completed | Data checks, exceedance, delay, distributions | `analysis.test.ts` | Nothing known |
-| SE-10 | Completed | Forecasting: simple statistics, and models you train, test and keep | `regression.test.ts`, `models.test.ts`, `e2e/data.spec.ts` | No model has been trained on real observations |
-| SE-11 | **Blocked** | Status limits with a source | `docs/thresholds.md` | An authoritative reference |
-| SE-12 | **Blocked** | Validation against a real river | None | Field data and a qualified engineer |
-| SE-13 | Completed | Pressure and head series: pulses, limits you set, playback | `core.test.ts`, `e2e/analysis.spec.ts` | Describes a series. No pipe or pump model |
-| SE-14 | Completed | Two independent readings of a reference compared, settled and turned into one versioned method | `extraction.test.ts`, `e2e/design.spec.ts` | Tested with a practice method, not with the professor’s |
+### Hydrological intelligence
 
-### Data architecture
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| B1 | Water-level monitoring | Implemented, awaiting verification | Telemetry, map and history work on imported or received series: `e2e/data.spec.ts`, `e2e/server.spec.ts` | A real water-level record. The real record tried so far holds discharge |
+| B2 | Discharge monitoring | Completed and verified | A real record of 4,383 days goes from the file through history, forecast and report: `e2e/data.spec.ts`, `src/lib/datasets/real.test.ts`. It is a river in the USA, not the study river | – |
+| B3 | Least Available Depth | Implemented, awaiting verification | `src/lib/reach/navigation.ts`, checked against a brute-force search; run on the 61 sections of the White River, with a sloping water surface (`real.test.ts`) | A hydrographic survey. The White River sections come from an example model |
+| B4 | Bathymetry | Implemented, awaiting verification | `src/features/section/`; area, perimeter and width agree with HEC-RAS 6.5 at 450 water levels (`hecras.test.ts`) | A hydrographic survey |
+| B5 | Sediment deposition monitoring | Implemented, awaiting verification | `src/lib/reach/change.ts` and `zones.ts`: gain, loss and zones between two surveys; `e2e/gis.spec.ts` | Two real surveys of one reach |
+| B6 | Sediment hotspot identification | Implemented, awaiting verification | Zones are found from two surveys by the limit that **you** set, with volume and place: `src/lib/reach/zones.ts`, `ChangeZones.tsx` | An agreed definition, and two real surveys |
+| B7 | River cross-section analysis | Completed and verified | `src/lib/section/geometry.ts`: area, width, perimeter; exact cases in `core.test.ts` | – |
+| B8 | Hydraulic parameters | Implemented, awaiting verification | Four printed HDS-4 examples reproduced; conveyance agrees with HEC-RAS within 0.1% | Someone to look at the printed pages. The methods stay “under review” until then |
+| B9 | River-condition monitoring | Implemented, awaiting verification | States from rules, in Command center; built-in stations are inventions (`mockStations.ts`) | Real readings and limits |
+| B10 | Threshold-based analysis | Implemented, awaiting verification | `src/lib/rules/rules.ts` works with your own limits; built-in limits have **no source** (`docs/thresholds.md`) | Sourced limits |
+| B11 | Historical monitoring | Completed and verified | Twelve years of real daily discharge: statistics equal NumPy’s, `real.test.ts`, `e2e/data.spec.ts` | – |
+| B12 | Hydrological visualization | Completed and verified | Hydrographs, exceedance, sections, depth plan, 3D; `analysis.test.ts`, `e2e/analysis.spec.ts` | – |
+| B13 | Rating curve against gaugings | Implemented, awaiting verification | `src/lib/hydraulics/gaugings.ts`; Manning’s equation with one roughness | Real gaugings with a gauge zero |
+| B14 | Sediment load and grain size | Completed and verified | `src/lib/sediment/load.ts`, `gradation.ts`; `core.test.ts`. Works on what you import | – |
+| B15 | Pressure series analysis | Completed and verified | `src/lib/pressure/analysis.ts`; `e2e/analysis.spec.ts`. It describes a series and is not a pipe model | – |
+| B16 | Validation against a real river | Blocked by missing external input | None | Field data and a qualified engineer |
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| DA-01 | Completed | One shared store for readings, clock and stations | `series.test.ts` | Nothing known |
-| DA-02 | Completed | Repeatable synthetic data, labelled everywhere | `simulation.test.ts` | Nothing known |
-| DA-03 | Completed | Typed import with row-by-row errors | `import.test.ts`, `features.test.tsx` | Nothing known |
-| DA-04 | Completed | Local storage that survives damaged data, with backup | `backup.test.ts`, `e2e/faults.spec.ts` | Nothing known |
-| DA-05 | Completed | API that receives, checks and returns readings | `server.test.ts`, `api.test.ts`, `e2e/server.spec.ts` | The older routes still give demonstration data |
-| DA-06 | Completed | Database on the server | `server.test.ts`: SQLite, off until switched on | TimescaleDB only if the data outgrows one file |
-| DA-07 | **Partial** | Live sensor link (MQTT, ADCP, level sensors) | Readings sent to the API appear in every workspace by themselves: `e2e/server.spec.ts` | A real instrument, and a program that passes its messages on |
-| DA-08 | **Blocked** | Documented terrain and survey data | Import is ready | Real survey files |
-| DA-09 | **Deferred** | Accounts and shared work between people | One token, and copies of a browser’s work on the server | Nobody has decided that several people will use it. Accounts without that decision would be guesswork |
-| DA-10 | Completed | Browser database for datasets, layers, runs, models and method versions, inside the backup | `backup.test.ts`, `e2e/shell.spec.ts` | Nothing known |
+### GIS
 
-### Research assignment
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| C1 | Interactive maps | Completed and verified | Leaflet in `src/features/map/MapView.tsx`; `e2e/gis.spec.ts` | – |
+| C2 | Map layers | Completed and verified | Imported layers are kept, styled, ordered and searched: `layers.test.ts`, `e2e/gis.spec.ts` | – |
+| C3 | Geospatial visualization | Completed and verified | Stations, drawings and GeoJSON on one map. Sediment zones on it are samples | – |
+| C4 | Spatial analysis | Completed and verified | Buffer, overlay, surface between points, distance and area: `src/lib/geo/analyse.ts`. Buffers agree with GEOS within 0.2%: `geo.test.ts` | – |
+| C5 | Survey data integration | Completed and verified | Surveys with UTM or longitude and latitude are placed on the map: `src/lib/reach/onMap.ts`; tried on the real positions of 61 sections, `real.test.ts` | – |
+| C6 | Bathymetric mapping | Completed and verified | Depth of a survey as areas on the map: `depthShapes`, `e2e/gis.spec.ts` | – |
+| C7 | River reach visualization | Completed and verified | `src/features/reach/reachScene.ts`; survives loss of graphics memory (`e2e/analysis.spec.ts`) | – |
+| C8 | Map tile integration | Implemented, awaiting verification | `BASEMAPS` in `src/config/siteConfig.ts`; tests use stand-in tiles | Look at real tiles on a normal connection |
+| C9 | Coordinate handling | Completed and verified | UTM on WGS 84, both ways, within 0.15 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts` | – |
+| C10 | Geospatial import and export | Completed and verified | GeoJSON both ways: `layers.test.ts`, `platform.test.ts`. No KML, shapefile or GeoTIFF | – |
+| C11 | Drawing, measuring, notes and shape editing | Completed and verified | `e2e/gis.spec.ts` | – |
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| RR-01 | Completed | Program is ready to receive the methodology | Design studio, reader kit and engine | Nothing known |
-| RR-02 | **Blocked** | Methodology and solved examples received | Not received | Professor |
-| RR-03 | **Blocked** | Extracted separately by Claude and ChatGPT, then compared | The tool for it is built (SE-14) | Reference |
-| RR-04 | **Blocked** | Methodology programmed | Waiting for RR-03 | Reference |
-| RR-05 | **Blocked** | Checked against the reference’s own examples | Waiting for RR-04 | Reference |
-| RR-06 | **Blocked** | Differences settled with the professor | Waiting for RR-05 | Reference |
-| RR-07 | Completed | Verification kept apart from real-world validation | Stated in the module, on screen and in reports | Nothing known |
-| RR-08 | **Partial** | Register of equations and sources | Research library | River training entries |
-| RR-09 | **Partial** | Attribution | Neutral wording in use | Exact names and institution wording from you and the professor |
-| RR-10 | **Deferred** | Research report for version 2.0 | `RIVERSIGHT_Project_Report.pdf` describes version 1 | It would have no results to report before RR-05 |
+### Telemetry
 
-### Testing and quality assurance
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| D1 | Sensor and device integration | Implemented, awaiting verification | A bridge from an MQTT broker, `scripts/mqtt-bridge.mjs`, tested with a broker inside the test: `mqttBridge.test.ts` | A device or a real broker. **Nothing real has ever been connected** |
+| D2 | Telemetry ingestion | Completed and verified | `POST /api/v1/observations`, off until switched on: `server.test.ts`, `e2e/server.spec.ts` | – |
+| D3 | Live readings | Implemented, awaiting verification | Simulated live mode; stored readings are followed every 10 s (`src/data/serverStore.ts`) | No real live reading has ever arrived |
+| D4 | Historical readings | Completed and verified | Imports and stored series: `e2e/data.spec.ts` | – |
+| D5 | Data refresh | Completed and verified | `changes?after=` polling, tested in `e2e/server.spec.ts`. It pauses while the tab is hidden | – |
+| D6 | Device management | Partially completed | Stations and sensors are managed, and a silent station is noticed | No battery, health or clock check. A device decides what it can report |
+| D7 | Data validation | Completed and verified | Units, zones, future times and conflicts refused: `src/lib/api/observations.ts`, `server.test.ts` | – |
+| D8 | Connection monitoring | Completed and verified | A lost server is said on screen; the server lists a station that falls silent, after the interval you set: `src/server/watch.ts`, `watch.test.ts`, `e2e/server.spec.ts` | – |
+| D9 | Offline behaviour | Completed and verified | On request the program is kept in the browser and opens without its server: `public/sw.js`, `e2e/server.spec.ts`, `collections.test.tsx` | – |
+| D10 | Real-time charts | Completed and verified | `src/features/telemetry/TelemetryExplorer.tsx`; simulated or received readings | – |
+| D11 | Alert generation | Completed and verified | The server judges stored readings by your rules while no page is open: `src/server/watch.ts`, `e2e/server.spec.ts` | – |
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| QA-01 | Completed | Type check, lint and production build | 26 Dec 2026: pass | Nothing known |
-| QA-02 | Completed | Unit and integration tests | 421 of 421 pass, with the component tests | Nothing known |
-| QA-03 | Completed | Security advisories in the shipped packages | `npm audit --omit=dev`: 0 | Nothing known |
-| QA-04 | Completed | Security advisories in development tools | `npm audit`: 0 | Nothing known |
-| QA-05 | Completed | Browser interaction and regression tests | `npm run test:e2e`: 69 of 69 pass, Chromium | Nothing known |
-| QA-06 | Completed | Component tests | 27 tests: `ui.test.tsx`, `features.test.tsx`, `errorLogStore.test.tsx` | Nothing known |
-| QA-07 | Completed | Test coverage measurement | `npm run coverage`: 87% of lines in calculations, data, stores, server and interface parts | Workspaces are covered by the browser tests, which this does not count |
-| QA-08 | **Partial** | Automatic checks on every commit | `.github/workflows/check.yml`. The same commands pass by hand on a clean copy | Never run on GitHub. It starts once the branch is pushed |
-| QA-09 | **Partial** | Performance | 34 to 58 frames per second in playback with the processor slowed four times; 49,999 rows and 62,000 map points stay responsive | A real phone or old laptop |
-| QA-10 | Completed | Faults and edge cases | `e2e/faults.spec.ts` | Nothing known |
-| QA-11 | Completed | API tests | `api.test.ts`, `server.test.ts`, `limit.test.ts` | Nothing known |
+### Data management
 
-### Operational and deployment readiness
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| E1 | Database | Completed and verified | SQLite in `src/server/storage.ts`; `server.test.ts` | – |
+| E2 | Local storage | Completed and verified | `createPersistentStore`; damaged data tested in `e2e/faults.spec.ts` | – |
+| E3 | Persistent storage of large data | Completed and verified | IndexedDB in `src/lib/collection.ts` | – |
+| E4 | Data import | Completed and verified | CSV, TSV, JSON: `import.test.ts`; 8 MB and 50,000 rows | – |
+| E5 | Data export | Completed and verified | CSV, JSON, GeoJSON, JSON backup: `e2e/data.spec.ts` | – |
+| E6 | CSV support | Completed and verified | `src/lib/datasets/csv.ts`; quotes, semicolons, spreadsheet safety | – |
+| E7 | Survey file handling | Completed and verified | Feet or metres, checked: `derive.test.ts`, `e2e/data.spec.ts` | – |
+| E8 | Data cleaning | Completed and verified | One reading is left out or replaced, with a reason that stays: `src/lib/datasets/correct.ts`, `versions.test.tsx` | – |
+| E9 | Data transformation | Completed and verified | Units, filters, averages, what-if copies: `derive.test.ts` | – |
+| E10 | Calculated columns | Completed and verified | `src/features/data/Calculate.tsx`; `e2e/data.spec.ts` | – |
+| E11 | Data validation on import | Completed and verified | Each bad row named: `import.test.ts` | – |
+| E12 | Data provenance | Completed and verified | Source, nature and history on each dataset: `dataset.ts` | – |
+| E13 | Data versioning | Completed and verified | The last ten versions are kept, and any of them can come back: `src/data/versionStore.ts`, `versions.test.tsx` | – |
+| E14 | API endpoints | Completed and verified | `/api/v1/*`; `api.test.ts`, `server.test.ts` | – |
+| E15 | Database migrations | Completed and verified | The storage file upgrades itself step by step and first keeps a copy: `src/server/storage.ts`, `server.test.ts` | – |
+| E16 | Backup and recovery | Completed and verified | Browser backup (`backup.test.ts`); server copy (`npm run storage:backup`, tried by hand on 26 Dec) | – |
+| E17 | Real gauge record in use | Implemented, awaiting verification | Choptank River, USGS 01491000, 4,383 days, in use from import to report | A record of the study river |
+| E18 | Real survey and map layer in use | Implemented, awaiting verification | Natural Earth layers as shapefiles; 61 sections of the White River with positions | A survey and layers of the study river |
 
-| ID | Status | Requirement | Evidence | What remains |
-|---|---|---|---|---|
-| DR-01 | Completed | Clean install and build from the delivered ZIP | Done 26 Dec 2026 | Nothing known |
-| DR-02 | Completed | Launched on your computer | Reported by you, 25 Dec 2026, for alpha.5 | This version has not been reported yet |
-| DR-03 | Completed | Setup instructions | `README.md`, `docs/deployment.md` | Nothing known |
-| DR-04 | Completed | Security headers and content policy | `next.config.ts`, `e2e/quality.spec.ts` | Inline scripts are allowed, because Next.js needs them for static pages |
-| DR-05 | **Partial** | Rate limiting and access control | `limit.test.ts`, `server.test.ts`; both also tried on a running server | The pages have no login. Decide who may use it |
-| DR-06 | **Partial** | Error and usage monitoring | Faults listed in Diagnostics and in the server’s own log | Collecting them in one place means sending data somewhere, which needs a decision |
-| DR-07 | **Partial** | Map provider for public use | Your own service can be set; OpenStreetMap otherwise | Choosing a provider |
-| DR-08 | **Blocked** | Licence for the source code | No licence file. `react-leaflet` has an unusual licence | Decision by you and the professor |
-| DR-09 | **Blocked** | Upgrade branch merged and pushed | Local only | Your approval |
-| DR-10 | **Blocked** | Public deployment | Not authorised | Your approval |
-| DR-11 | Completed | Storage backup and restore | Done by hand on a running server, 26 Dec 2026 | Nothing known |
-| DR-12 | Completed | Dependency, licence and security summary | `docs/DEPENDENCIES_AND_SECURITY.md` | No outside review |
+### Predictive analytics
 
-## 3. The directive “Mission: 100% completion”, point by point
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| F1 | Forecasting models | Completed and verified | Five simple methods (`forecast.ts`) and ridge regression (`regression.ts`) | – |
+| F2 | Training pipeline | Completed and verified | `src/lib/analysis/models.ts`; `models.test.ts` | – |
+| F3 | Model evaluation | Completed and verified | Mean and root-mean-square error, skill; `analysis.test.ts` | – |
+| F4 | Training and test separation | Completed and verified | Split by time; `analysis.test.ts`, `e2e/data.spec.ts` | – |
+| F5 | Holdout validation | Completed and verified | Separate validation part picks the penalty; test part used once | – |
+| F6 | Baseline comparisons | Completed and verified | Always against “no change” and every simple method | – |
+| F7 | Prediction visualization | Completed and verified | `src/features/predictions/ForecastLab.tsx` | – |
+| F8 | Historical trend analysis | Completed and verified | `HistoryLab.tsx`; `analysis.test.ts` | – |
+| F9 | Forecasting reports | Completed and verified | “Forecast models” section of a report; JSON and CSV export | – |
+| F10 | Model persistence | Completed and verified | Register in `src/data/modelStore.ts`; `e2e/data.spec.ts` | – |
+| F11 | Model limitations stated | Completed and verified | “No river physics. Not a flood or navigation warning.” (`ModelLab.tsx`) | – |
+| F12 | Real-world data compatibility | Completed and verified | A real file in two forms, one of them the USGS’s own, is read without a fault. Trying it showed four faults, now corrected: `real.test.ts` | – |
+| F13 | Model trained and tested on real observations | Completed and verified | Trained on 70% and tested on 30% of 12 years of real daily discharge; errors equal an independent repeat in NumPy to 10 decimals. **Honest result: no gain a day ahead, 7% a week ahead** | – |
+| F14 | Forecasts of depth, deposition, hazard and dredging | Not started | Five invented samples, returned by `/api/predictions` only (`mockPredictions.ts`) | Real records of those quantities |
 
-| Section | Asked for | State |
-|---|---|---|
-| 1 | Baseline: branch, commits, tests, documents | Done on 26 December. All 302 tests and 46 browser tests of alpha.5 passed before any change |
-| 1 | Read specification 7.6 to 39 in full | **Blocked.** The file is not in the chat, the project or the repository |
-| 2 | Interface, workspaces, stations, GIS, analysis | Built; see UI, CF and SE above |
-| 2 | Data management, scenarios, analytics, prediction | Built: calculated columns, what-if copies, trained models with a register |
-| 2 | Alert life cycle and incidents | Built: shelving, handling log, notices, cause and outcome |
-| 2 | Persistence and API, where justified | Built, and off until switched on |
-| 3 | River training: engine, verification, registry, interface | Built. **Calculation of a design stays blocked** |
-| 3 | Steps 1 to 11, once the material is here | Steps 2, 4, 6, 9 and 11 have their tools. None can be carried out yet |
-| 4 | Ten kinds of tests, both themes, eight widths | Done; 421 tests, of which 27 of components, and 69 in the browser |
-| 5 | Integrity and security rules | In force; see [HANDOVER.md](HANDOVER.md), section 2 |
-| 6 | Four measures and five statuses | This document |
-| 7 | Waves, each with tests, records and a checkpoint | At least one commit for each wave; see [ROADMAP.md](ROADMAP.md) |
-| 8 | Deliverables | Source, ZIP, Git bundle, documents, security summary, handover |
+### River training tools
 
-## 4. Completion drive, item by item
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| G1 | Design studio | Completed and verified | `src/features/river-training/`; `e2e/design.spec.ts` | – |
+| G2 | Reader kit | Completed and verified | Instructions and example file: `extraction.ts`; `extraction.test.ts` | – |
+| G3 | Reference-document ingestion | Partially completed | The pages of the reference are shown beside the entry form, with the cited page one click away: `ReferencePane.tsx`, `e2e/design.spec.ts` | A person or an AI outside the program still has to read them. That is on purpose |
+| G4 | Tool for two independent readings | Completed and verified | `ExtractionPanel.tsx`; `e2e/design.spec.ts`, with a practice method | – |
+| G5 | Claude against ChatGPT comparison tool | Completed and verified | Compares formulas by calculating both: `extraction.test.ts`. **No real comparison has been made** | – |
+| G6 | Disagreement tracking | Completed and verified | Open items listed and exported; `extraction.test.ts` | – |
+| G7 | Resolution records | Completed and verified | Each decision needs a reason; `extraction.test.ts` | – |
+| G8 | Agreed specification | Completed and verified | Not made while anything is open; `extraction.test.ts` | – |
+| G9 | Equation registry | Partially completed | 31 or more entries, each with source and use; the wrong one is corrected | No river training entry, because the method has not arrived |
+| G10 | Parameter definitions | Completed and verified | `types.ts`, `validation.ts`; `engine.test.ts` | – |
+| G11 | Units and conversions | Completed and verified | `units.ts`, exact factors; `engine.test.ts` | – |
+| G12 | Assumptions and boundary conditions | Completed and verified | Constants, assumptions, `if` conditions, limits: `draft.test.ts`, `lookup.test.ts` | – |
+| G13 | Calculation engine | Completed and verified | Up to six unknowns together, lists of results, tables and charts, doubts carried through: `together.test.ts`, `hostile.test.ts`. 26 printed values of a published method reproduced | – |
+| G14 | Numerical verification tool | Completed and verified | `verification.ts`; `engine.test.ts` | – |
+| G15 | Solved-example comparison tool | Completed and verified | `VerificationTable.tsx`; tried on rectangles and HDS-4 | – |
+| G16 | Error calculations | Completed and verified | Absolute and relative; `engine.test.ts` | – |
+| G17 | Tolerance handling | Completed and verified | A tolerance without a reason is refused; `engine.test.ts` | – |
+| G18 | Verification reports | Completed and verified | `verificationReport.ts`; `extraction.test.ts` | – |
+| G19 | Audit trail | Completed and verified | Step trace, method fingerprint, saved runs: `runs.ts`; `lookup.test.ts` | – |
+| G20 | Exportable reports | Completed and verified | `report.ts`, Markdown; `scenario.test.ts` | – |
 
-All **181 of 181** items received are built. The three that were partial in alpha.5 are closed: survey units (`derive.test.ts`,
-`e2e/data.spec.ts`), and scenarios tied to datasets and to method versions (`e2e/data.spec.ts`). Whatever followed section 11 is unknown.
+### River training assignment
 
-## 5. Twenty workspaces
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| R1 | Methodology document received | Blocked by missing external input | Not received | The document |
+| R2 | Solved examples received | Blocked by missing external input | Not received | The examples |
+| R3 | Read twice, independently | Blocked by missing external input | None | Document |
+| R4 | Differences settled, one agreed method | Blocked by missing external input | None | Two readings |
+| R5 | Equations, parameters and coefficients programmed | Blocked by missing external input | `registry.ts`: `parameters: []`, `steps: []`, status `awaiting-reference` | Agreed method |
+| R6 | A test for each equation and limit | Blocked by missing external input | None. `engine.test.ts` asserts that the method is empty | Program |
+| R7 | Design inputs and outputs fitted to the method | Blocked by missing external input | General screens only | Program |
+| R8 | Every solved example run | Blocked by missing external input | `REFERENCE_CASES = []` | Program and examples |
+| R9 | Intermediate values compared | Blocked by missing external input | None | Examples |
+| R10 | Discrepancies settled with the professor | Blocked by missing external input | None | Results |
+| R11 | Results reviewed independently | Blocked by missing external input | None | Results |
+| R12 | Verification report issued | Blocked by missing external input | None | All above |
 
-| Workspace | In the application | Data behind it | Demonstration only, or blocked |
-|---|---|---|---|
-| River Intelligence Command Center | Command center, and boards of your own | Simulated, or yours | |
-| Geospatial Intelligence Studio | GIS studio | Traced river line, stations, your layers | Real map tiles still to be seen |
-| Interactive 3D River Digital Twin | 3D reach | Synthetic, or your survey | Not a validated twin |
-| Telemetry Operations Center | Telemetry | Simulated, yours, or sent to the server | The live feed is simulated |
-| Station and Sensor Management | Stations and sensors | Demonstration stations and yours | No device is connected |
-| Bathymetric Laboratory | Bathymetric lab | Sample, or your surveys | |
-| LAD Intelligence | Navigable depth | Synthetic, or your surveys | |
-| Sediment Intelligence | Sediment | Simulated, or yours | |
-| Hydraulic Engineering Laboratory | Hydraulic lab | Your inputs and gaugings | Source pages still to be looked at |
-| River Training Works Design Studio | Design studio | Your typed-in method | **The professor's method is blocked** |
-| Numerical Verification Laboratory | Verification | Published examples | **No river training example** |
-| Scenario Intelligence | Scenarios | Drawn record, or copies of your data | Not a river model |
-| Data Intelligence Studio | Data studio | Your data, or the server's | |
-| Predictive Intelligence | Forecast lab | Simulated, or yours | No model trained on observations |
-| Historical Analytics | Historical analytics | Simulated, or yours | |
-| Alerts and Incident Management | Alerts and incidents | Demonstration limits, or your rules | Nothing is sent to anyone |
-| Scientific Research Workspace | Research library | Your notes, equation register | |
-| Professional Reporting Center | Reports | Simulated, or yours | |
-| System Configuration | Settings | Your settings | |
-| Integration and Diagnostics Center | Diagnostics | Live checks | Nothing external is connected |
+### Dashboards
 
-Pressure analysis, rebuilt from version 1, is an extra page.
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| H1 | Main dashboard | Completed and verified | `src/features/command/CommandCenter.tsx`; `e2e/shell.spec.ts` | – |
+| H2 | Custom dashboards | Completed and verified | Up to 20 boards: `boards.test.ts`, `e2e/operations.spec.ts` | – |
+| H3 | Monitoring widgets | Completed and verified | Eight kinds of tile in `Tiles.tsx` | – |
+| H4 | Charts | Completed and verified | `src/components/charts/` | – |
+| H5 | Trend visualization | Completed and verified | Telemetry and history; `e2e/data.spec.ts` | – |
+| H6 | Data filtering | Completed and verified | Range, station, measure, flagged readings; `query.test.ts` | – |
+| H7 | Comparative analysis | Completed and verified | Stations and datasets; `e2e/data.spec.ts` | – |
+| H8 | Scenario visualization | Completed and verified | `ScenarioLab.tsx`; `e2e/analysis.spec.ts` | – |
+| H9 | Exportable visualizations | Completed and verified | Every chart as SVG or PNG, with its source line: `src/lib/picture.ts`, `e2e/data.spec.ts` | – |
+| H10 | User customization | Completed and verified | Layouts, pane sizes, start page, boards; `e2e/shell.spec.ts` | – |
+| H11 | Responsive dashboard behaviour | Completed and verified | `e2e/quality.spec.ts` | – |
 
-## 6. Needed from outside the code
+### Alerts and incidents
 
-| Needed | From | Unblocks |
-|---|---|---|
-| **Methodology and solved examples** | Professor | SE-05, SE-06, RR-02 to RR-06, RR-08, RR-10 |
-| **`RIVERSIGHT_2.0_Master_Specification_7.6-39.md`**, and the completion drive after section 11 | You | A complete assessment |
-| A real gauge file, survey and map layer | Professor, or a public source | SE-12, DA-08 |
-| Source for the status limits | Professor, or a cited standard | SE-11, CF-15 |
-| A look at HDS-4 pages 52, 54, 55, 77, 92 and 93 | Anyone with the manual | SE-07 |
-| Attribution and licence wording | You and the professor | RR-09, DR-08 |
-| Whether real map tiles load, and whether your computer has unpushed changes | You | CF-06, and the baseline |
-| Firefox, Safari, a phone, a screen reader, and two or three people | You | UI-10, UI-11, UI-12, QA-09 |
-| Whether accounts, sensors or a public site are wanted | You and the professor | DA-07, DA-09, DR-05 to DR-07 |
-| Approval to push or deploy | You | QA-08, DR-09, DR-10 |
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| I1 | Alert rules | Completed and verified | `RuleManager.tsx`; `e2e/stations.spec.ts` | – |
+| I2 | Threshold configuration | Completed and verified | Each limit must name its source | – |
+| I3 | Alert history | Completed and verified | `EventCenter.tsx`; export tested | – |
+| I4 | Acknowledgement | Completed and verified | `e2e/shell.spec.ts` | – |
+| I5 | Dismissal (shelving) | Completed and verified | `shelf.test.ts`, `e2e/operations.spec.ts` | – |
+| I6 | Reasons and handling records | Completed and verified | `HandlingLog.tsx`; `e2e/operations.spec.ts` | – |
+| I7 | Incident creation | Completed and verified | `IncidentBoard.tsx`; `e2e/operations.spec.ts` | – |
+| I8 | Incident tracking | Completed and verified | Status, person, review day, log | – |
+| I9 | Cause recording | Completed and verified | `e2e/operations.spec.ts` | – |
+| I10 | Outcome recording | Completed and verified | `e2e/operations.spec.ts` | – |
+| I11 | Notifications | Partially completed | The server passes events of observed readings to one address that you name: `watch.test.ts` | No email or SMS service is set up. That needs an account and official limits |
 
-## 7. Keeping this current
+### Scenarios and decisions
 
-- Change an item only with evidence: a passing test, a browser check or a named person's confirmation.
-- Keep IDs. Add new items at the end of an area, and never reuse a number.
-- When a new part of the specification arrives, add its requirements before changing any percentage.
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| J1 | What-if analysis | Completed and verified | On copies of your data: `derive.test.ts`, `e2e/data.spec.ts`. It changes numbers, not river physics | – |
+| J2 | Scenario copies | Completed and verified | `e2e/analysis.spec.ts` | – |
+| J3 | Parameter adjustments | Completed and verified | `ScenarioLab.tsx`, `Sensitivity.tsx` | – |
+| J4 | Comparative scenarios | Completed and verified | `compare.ts`; `platform.test.ts` | – |
+| J5 | Decision-support outputs | Implemented, awaiting verification | Decisions with your own criteria, judged on the readings, with a record: `src/lib/decisions.ts`, `decisions.test.ts`, `e2e/operations.spec.ts` | Implemented without a specification. Which decisions matter is for the professor |
+| J6 | Risk assessment | Implemented, awaiting verification | Risks on your own scale, with grounds and an owner. The program offers no scale | Implemented without a specification, and without a sourced method |
+| J7 | Engineering interpretation | Not started | None: results are given without a judgement, on purpose | Criteria from the methodology |
+| J8 | Sensitivity to one input | Completed and verified | `Sensitivity.tsx`; each point is a full calculation | – |
 
-| Date | Version | Same 60 items | A | B | C | D |
-|---|---|---:|---:|---:|---:|---:|
-| 25 December 2026 | 2.0.0-alpha.4 | 62% | | | | |
-| 25 December 2026 | 2.0.0-alpha.5 | 73% | 79% | 21% | 78% | 45% |
-| 26 December 2026 | 2.0.0-alpha.6 | 81% | 87% | 21% | 91% | 62% |
+### Documentation
+
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| K1 | Research reports from the program | Completed and verified | `src/features/reports/sections.ts`, 13 sections; `document.test.ts` | – |
+| K2 | Technical report on version 2.0 | Deferred with justification | `RIVERSIGHT_Project_Report.pdf` describes version 1 | Results to report |
+| K3 | Calculation reports | Completed and verified | `src/lib/river-training/report.ts`; `scenario.test.ts` | – |
+| K4 | Export functionality | Completed and verified | HTML, Markdown, print page; `e2e/analysis.spec.ts`. Never printed on paper | – |
+| K5 | Methodology documentation | Partially completed | `methods.md` covers every method in the program; the wrong entry is corrected | The professor’s method |
+| K6 | Project documentation | Completed and verified | README, CHANGELOG and 18 files in `docs/`; two of them are written by the program and checked by tests | – |
+| K7 | User guidance | Completed and verified | `USER_GUIDE.md` for users, `WINDOWS.md` for starting it | – |
+| K8 | Handover documentation | Completed and verified | `docs/HANDOVER.md` | – |
+| K9 | Attribution | Partially completed | Neutral line in `siteConfig.ts` | Exact names and wording |
+
+### Look and access
+
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| L1 | Visual consistency | Completed and verified | `docs/design-system.md`, `tokens.test.ts` | – |
+| L2 | Accessibility | Partially completed | No automated WCAG 2.2 A or AA fault: `e2e/quality.spec.ts` | A person’s review |
+| L3 | Keyboard navigation | Completed and verified | `e2e/quality.spec.ts`: everything reached, never trapped | – |
+| L4 | Screen-reader support | Completed and verified | Names, roles, table headers, units and faults are spoken: read out by Orca 46 in Firefox on 27 December 2026, words in `TESTING.md` | – |
+| L5 | Mobile layout | Completed and verified | 360 px up, emulated in Chromium | – |
+| L6 | Tablet layout | Completed and verified | 768 px, emulated | – |
+| L7 | Desktop layout | Completed and verified | 1024 to 1920 px | – |
+| L8 | Performance | Implemented, awaiting verification | `perf/speed.spec.ts`: 41 to 59 frames a second with the processor slowed four times | A real phone or old laptop |
+
+### Security and reliability
+
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| M1 | Dependency security | Completed and verified | `npm audit`: no known fault in 702 packages, of which 73 are shipped | – |
+| M2 | Input validation | Completed and verified | `src/lib/api/`, `src/lib/datasets/`; `api.test.ts`, `import.test.ts` | – |
+| M3 | API security | Completed and verified | Origin check, request and size limits: `access.ts`, `limit.ts`; `limit.test.ts` | – |
+| M4 | Access control to storage | Completed and verified | One token, constant-time comparison: `server.test.ts` | – |
+| M5 | User accounts and roles | Deferred with justification | None. The pages have no login | Decide whether several people will use it |
+| M6 | Secret management | Completed and verified | `.env.local` is ignored by Git; whole history searched on 27 December 2026, none found | – |
+| M7 | Security headers | Completed and verified | `next.config.ts`; `e2e/quality.spec.ts`. Inline scripts are allowed | – |
+| M8 | Error logging | Partially completed | List in Diagnostics (`errorLogStore.ts`) and the server’s console | Not collected in one place |
+| M9 | Audit logging | Partially completed | Every write and every refused write is listed with time, sender and result: `e2e/server.spec.ts` | Names are as stated, not proven, because there are no accounts |
+| M10 | Data integrity | Completed and verified | Whole submissions or none, no silent replacement: `storage.ts`; `server.test.ts` | – |
+| M11 | Independent security review | Not started | None | A person other than the author |
+
+### Operation
+
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| O1 | Clean install | Completed and verified | `npm ci` in a clean copy, 27 December 2026 | – |
+| O2 | Production build | Completed and verified | `npm run build` in a clean copy, 27 December 2026 | – |
+| O3 | Environment variables | Completed and verified | `.env.example`, `docs/storage-and-api.md` | – |
+| O4 | Operating instructions | Completed and verified | `docs/WINDOWS.md`, `docs/deployment.md` | – |
+| O5 | Monitoring | Partially completed | `npm run health` for a scheduled task; the server watches stations by itself | Somebody has to schedule it, on a host |
+| O6 | Licence | Blocked by missing external input | No LICENSE file; `react-leaflet` is Hippocratic-2.1 | Your and the professor’s decision |
+| O7 | Third-party map service | Implemented, awaiting verification | OpenStreetMap by default, or your own through `NEXT_PUBLIC_TILE_URL` | A provider for public use |
+| O8 | Automatic checks on GitHub | Implemented, awaiting verification | `.github/workflows/check.yml`, **never run** | Runs after the first push |
+| O9 | Branch on GitHub | Blocked by missing external input | `origin/main` is still the baseline | Your approval |
+| O10 | Public deployment | Blocked by missing external input | Not authorised | Your approval and a host |
+| O11 | Launched on your computer | Implemented, awaiting verification | You reported alpha.5; alpha.6 has not been reported | Start alpha.6 once |
+
+### Testing
+
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| T1 | Type check and lint | Completed and verified | `npm run typecheck`, `npm run lint`: no fault, no warning | – |
+| T2 | Unit and integration tests | Completed and verified | `npm test`: @UNIT@, `TESTING.md` | – |
+| T3 | Component tests | Completed and verified | All 21 workspaces drawn on live, recorded and imported data, besides 60 tests of parts: `workspaces.test.tsx` | – |
+| T4 | API and storage tests | Completed and verified | `server.test.ts`, `watch.test.ts`, `limit.test.ts`, `api.test.ts`, `mqttBridge.test.ts` | – |
+| T5 | Browser workflows | Completed and verified | `npm run test:e2e`: @E2E@, `TESTING.md` | – |
+| T6 | Fault tests | Completed and verified | `e2e/faults.spec.ts`, `stores.test.tsx`: every store with each part damaged | – |
+| T7 | Automated accessibility tests | Completed and verified | `e2e/quality.spec.ts`, both themes; also in Firefox and WebKit | – |
+| T8 | Width and theme tests | Completed and verified | `e2e/quality.spec.ts`: eight widths in both themes, 320 px, 400% | – |
+| T9 | Coverage measured | Completed and verified | @COV@, with limits below which `npm run coverage` fails | – |
+| T10 | Firefox | Completed and verified | Firefox 153: every page, 3D, import, calculation and map, `npm run test:firefox` | – |
+| T11 | Safari | Implemented, awaiting verification | WebKitGTK, whose engine is Safari’s: 26 of 26 main paths, `npm run test:webkit` | Safari itself, on a Mac or iPhone |
+| T12 | Real phone and tablet | Blocked by missing external input | – | The devices |
+| T13 | Screen reader | Implemented, awaiting verification | Orca 46, driven by a script through navigation, search, tables and a form with a fault: `TESTING.md` | A person who uses a screen reader every day |
+| T14 | Performance tests in the repository | Completed and verified | `npm run test:performance`: `perf/speed.spec.ts` | – |
+| T15 | Trial with real users | Blocked by missing external input | – | Two or three people |
+| T16 | Independent technical review | Blocked by missing external input | – | A reviewer other than the author. `HANDOVER.md` lists the questions |
+
+### Specification
+
+| No. | Requirement | Status | Evidence | What is left |
+| --- | --- | --- | --- | --- |
+| S1 | Section 5, Phase A | Partially completed | – | A comparison with the copy on the student’s computer |
+| S2 | Section 6, Phase B | Completed and verified | Styling, security, API, React and labels stabilised; `CHANGELOG.md`, alpha.1 | – |
+| S3 | Section 7, design system | Partially completed | – | The text of 7.6 to 7.13 |
+| S4 | Section 8 | Blocked by missing external input | – | The text of the section |
+| S5 | Section 9 | Blocked by missing external input | – | The text of the section |
+| S6 | Section 10 | Blocked by missing external input | – | The text of the section |
+| S7 | Section 11 | Blocked by missing external input | – | The text of the section |
+| S8 | Section 12 | Blocked by missing external input | – | The text of the section |
+| S9 | Section 13 | Blocked by missing external input | – | The text of the section |
+| S10 | Section 14 | Blocked by missing external input | – | The text of the section |
+| S11 | Section 15 | Blocked by missing external input | – | The text of the section |
+| S12 | Section 16 | Blocked by missing external input | – | The text of the section |
+| S13 | Section 17 | Blocked by missing external input | – | The text of the section |
+| S14 | Section 18 | Blocked by missing external input | – | The text of the section |
+| S15 | Section 19 | Blocked by missing external input | – | The text of the section |
+| S16 | Section 20 | Blocked by missing external input | – | The text of the section |
+| S17 | Section 21 | Blocked by missing external input | – | The text of the section |
+| S18 | Section 22 | Blocked by missing external input | – | The text of the section |
+| S19 | Section 23 | Blocked by missing external input | – | The text of the section |
+| S20 | Section 24 | Blocked by missing external input | – | The text of the section |
+| S21 | Section 25 | Blocked by missing external input | – | The text of the section |
+| S22 | Section 26 | Blocked by missing external input | – | The text of the section |
+| S23 | Section 27 | Blocked by missing external input | – | The text of the section |
+| S24 | Section 28 | Blocked by missing external input | – | The text of the section |
+| S25 | Section 29 | Blocked by missing external input | – | The text of the section |
+| S26 | Section 30 | Blocked by missing external input | – | The text of the section |
+| S27 | Section 31 | Blocked by missing external input | – | The text of the section |
+| S28 | Section 32 | Blocked by missing external input | – | The text of the section |
+| S29 | Section 33 | Blocked by missing external input | – | The text of the section |
+| S30 | Section 34 | Blocked by missing external input | – | The text of the section |
+| S31 | Section 35 | Blocked by missing external input | – | The text of the section |
+| S32 | Section 36 | Blocked by missing external input | – | The text of the section |
+| S33 | Section 37 | Blocked by missing external input | – | The text of the section |
+| S34 | Section 38 | Blocked by missing external input | – | The text of the section |
+| S35 | Section 39 | Blocked by missing external input | – | The text of the section |
+| S36 | Completion drive after section 11 | Blocked by missing external input | – | The rest of the text |
+
+## 4. The 63 tasks of the audit
+
+### Phase 1. Remaining software
+
+| No. | Task | Status | Note |
+| --- | --- | --- | --- |
+| 1.1 | Correct the “Distance on a sphere” entry in the equation register, and the sentence about cards in `docs/design-system.md` | Completed and verified | Entry and sentence corrected; a test now compares the register with the program |
+| 1.2 | Judge alert rules on the server, for stored readings | Completed and verified | Built and tested |
+| 1.3 | Find sediment hotspots by calculation | Partially completed | Built with a limit that you set. A definition is still missing |
+| 1.4 | Give surveys coordinates: accept projected positions such as UTM, convert them, and show depth on the map | Completed and verified | UTM, positions and depth on the map |
+| 1.5 | Add overlay, buffer and surface interpolation to the GIS studio | Completed and verified | All three |
+| 1.6 | Correct or drop single readings with a reason, and keep earlier contents of a dataset | Completed and verified | Corrections with a reason, ten versions |
+| 1.7 | Write the upgrade step for the server database | Completed and verified | Upgrades itself and keeps a copy |
+| 1.8 | Build the program that passes MQTT messages to `/api/v1/observations` | Implemented, awaiting verification | Built and tested with a broker inside the test. No real broker |
+| 1.9 | Say when a station falls silent, against an interval you set, and note a clock that is wrong | Partially completed | Silent stations are noticed. A wrong clock is only refused when it runs ahead |
+| 1.10 | Extend the engine to several unknowns, to lists of results and to chart-reading error | Completed and verified | All three. Whether they are enough shows when the document is read |
+| 1.11 | Save any chart as SVG or PNG, with its source line | Completed and verified | Every chart, SVG and PNG |
+| 1.12 | Decide whether a motion library is wanted | Deferred with justification | No motion library: nothing needs one. Written in the roadmap. Yours to overrule |
+| 1.13 | Let the program open without a connection | Completed and verified | On request, in Settings |
+| 1.14 | Decide whether documents should be read inside the program | Deferred with justification | Not read inside the program: a second pair of eyes outside it is safer. The pages are shown beside the form |
+| 1.15 | Define and build decision support, risk assessment and engineering interpretation | Partially completed | Decisions and risks by your own criteria. Engineering interpretation waits for the method |
+
+### Phase 2. The professor’s methodology
+
+| No. | Task | Status | Note |
+| --- | --- | --- | --- |
+| 2.1 | Get the methodology and its solved examples | Blocked by missing external input | Searched again everywhere. The exact request is in `PROFESSOR_REQUEST.md` |
+| 2.2 | Read it twice, independently, with the reader kit | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.3 | Settle every difference against the page | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.4 | Freeze the agreed method as version 1.0.0 | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.5 | Program the method: inputs, coefficients, steps, limits, screens | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.6 | Test every equation, limit and refusal | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.7 | Run every solved example, with its intermediate values | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.8 | Settle each answer that does not match | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.9 | Independent check of the program against the document | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.10 | Issue the verification report | Blocked by missing external input | Waits for the document. Rehearsed with a published method |
+| 2.11 | Look at HDS-4 pages 52, 54, 55, 77, 92 and 93 | Blocked by missing external input | Tried again; only the text can be read here, not the page |
+
+### Phase 3. Real data
+
+| No. | Task | Status | Note |
+| --- | --- | --- | --- |
+| 3.1 | Try one public gauge record from end to end | Completed and verified | Choptank River, 12 years |
+| 3.2 | Import the study river’s gauge record, with gaugings if any | Blocked by missing external input | Waits for: Level or discharge, units, time zone, gauge zero, permission |
+| 3.3 | Import two surveys of one reach | Blocked by missing external input | Waits for: Sections or points, height reference, positions, dates |
+| 3.4 | Import real map layers, and correct station positions and elevations | Partially completed | Real layers can be read, and were tried. Station positions and elevations still have no source |
+| 3.5 | Replace the unsourced limits | Blocked by missing external input | Waits for: Official warning and danger levels, required depth |
+| 3.6 | See real map tiles in this build | Blocked by missing external input | Needs your connection |
+| 3.7 | Connect one real instrument for a week | Blocked by missing external input | Waits for: A logger or broker, access, a computer that stays on |
+| 3.8 | Compare results with a real river | Blocked by missing external input | Waits for: Field measurements and a qualified engineer |
+| 3.9 | Decide on forecasts of depth, deposition, hazard and dredging | Not started | Waits for a decision. The five samples stay, labelled as samples |
+| 3.10 | Train and test a model on a real record | Completed and verified | Trained and tested on real data; it gains little, and says so |
+
+### Phase 4. Testing and validation
+
+| No. | Task | Status | Note |
+| --- | --- | --- | --- |
+| 4.1 | Run the browser tests in Firefox | Completed and verified | Every page and the main paths in Firefox 153. Not the whole Chromium set |
+| 4.2 | Open and use it in Safari | Blocked by missing external input | WebKitGTK only |
+| 4.3 | Use it on a real phone and tablet | Blocked by missing external input | Waits for: Two devices |
+| 4.4 | Screen-reader and human accessibility review | Partially completed | Orca was driven by a script and speaks what it should. A person has not judged it |
+| 4.5 | Put the performance checks into the repository | Completed and verified | `npm run test:performance` |
+| 4.6 | Add component tests for the workspaces | Completed and verified | All 21 workspaces |
+| 4.7 | Watch two or three people use it | Blocked by missing external input | Waits for: The professor, one engineer, one student |
+| 4.8 | Independent technical review | Blocked by missing external input | `HANDOVER.md` is up to date for it |
+| 4.9 | Print a report on paper | Blocked by missing external input | Waits for: A printer |
+
+### Phase 5. Operational readiness
+
+| No. | Task | Status | Note |
+| --- | --- | --- | --- |
+| 5.1 | Choose a licence; keep or replace `react-leaflet` | Blocked by missing external input | Waits for: A decision |
+| 5.2 | Push the branch to GitHub | Blocked by missing external input | Waits for: Your yes, and whether the repository is private |
+| 5.3 | Run the checks on GitHub | Blocked by missing external input | Waits for: The push |
+| 5.4 | Watch the running program | Partially completed | Health command and server watch are there. Who is told, and from which host, is open |
+| 5.5 | Log who wrote what through the API | Completed and verified | Every write and refusal |
+| 5.6 | Independent security review | Blocked by missing external input | Waits for: A person with security experience |
+| 5.7 | Choose a map provider for public use | Blocked by missing external input | Waits for: A provider and its key |
+| 5.8 | Decide on public use, accounts and hosting | Blocked by missing external input | Waits for: Who may use it, where, who pays |
+| 5.9 | Send alerts by email or SMS | Partially completed | Events can be passed to one address. No email or SMS service |
+| 5.10 | Start alpha.6 on your computer, and compare your copy | Blocked by missing external input | Your computer was not connected |
+
+### Phase 6. Documentation and final audit
+
+| No. | Task | Status | Note |
+| --- | --- | --- | --- |
+| 6.1 | Supply `RIVERSIGHT_2.0_Master_Specification_7.6-39.md` | Blocked by missing external input | Waits for: The file, attached |
+| 6.2 | Supply the completion drive after “Support incident notes” | Blocked by missing external input | Waits for: The rest of the text |
+| 6.3 | Turn the missing text into counted requirements, then build what is new | Blocked by missing external input | Waits for: 6.1 and 6.2 |
+| 6.4 | Settle the attribution | Blocked by missing external input | Waits for: Names, roles and permitted wording |
+| 6.5 | Write a user guide | Completed and verified | `USER_GUIDE.md` and `WINDOWS.md` |
+| 6.6 | Write the version 2 research report | Blocked by missing external input | It would have no results of the assignment. `VERIFICATION.md` holds what there is |
+| 6.7 | Make this report the project’s baseline | Completed and verified | This list is now the only count |
+| 6.8 | Final independent audit | Blocked by missing external input | Waits for: Everything above |

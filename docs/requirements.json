@@ -1,0 +1,2555 @@
+{
+ "version": "2.0.0-alpha.7",
+ "counted": "27 December 2026",
+ "areas": {
+  "A": "Core application",
+  "B": "Hydrological intelligence",
+  "C": "GIS",
+  "D": "Telemetry",
+  "E": "Data management",
+  "F": "Predictive analytics",
+  "G": "River training tools",
+  "R": "River training assignment",
+  "H": "Dashboards",
+  "I": "Alerts and incidents",
+  "J": "Scenarios and decisions",
+  "K": "Documentation",
+  "L": "Look and access",
+  "M": "Security and reliability",
+  "O": "Operation",
+  "T": "Testing",
+  "S": "Specification"
+ },
+ "phases": {
+  "1": "Phase 1. Remaining software",
+  "2": "Phase 2. The professor’s methodology",
+  "3": "Phase 3. Real data",
+  "4": "Phase 4. Testing and validation",
+  "5": "Phase 5. Operational readiness",
+  "6": "Phase 6. Documentation and final audit"
+ },
+ "requirements": [
+  {
+   "id": "A1",
+   "area": "A",
+   "name": "React and Next.js",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/app/`, `package.json`: Next.js 16.5.3, React 19.2.4; 21 workspaces built and opened by `e2e/shell.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "A2",
+   "area": "A",
+   "name": "TypeScript",
+   "was": "C",
+   "now": "C",
+   "evidence": "Strict mode; `npm run typecheck` exits 0",
+   "left": ""
+  },
+  {
+   "id": "A3",
+   "area": "A",
+   "name": "Tailwind CSS",
+   "was": "C",
+   "now": "C",
+   "evidence": "Tailwind 4, tokens in `src/app/globals.css`, guarded by `tokens.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "A4",
+   "area": "A",
+   "name": "Framer Motion and interaction design",
+   "was": "P",
+   "now": "P",
+   "evidence": "Interaction design is in every workspace; transitions are CSS and follow the wish for less motion (`e2e/quality.spec.ts`). **No motion library**, on purpose: nothing needs one",
+   "left": "Say so if you want Framer Motion all the same"
+  },
+  {
+   "id": "A5",
+   "area": "A",
+   "name": "Routing and navigation",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/app/(workspaces)/`; `e2e/shell.spec.ts` opens every page and searches by keyboard",
+   "left": ""
+  },
+  {
+   "id": "A6",
+   "area": "A",
+   "name": "Shared components",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/components/`, `src/workspace/`; `ui.test.tsx`",
+   "left": ""
+  },
+  {
+   "id": "A7",
+   "area": "A",
+   "name": "Layout architecture",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/workspace/WorkspaceShell.tsx`, `src/components/ui/Pane.tsx`, `Split.tsx`",
+   "left": ""
+  },
+  {
+   "id": "A8",
+   "area": "A",
+   "name": "Responsive design",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/quality.spec.ts`: eight widths, both themes, and 320 px",
+   "left": ""
+  },
+  {
+   "id": "A9",
+   "area": "A",
+   "name": "Theme support",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/theme/`; `theme.test.ts`, contrast checked on every page",
+   "left": ""
+  },
+  {
+   "id": "A10",
+   "area": "A",
+   "name": "Error handling",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/app/(workspaces)/error.tsx`; `e2e/faults.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "A11",
+   "area": "A",
+   "name": "Loading and empty states",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/app/loading.tsx`, `src/components/brand/Loading.tsx`; `features.test.tsx`",
+   "left": ""
+  },
+  {
+   "id": "A12",
+   "area": "A",
+   "name": "Application configuration",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/config/siteConfig.ts`, `next.config.ts`, `.env.example`",
+   "left": ""
+  },
+  {
+   "id": "A13",
+   "area": "A",
+   "name": "Reusable utilities",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/`, no React; covered by the unit tests",
+   "left": ""
+  },
+  {
+   "id": "A14",
+   "area": "A",
+   "name": "State management",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/hooks/telemetryStore.ts`, `src/data/*Store.ts`; `series.test.ts`, `playback.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "A15",
+   "area": "A",
+   "name": "API architecture",
+   "was": "C",
+   "now": "C",
+   "evidence": "Twelve storage routes under `src/app/api/v1/`, `server.test.ts`, `watch.test.ts`. The five older routes return only demonstration data",
+   "left": ""
+  },
+  {
+   "id": "B1",
+   "area": "B",
+   "name": "Water-level monitoring",
+   "was": "P",
+   "now": "A",
+   "evidence": "Telemetry, map and history work on imported or received series: `e2e/data.spec.ts`, `e2e/server.spec.ts`",
+   "left": "A real water-level record. The real record tried so far holds discharge"
+  },
+  {
+   "id": "B2",
+   "area": "B",
+   "name": "Discharge monitoring",
+   "was": "P",
+   "now": "C",
+   "evidence": "A real record of 4,383 days goes from the file through history, forecast and report: `e2e/data.spec.ts`, `src/lib/datasets/real.test.ts`. It is a river in the USA, not the study river",
+   "left": ""
+  },
+  {
+   "id": "B3",
+   "area": "B",
+   "name": "Least Available Depth",
+   "was": "P",
+   "now": "A",
+   "evidence": "`src/lib/reach/navigation.ts`, checked against a brute-force search; run on the 61 sections of the White River, with a sloping water surface (`real.test.ts`)",
+   "left": "A hydrographic survey. The White River sections come from an example model"
+  },
+  {
+   "id": "B4",
+   "area": "B",
+   "name": "Bathymetry",
+   "was": "P",
+   "now": "A",
+   "evidence": "`src/features/section/`; area, perimeter and width agree with HEC-RAS 6.5 at 450 water levels (`hecras.test.ts`)",
+   "left": "A hydrographic survey"
+  },
+  {
+   "id": "B5",
+   "area": "B",
+   "name": "Sediment deposition monitoring",
+   "was": "P",
+   "now": "A",
+   "evidence": "`src/lib/reach/change.ts` and `zones.ts`: gain, loss and zones between two surveys; `e2e/gis.spec.ts`",
+   "left": "Two real surveys of one reach"
+  },
+  {
+   "id": "B6",
+   "area": "B",
+   "name": "Sediment hotspot identification",
+   "was": "N",
+   "now": "A",
+   "evidence": "Zones are found from two surveys by the limit that **you** set, with volume and place: `src/lib/reach/zones.ts`, `ChangeZones.tsx`",
+   "left": "An agreed definition, and two real surveys"
+  },
+  {
+   "id": "B7",
+   "area": "B",
+   "name": "River cross-section analysis",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/section/geometry.ts`: area, width, perimeter; exact cases in `core.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "B8",
+   "area": "B",
+   "name": "Hydraulic parameters",
+   "was": "P",
+   "now": "A",
+   "evidence": "Four printed HDS-4 examples reproduced; conveyance agrees with HEC-RAS within 0.1%",
+   "left": "Someone to look at the printed pages. The methods stay “under review” until then"
+  },
+  {
+   "id": "B9",
+   "area": "B",
+   "name": "River-condition monitoring",
+   "was": "P",
+   "now": "A",
+   "evidence": "States from rules, in Command center; built-in stations are inventions (`mockStations.ts`)",
+   "left": "Real readings and limits"
+  },
+  {
+   "id": "B10",
+   "area": "B",
+   "name": "Threshold-based analysis",
+   "was": "P",
+   "now": "A",
+   "evidence": "`src/lib/rules/rules.ts` works with your own limits; built-in limits have **no source** (`docs/thresholds.md`)",
+   "left": "Sourced limits"
+  },
+  {
+   "id": "B11",
+   "area": "B",
+   "name": "Historical monitoring",
+   "was": "P",
+   "now": "C",
+   "evidence": "Twelve years of real daily discharge: statistics equal NumPy’s, `real.test.ts`, `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "B12",
+   "area": "B",
+   "name": "Hydrological visualization",
+   "was": "C",
+   "now": "C",
+   "evidence": "Hydrographs, exceedance, sections, depth plan, 3D; `analysis.test.ts`, `e2e/analysis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "B13",
+   "area": "B",
+   "name": "Rating curve against gaugings",
+   "was": "P",
+   "now": "A",
+   "evidence": "`src/lib/hydraulics/gaugings.ts`; Manning’s equation with one roughness",
+   "left": "Real gaugings with a gauge zero"
+  },
+  {
+   "id": "B14",
+   "area": "B",
+   "name": "Sediment load and grain size",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/sediment/load.ts`, `gradation.ts`; `core.test.ts`. Works on what you import",
+   "left": ""
+  },
+  {
+   "id": "B15",
+   "area": "B",
+   "name": "Pressure series analysis",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/pressure/analysis.ts`; `e2e/analysis.spec.ts`. It describes a series and is not a pipe model",
+   "left": ""
+  },
+  {
+   "id": "B16",
+   "area": "B",
+   "name": "Validation against a real river",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "Field data and a qualified engineer"
+  },
+  {
+   "id": "C1",
+   "area": "C",
+   "name": "Interactive maps",
+   "was": "C",
+   "now": "C",
+   "evidence": "Leaflet in `src/features/map/MapView.tsx`; `e2e/gis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "C2",
+   "area": "C",
+   "name": "Map layers",
+   "was": "C",
+   "now": "C",
+   "evidence": "Imported layers are kept, styled, ordered and searched: `layers.test.ts`, `e2e/gis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "C3",
+   "area": "C",
+   "name": "Geospatial visualization",
+   "was": "C",
+   "now": "C",
+   "evidence": "Stations, drawings and GeoJSON on one map. Sediment zones on it are samples",
+   "left": ""
+  },
+  {
+   "id": "C4",
+   "area": "C",
+   "name": "Spatial analysis",
+   "was": "P",
+   "now": "C",
+   "evidence": "Buffer, overlay, surface between points, distance and area: `src/lib/geo/analyse.ts`. Buffers agree with GEOS within 0.2%: `geo.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "C5",
+   "area": "C",
+   "name": "Survey data integration",
+   "was": "P",
+   "now": "C",
+   "evidence": "Surveys with UTM or longitude and latitude are placed on the map: `src/lib/reach/onMap.ts`; tried on the real positions of 61 sections, `real.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "C6",
+   "area": "C",
+   "name": "Bathymetric mapping",
+   "was": "P",
+   "now": "C",
+   "evidence": "Depth of a survey as areas on the map: `depthShapes`, `e2e/gis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "C7",
+   "area": "C",
+   "name": "River reach visualization",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/reach/reachScene.ts`; survives loss of graphics memory (`e2e/analysis.spec.ts`)",
+   "left": ""
+  },
+  {
+   "id": "C8",
+   "area": "C",
+   "name": "Map tile integration",
+   "was": "P",
+   "now": "A",
+   "evidence": "`BASEMAPS` in `src/config/siteConfig.ts`; tests use stand-in tiles",
+   "left": "Look at real tiles on a normal connection"
+  },
+  {
+   "id": "C9",
+   "area": "C",
+   "name": "Coordinate handling",
+   "was": "P",
+   "now": "C",
+   "evidence": "UTM on WGS 84, both ways, within 0.15 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "C10",
+   "area": "C",
+   "name": "Geospatial import and export",
+   "was": "C",
+   "now": "C",
+   "evidence": "GeoJSON both ways: `layers.test.ts`, `platform.test.ts`. No KML, shapefile or GeoTIFF",
+   "left": ""
+  },
+  {
+   "id": "C11",
+   "area": "C",
+   "name": "Drawing, measuring, notes and shape editing",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/gis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "D1",
+   "area": "D",
+   "name": "Sensor and device integration",
+   "was": "B",
+   "now": "A",
+   "evidence": "A bridge from an MQTT broker, `scripts/mqtt-bridge.mjs`, tested with a broker inside the test: `mqttBridge.test.ts`",
+   "left": "A device or a real broker. **Nothing real has ever been connected**"
+  },
+  {
+   "id": "D2",
+   "area": "D",
+   "name": "Telemetry ingestion",
+   "was": "C",
+   "now": "C",
+   "evidence": "`POST /api/v1/observations`, off until switched on: `server.test.ts`, `e2e/server.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "D3",
+   "area": "D",
+   "name": "Live readings",
+   "was": "P",
+   "now": "A",
+   "evidence": "Simulated live mode; stored readings are followed every 10 s (`src/data/serverStore.ts`)",
+   "left": "No real live reading has ever arrived"
+  },
+  {
+   "id": "D4",
+   "area": "D",
+   "name": "Historical readings",
+   "was": "C",
+   "now": "C",
+   "evidence": "Imports and stored series: `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "D5",
+   "area": "D",
+   "name": "Data refresh",
+   "was": "C",
+   "now": "C",
+   "evidence": "`changes?after=` polling, tested in `e2e/server.spec.ts`. It pauses while the tab is hidden",
+   "left": ""
+  },
+  {
+   "id": "D6",
+   "area": "D",
+   "name": "Device management",
+   "was": "P",
+   "now": "P",
+   "evidence": "Stations and sensors are managed, and a silent station is noticed",
+   "left": "No battery, health or clock check. A device decides what it can report"
+  },
+  {
+   "id": "D7",
+   "area": "D",
+   "name": "Data validation",
+   "was": "C",
+   "now": "C",
+   "evidence": "Units, zones, future times and conflicts refused: `src/lib/api/observations.ts`, `server.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "D8",
+   "area": "D",
+   "name": "Connection monitoring",
+   "was": "P",
+   "now": "C",
+   "evidence": "A lost server is said on screen; the server lists a station that falls silent, after the interval you set: `src/server/watch.ts`, `watch.test.ts`, `e2e/server.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "D9",
+   "area": "D",
+   "name": "Offline behaviour",
+   "was": "P",
+   "now": "C",
+   "evidence": "On request the program is kept in the browser and opens without its server: `public/sw.js`, `e2e/server.spec.ts`, `collections.test.tsx`",
+   "left": ""
+  },
+  {
+   "id": "D10",
+   "area": "D",
+   "name": "Real-time charts",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/telemetry/TelemetryExplorer.tsx`; simulated or received readings",
+   "left": ""
+  },
+  {
+   "id": "D11",
+   "area": "D",
+   "name": "Alert generation",
+   "was": "P",
+   "now": "C",
+   "evidence": "The server judges stored readings by your rules while no page is open: `src/server/watch.ts`, `e2e/server.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "E1",
+   "area": "E",
+   "name": "Database",
+   "was": "C",
+   "now": "C",
+   "evidence": "SQLite in `src/server/storage.ts`; `server.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "E2",
+   "area": "E",
+   "name": "Local storage",
+   "was": "C",
+   "now": "C",
+   "evidence": "`createPersistentStore`; damaged data tested in `e2e/faults.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "E3",
+   "area": "E",
+   "name": "Persistent storage of large data",
+   "was": "C",
+   "now": "C",
+   "evidence": "IndexedDB in `src/lib/collection.ts`",
+   "left": ""
+  },
+  {
+   "id": "E4",
+   "area": "E",
+   "name": "Data import",
+   "was": "C",
+   "now": "C",
+   "evidence": "CSV, TSV, JSON: `import.test.ts`; 8 MB and 50,000 rows",
+   "left": ""
+  },
+  {
+   "id": "E5",
+   "area": "E",
+   "name": "Data export",
+   "was": "C",
+   "now": "C",
+   "evidence": "CSV, JSON, GeoJSON, JSON backup: `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "E6",
+   "area": "E",
+   "name": "CSV support",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/datasets/csv.ts`; quotes, semicolons, spreadsheet safety",
+   "left": ""
+  },
+  {
+   "id": "E7",
+   "area": "E",
+   "name": "Survey file handling",
+   "was": "C",
+   "now": "C",
+   "evidence": "Feet or metres, checked: `derive.test.ts`, `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "E8",
+   "area": "E",
+   "name": "Data cleaning",
+   "was": "P",
+   "now": "C",
+   "evidence": "One reading is left out or replaced, with a reason that stays: `src/lib/datasets/correct.ts`, `versions.test.tsx`",
+   "left": ""
+  },
+  {
+   "id": "E9",
+   "area": "E",
+   "name": "Data transformation",
+   "was": "C",
+   "now": "C",
+   "evidence": "Units, filters, averages, what-if copies: `derive.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "E10",
+   "area": "E",
+   "name": "Calculated columns",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/data/Calculate.tsx`; `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "E11",
+   "area": "E",
+   "name": "Data validation on import",
+   "was": "C",
+   "now": "C",
+   "evidence": "Each bad row named: `import.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "E12",
+   "area": "E",
+   "name": "Data provenance",
+   "was": "C",
+   "now": "C",
+   "evidence": "Source, nature and history on each dataset: `dataset.ts`",
+   "left": ""
+  },
+  {
+   "id": "E13",
+   "area": "E",
+   "name": "Data versioning",
+   "was": "P",
+   "now": "C",
+   "evidence": "The last ten versions are kept, and any of them can come back: `src/data/versionStore.ts`, `versions.test.tsx`",
+   "left": ""
+  },
+  {
+   "id": "E14",
+   "area": "E",
+   "name": "API endpoints",
+   "was": "C",
+   "now": "C",
+   "evidence": "`/api/v1/*`; `api.test.ts`, `server.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "E15",
+   "area": "E",
+   "name": "Database migrations",
+   "was": "P",
+   "now": "C",
+   "evidence": "The storage file upgrades itself step by step and first keeps a copy: `src/server/storage.ts`, `server.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "E16",
+   "area": "E",
+   "name": "Backup and recovery",
+   "was": "C",
+   "now": "C",
+   "evidence": "Browser backup (`backup.test.ts`); server copy (`npm run storage:backup`, tried by hand on 26 Dec)",
+   "left": ""
+  },
+  {
+   "id": "E17",
+   "area": "E",
+   "name": "Real gauge record in use",
+   "was": "B",
+   "now": "A",
+   "evidence": "Choptank River, USGS 01491000, 4,383 days, in use from import to report",
+   "left": "A record of the study river"
+  },
+  {
+   "id": "E18",
+   "area": "E",
+   "name": "Real survey and map layer in use",
+   "was": "B",
+   "now": "A",
+   "evidence": "Natural Earth layers as shapefiles; 61 sections of the White River with positions",
+   "left": "A survey and layers of the study river"
+  },
+  {
+   "id": "F1",
+   "area": "F",
+   "name": "Forecasting models",
+   "was": "C",
+   "now": "C",
+   "evidence": "Five simple methods (`forecast.ts`) and ridge regression (`regression.ts`)",
+   "left": ""
+  },
+  {
+   "id": "F2",
+   "area": "F",
+   "name": "Training pipeline",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/analysis/models.ts`; `models.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "F3",
+   "area": "F",
+   "name": "Model evaluation",
+   "was": "C",
+   "now": "C",
+   "evidence": "Mean and root-mean-square error, skill; `analysis.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "F4",
+   "area": "F",
+   "name": "Training and test separation",
+   "was": "C",
+   "now": "C",
+   "evidence": "Split by time; `analysis.test.ts`, `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "F5",
+   "area": "F",
+   "name": "Holdout validation",
+   "was": "C",
+   "now": "C",
+   "evidence": "Separate validation part picks the penalty; test part used once",
+   "left": ""
+  },
+  {
+   "id": "F6",
+   "area": "F",
+   "name": "Baseline comparisons",
+   "was": "C",
+   "now": "C",
+   "evidence": "Always against “no change” and every simple method",
+   "left": ""
+  },
+  {
+   "id": "F7",
+   "area": "F",
+   "name": "Prediction visualization",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/predictions/ForecastLab.tsx`",
+   "left": ""
+  },
+  {
+   "id": "F8",
+   "area": "F",
+   "name": "Historical trend analysis",
+   "was": "C",
+   "now": "C",
+   "evidence": "`HistoryLab.tsx`; `analysis.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "F9",
+   "area": "F",
+   "name": "Forecasting reports",
+   "was": "C",
+   "now": "C",
+   "evidence": "“Forecast models” section of a report; JSON and CSV export",
+   "left": ""
+  },
+  {
+   "id": "F10",
+   "area": "F",
+   "name": "Model persistence",
+   "was": "C",
+   "now": "C",
+   "evidence": "Register in `src/data/modelStore.ts`; `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "F11",
+   "area": "F",
+   "name": "Model limitations stated",
+   "was": "C",
+   "now": "C",
+   "evidence": "“No river physics. Not a flood or navigation warning.” (`ModelLab.tsx`)",
+   "left": ""
+  },
+  {
+   "id": "F12",
+   "area": "F",
+   "name": "Real-world data compatibility",
+   "was": "P",
+   "now": "C",
+   "evidence": "A real file in two forms, one of them the USGS’s own, is read without a fault. Trying it showed four faults, now corrected: `real.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "F13",
+   "area": "F",
+   "name": "Model trained and tested on real observations",
+   "was": "B",
+   "now": "C",
+   "evidence": "Trained on 70% and tested on 30% of 12 years of real daily discharge; errors equal an independent repeat in NumPy to 10 decimals. **Honest result: no gain a day ahead, 7% a week ahead**",
+   "left": ""
+  },
+  {
+   "id": "F14",
+   "area": "F",
+   "name": "Forecasts of depth, deposition, hazard and dredging",
+   "was": "N",
+   "now": "N",
+   "evidence": "Five invented samples, returned by `/api/predictions` only (`mockPredictions.ts`)",
+   "left": "Real records of those quantities"
+  },
+  {
+   "id": "G1",
+   "area": "G",
+   "name": "Design studio",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/river-training/`; `e2e/design.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "G2",
+   "area": "G",
+   "name": "Reader kit",
+   "was": "C",
+   "now": "C",
+   "evidence": "Instructions and example file: `extraction.ts`; `extraction.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G3",
+   "area": "G",
+   "name": "Reference-document ingestion",
+   "was": "P",
+   "now": "P",
+   "evidence": "The pages of the reference are shown beside the entry form, with the cited page one click away: `ReferencePane.tsx`, `e2e/design.spec.ts`",
+   "left": "A person or an AI outside the program still has to read them. That is on purpose"
+  },
+  {
+   "id": "G4",
+   "area": "G",
+   "name": "Tool for two independent readings",
+   "was": "C",
+   "now": "C",
+   "evidence": "`ExtractionPanel.tsx`; `e2e/design.spec.ts`, with a practice method",
+   "left": ""
+  },
+  {
+   "id": "G5",
+   "area": "G",
+   "name": "Claude against ChatGPT comparison tool",
+   "was": "C",
+   "now": "C",
+   "evidence": "Compares formulas by calculating both: `extraction.test.ts`. **No real comparison has been made**",
+   "left": ""
+  },
+  {
+   "id": "G6",
+   "area": "G",
+   "name": "Disagreement tracking",
+   "was": "C",
+   "now": "C",
+   "evidence": "Open items listed and exported; `extraction.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G7",
+   "area": "G",
+   "name": "Resolution records",
+   "was": "C",
+   "now": "C",
+   "evidence": "Each decision needs a reason; `extraction.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G8",
+   "area": "G",
+   "name": "Agreed specification",
+   "was": "C",
+   "now": "C",
+   "evidence": "Not made while anything is open; `extraction.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G9",
+   "area": "G",
+   "name": "Equation registry",
+   "was": "P",
+   "now": "P",
+   "evidence": "31 or more entries, each with source and use; the wrong one is corrected",
+   "left": "No river training entry, because the method has not arrived"
+  },
+  {
+   "id": "G10",
+   "area": "G",
+   "name": "Parameter definitions",
+   "was": "C",
+   "now": "C",
+   "evidence": "`types.ts`, `validation.ts`; `engine.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G11",
+   "area": "G",
+   "name": "Units and conversions",
+   "was": "C",
+   "now": "C",
+   "evidence": "`units.ts`, exact factors; `engine.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G12",
+   "area": "G",
+   "name": "Assumptions and boundary conditions",
+   "was": "C",
+   "now": "C",
+   "evidence": "Constants, assumptions, `if` conditions, limits: `draft.test.ts`, `lookup.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G13",
+   "area": "G",
+   "name": "Calculation engine",
+   "was": "P",
+   "now": "C",
+   "evidence": "Up to six unknowns together, lists of results, tables and charts, doubts carried through: `together.test.ts`, `hostile.test.ts`. 26 printed values of a published method reproduced",
+   "left": ""
+  },
+  {
+   "id": "G14",
+   "area": "G",
+   "name": "Numerical verification tool",
+   "was": "C",
+   "now": "C",
+   "evidence": "`verification.ts`; `engine.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G15",
+   "area": "G",
+   "name": "Solved-example comparison tool",
+   "was": "C",
+   "now": "C",
+   "evidence": "`VerificationTable.tsx`; tried on rectangles and HDS-4",
+   "left": ""
+  },
+  {
+   "id": "G16",
+   "area": "G",
+   "name": "Error calculations",
+   "was": "C",
+   "now": "C",
+   "evidence": "Absolute and relative; `engine.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G17",
+   "area": "G",
+   "name": "Tolerance handling",
+   "was": "C",
+   "now": "C",
+   "evidence": "A tolerance without a reason is refused; `engine.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G18",
+   "area": "G",
+   "name": "Verification reports",
+   "was": "C",
+   "now": "C",
+   "evidence": "`verificationReport.ts`; `extraction.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G19",
+   "area": "G",
+   "name": "Audit trail",
+   "was": "C",
+   "now": "C",
+   "evidence": "Step trace, method fingerprint, saved runs: `runs.ts`; `lookup.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "G20",
+   "area": "G",
+   "name": "Exportable reports",
+   "was": "C",
+   "now": "C",
+   "evidence": "`report.ts`, Markdown; `scenario.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "R1",
+   "area": "R",
+   "name": "Methodology document received",
+   "was": "B",
+   "now": "B",
+   "evidence": "Not received",
+   "left": "The document"
+  },
+  {
+   "id": "R2",
+   "area": "R",
+   "name": "Solved examples received",
+   "was": "B",
+   "now": "B",
+   "evidence": "Not received",
+   "left": "The examples"
+  },
+  {
+   "id": "R3",
+   "area": "R",
+   "name": "Read twice, independently",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "Document"
+  },
+  {
+   "id": "R4",
+   "area": "R",
+   "name": "Differences settled, one agreed method",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "Two readings"
+  },
+  {
+   "id": "R5",
+   "area": "R",
+   "name": "Equations, parameters and coefficients programmed",
+   "was": "B",
+   "now": "B",
+   "evidence": "`registry.ts`: `parameters: []`, `steps: []`, status `awaiting-reference`",
+   "left": "Agreed method"
+  },
+  {
+   "id": "R6",
+   "area": "R",
+   "name": "A test for each equation and limit",
+   "was": "B",
+   "now": "B",
+   "evidence": "None. `engine.test.ts` asserts that the method is empty",
+   "left": "Program"
+  },
+  {
+   "id": "R7",
+   "area": "R",
+   "name": "Design inputs and outputs fitted to the method",
+   "was": "B",
+   "now": "B",
+   "evidence": "General screens only",
+   "left": "Program"
+  },
+  {
+   "id": "R8",
+   "area": "R",
+   "name": "Every solved example run",
+   "was": "B",
+   "now": "B",
+   "evidence": "`REFERENCE_CASES = []`",
+   "left": "Program and examples"
+  },
+  {
+   "id": "R9",
+   "area": "R",
+   "name": "Intermediate values compared",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "Examples"
+  },
+  {
+   "id": "R10",
+   "area": "R",
+   "name": "Discrepancies settled with the professor",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "Results"
+  },
+  {
+   "id": "R11",
+   "area": "R",
+   "name": "Results reviewed independently",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "Results"
+  },
+  {
+   "id": "R12",
+   "area": "R",
+   "name": "Verification report issued",
+   "was": "B",
+   "now": "B",
+   "evidence": "None",
+   "left": "All above"
+  },
+  {
+   "id": "H1",
+   "area": "H",
+   "name": "Main dashboard",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/command/CommandCenter.tsx`; `e2e/shell.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H2",
+   "area": "H",
+   "name": "Custom dashboards",
+   "was": "C",
+   "now": "C",
+   "evidence": "Up to 20 boards: `boards.test.ts`, `e2e/operations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H3",
+   "area": "H",
+   "name": "Monitoring widgets",
+   "was": "C",
+   "now": "C",
+   "evidence": "Eight kinds of tile in `Tiles.tsx`",
+   "left": ""
+  },
+  {
+   "id": "H4",
+   "area": "H",
+   "name": "Charts",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/components/charts/`",
+   "left": ""
+  },
+  {
+   "id": "H5",
+   "area": "H",
+   "name": "Trend visualization",
+   "was": "C",
+   "now": "C",
+   "evidence": "Telemetry and history; `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H6",
+   "area": "H",
+   "name": "Data filtering",
+   "was": "C",
+   "now": "C",
+   "evidence": "Range, station, measure, flagged readings; `query.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "H7",
+   "area": "H",
+   "name": "Comparative analysis",
+   "was": "C",
+   "now": "C",
+   "evidence": "Stations and datasets; `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H8",
+   "area": "H",
+   "name": "Scenario visualization",
+   "was": "C",
+   "now": "C",
+   "evidence": "`ScenarioLab.tsx`; `e2e/analysis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H9",
+   "area": "H",
+   "name": "Exportable visualizations",
+   "was": "P",
+   "now": "C",
+   "evidence": "Every chart as SVG or PNG, with its source line: `src/lib/picture.ts`, `e2e/data.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H10",
+   "area": "H",
+   "name": "User customization",
+   "was": "C",
+   "now": "C",
+   "evidence": "Layouts, pane sizes, start page, boards; `e2e/shell.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "H11",
+   "area": "H",
+   "name": "Responsive dashboard behaviour",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/quality.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I1",
+   "area": "I",
+   "name": "Alert rules",
+   "was": "C",
+   "now": "C",
+   "evidence": "`RuleManager.tsx`; `e2e/stations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I2",
+   "area": "I",
+   "name": "Threshold configuration",
+   "was": "C",
+   "now": "C",
+   "evidence": "Each limit must name its source",
+   "left": ""
+  },
+  {
+   "id": "I3",
+   "area": "I",
+   "name": "Alert history",
+   "was": "C",
+   "now": "C",
+   "evidence": "`EventCenter.tsx`; export tested",
+   "left": ""
+  },
+  {
+   "id": "I4",
+   "area": "I",
+   "name": "Acknowledgement",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/shell.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I5",
+   "area": "I",
+   "name": "Dismissal (shelving)",
+   "was": "C",
+   "now": "C",
+   "evidence": "`shelf.test.ts`, `e2e/operations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I6",
+   "area": "I",
+   "name": "Reasons and handling records",
+   "was": "C",
+   "now": "C",
+   "evidence": "`HandlingLog.tsx`; `e2e/operations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I7",
+   "area": "I",
+   "name": "Incident creation",
+   "was": "C",
+   "now": "C",
+   "evidence": "`IncidentBoard.tsx`; `e2e/operations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I8",
+   "area": "I",
+   "name": "Incident tracking",
+   "was": "C",
+   "now": "C",
+   "evidence": "Status, person, review day, log",
+   "left": ""
+  },
+  {
+   "id": "I9",
+   "area": "I",
+   "name": "Cause recording",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/operations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I10",
+   "area": "I",
+   "name": "Outcome recording",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/operations.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "I11",
+   "area": "I",
+   "name": "Notifications",
+   "was": "P",
+   "now": "P",
+   "evidence": "The server passes events of observed readings to one address that you name: `watch.test.ts`",
+   "left": "No email or SMS service is set up. That needs an account and official limits"
+  },
+  {
+   "id": "J1",
+   "area": "J",
+   "name": "What-if analysis",
+   "was": "C",
+   "now": "C",
+   "evidence": "On copies of your data: `derive.test.ts`, `e2e/data.spec.ts`. It changes numbers, not river physics",
+   "left": ""
+  },
+  {
+   "id": "J2",
+   "area": "J",
+   "name": "Scenario copies",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/analysis.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "J3",
+   "area": "J",
+   "name": "Parameter adjustments",
+   "was": "C",
+   "now": "C",
+   "evidence": "`ScenarioLab.tsx`, `Sensitivity.tsx`",
+   "left": ""
+  },
+  {
+   "id": "J4",
+   "area": "J",
+   "name": "Comparative scenarios",
+   "was": "C",
+   "now": "C",
+   "evidence": "`compare.ts`; `platform.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "J5",
+   "area": "J",
+   "name": "Decision-support outputs",
+   "was": "N",
+   "now": "A",
+   "evidence": "Decisions with your own criteria, judged on the readings, with a record: `src/lib/decisions.ts`, `decisions.test.ts`, `e2e/operations.spec.ts`",
+   "left": "Implemented without a specification. Which decisions matter is for the professor"
+  },
+  {
+   "id": "J6",
+   "area": "J",
+   "name": "Risk assessment",
+   "was": "N",
+   "now": "A",
+   "evidence": "Risks on your own scale, with grounds and an owner. The program offers no scale",
+   "left": "Implemented without a specification, and without a sourced method"
+  },
+  {
+   "id": "J7",
+   "area": "J",
+   "name": "Engineering interpretation",
+   "was": "N",
+   "now": "N",
+   "evidence": "None: results are given without a judgement, on purpose",
+   "left": "Criteria from the methodology"
+  },
+  {
+   "id": "J8",
+   "area": "J",
+   "name": "Sensitivity to one input",
+   "was": "C",
+   "now": "C",
+   "evidence": "`Sensitivity.tsx`; each point is a full calculation",
+   "left": ""
+  },
+  {
+   "id": "K1",
+   "area": "K",
+   "name": "Research reports from the program",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/features/reports/sections.ts`, 13 sections; `document.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "K2",
+   "area": "K",
+   "name": "Technical report on version 2.0",
+   "was": "D",
+   "now": "D",
+   "evidence": "`RIVERSIGHT_Project_Report.pdf` describes version 1",
+   "left": "Results to report"
+  },
+  {
+   "id": "K3",
+   "area": "K",
+   "name": "Calculation reports",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/river-training/report.ts`; `scenario.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "K4",
+   "area": "K",
+   "name": "Export functionality",
+   "was": "C",
+   "now": "C",
+   "evidence": "HTML, Markdown, print page; `e2e/analysis.spec.ts`. Never printed on paper",
+   "left": ""
+  },
+  {
+   "id": "K5",
+   "area": "K",
+   "name": "Methodology documentation",
+   "was": "P",
+   "now": "P",
+   "evidence": "`methods.md` covers every method in the program; the wrong entry is corrected",
+   "left": "The professor’s method"
+  },
+  {
+   "id": "K6",
+   "area": "K",
+   "name": "Project documentation",
+   "was": "C",
+   "now": "C",
+   "evidence": "README, CHANGELOG and 18 files in `docs/`; two of them are written by the program and checked by tests",
+   "left": ""
+  },
+  {
+   "id": "K7",
+   "area": "K",
+   "name": "User guidance",
+   "was": "P",
+   "now": "C",
+   "evidence": "`USER_GUIDE.md` for users, `WINDOWS.md` for starting it",
+   "left": ""
+  },
+  {
+   "id": "K8",
+   "area": "K",
+   "name": "Handover documentation",
+   "was": "C",
+   "now": "C",
+   "evidence": "`docs/HANDOVER.md`",
+   "left": ""
+  },
+  {
+   "id": "K9",
+   "area": "K",
+   "name": "Attribution",
+   "was": "P",
+   "now": "P",
+   "evidence": "Neutral line in `siteConfig.ts`",
+   "left": "Exact names and wording"
+  },
+  {
+   "id": "L1",
+   "area": "L",
+   "name": "Visual consistency",
+   "was": "C",
+   "now": "C",
+   "evidence": "`docs/design-system.md`, `tokens.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "L2",
+   "area": "L",
+   "name": "Accessibility",
+   "was": "P",
+   "now": "P",
+   "evidence": "No automated WCAG 2.2 A or AA fault: `e2e/quality.spec.ts`",
+   "left": "A person’s review"
+  },
+  {
+   "id": "L3",
+   "area": "L",
+   "name": "Keyboard navigation",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/quality.spec.ts`: everything reached, never trapped",
+   "left": ""
+  },
+  {
+   "id": "L4",
+   "area": "L",
+   "name": "Screen-reader support",
+   "was": "P",
+   "now": "C",
+   "evidence": "Names, roles, table headers, units and faults are spoken: read out by Orca 46 in Firefox on 27 December 2026, words in `TESTING.md`",
+   "left": ""
+  },
+  {
+   "id": "L5",
+   "area": "L",
+   "name": "Mobile layout",
+   "was": "C",
+   "now": "C",
+   "evidence": "360 px up, emulated in Chromium",
+   "left": ""
+  },
+  {
+   "id": "L6",
+   "area": "L",
+   "name": "Tablet layout",
+   "was": "C",
+   "now": "C",
+   "evidence": "768 px, emulated",
+   "left": ""
+  },
+  {
+   "id": "L7",
+   "area": "L",
+   "name": "Desktop layout",
+   "was": "C",
+   "now": "C",
+   "evidence": "1024 to 1920 px",
+   "left": ""
+  },
+  {
+   "id": "L8",
+   "area": "L",
+   "name": "Performance",
+   "was": "P",
+   "now": "A",
+   "evidence": "`perf/speed.spec.ts`: 41 to 59 frames a second with the processor slowed four times",
+   "left": "A real phone or old laptop"
+  },
+  {
+   "id": "M1",
+   "area": "M",
+   "name": "Dependency security",
+   "was": "C",
+   "now": "C",
+   "evidence": "`npm audit`: no known fault in 702 packages, of which 73 are shipped",
+   "left": ""
+  },
+  {
+   "id": "M2",
+   "area": "M",
+   "name": "Input validation",
+   "was": "C",
+   "now": "C",
+   "evidence": "`src/lib/api/`, `src/lib/datasets/`; `api.test.ts`, `import.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "M3",
+   "area": "M",
+   "name": "API security",
+   "was": "C",
+   "now": "C",
+   "evidence": "Origin check, request and size limits: `access.ts`, `limit.ts`; `limit.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "M4",
+   "area": "M",
+   "name": "Access control to storage",
+   "was": "C",
+   "now": "C",
+   "evidence": "One token, constant-time comparison: `server.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "M5",
+   "area": "M",
+   "name": "User accounts and roles",
+   "was": "D",
+   "now": "D",
+   "evidence": "None. The pages have no login",
+   "left": "Decide whether several people will use it"
+  },
+  {
+   "id": "M6",
+   "area": "M",
+   "name": "Secret management",
+   "was": "C",
+   "now": "C",
+   "evidence": "`.env.local` is ignored by Git; whole history searched on 27 December 2026, none found",
+   "left": ""
+  },
+  {
+   "id": "M7",
+   "area": "M",
+   "name": "Security headers",
+   "was": "C",
+   "now": "C",
+   "evidence": "`next.config.ts`; `e2e/quality.spec.ts`. Inline scripts are allowed",
+   "left": ""
+  },
+  {
+   "id": "M8",
+   "area": "M",
+   "name": "Error logging",
+   "was": "P",
+   "now": "P",
+   "evidence": "List in Diagnostics (`errorLogStore.ts`) and the server’s console",
+   "left": "Not collected in one place"
+  },
+  {
+   "id": "M9",
+   "area": "M",
+   "name": "Audit logging",
+   "was": "P",
+   "now": "P",
+   "evidence": "Every write and every refused write is listed with time, sender and result: `e2e/server.spec.ts`",
+   "left": "Names are as stated, not proven, because there are no accounts"
+  },
+  {
+   "id": "M10",
+   "area": "M",
+   "name": "Data integrity",
+   "was": "C",
+   "now": "C",
+   "evidence": "Whole submissions or none, no silent replacement: `storage.ts`; `server.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "M11",
+   "area": "M",
+   "name": "Independent security review",
+   "was": "N",
+   "now": "N",
+   "evidence": "None",
+   "left": "A person other than the author"
+  },
+  {
+   "id": "O1",
+   "area": "O",
+   "name": "Clean install",
+   "was": "C",
+   "now": "C",
+   "evidence": "`npm ci` in a clean copy, 27 December 2026",
+   "left": ""
+  },
+  {
+   "id": "O2",
+   "area": "O",
+   "name": "Production build",
+   "was": "C",
+   "now": "C",
+   "evidence": "`npm run build` in a clean copy, 27 December 2026",
+   "left": ""
+  },
+  {
+   "id": "O3",
+   "area": "O",
+   "name": "Environment variables",
+   "was": "C",
+   "now": "C",
+   "evidence": "`.env.example`, `docs/storage-and-api.md`",
+   "left": ""
+  },
+  {
+   "id": "O4",
+   "area": "O",
+   "name": "Operating instructions",
+   "was": "C",
+   "now": "C",
+   "evidence": "`docs/WINDOWS.md`, `docs/deployment.md`",
+   "left": ""
+  },
+  {
+   "id": "O5",
+   "area": "O",
+   "name": "Monitoring",
+   "was": "P",
+   "now": "P",
+   "evidence": "`npm run health` for a scheduled task; the server watches stations by itself",
+   "left": "Somebody has to schedule it, on a host"
+  },
+  {
+   "id": "O6",
+   "area": "O",
+   "name": "Licence",
+   "was": "B",
+   "now": "B",
+   "evidence": "No LICENSE file; `react-leaflet` is Hippocratic-2.1",
+   "left": "Your and the professor’s decision"
+  },
+  {
+   "id": "O7",
+   "area": "O",
+   "name": "Third-party map service",
+   "was": "P",
+   "now": "A",
+   "evidence": "OpenStreetMap by default, or your own through `NEXT_PUBLIC_TILE_URL`",
+   "left": "A provider for public use"
+  },
+  {
+   "id": "O8",
+   "area": "O",
+   "name": "Automatic checks on GitHub",
+   "was": "P",
+   "now": "A",
+   "evidence": "`.github/workflows/check.yml`, **never run**",
+   "left": "Runs after the first push"
+  },
+  {
+   "id": "O9",
+   "area": "O",
+   "name": "Branch on GitHub",
+   "was": "B",
+   "now": "B",
+   "evidence": "`origin/main` is still the baseline",
+   "left": "Your approval"
+  },
+  {
+   "id": "O10",
+   "area": "O",
+   "name": "Public deployment",
+   "was": "B",
+   "now": "B",
+   "evidence": "Not authorised",
+   "left": "Your approval and a host"
+  },
+  {
+   "id": "O11",
+   "area": "O",
+   "name": "Launched on your computer",
+   "was": "P",
+   "now": "A",
+   "evidence": "You reported alpha.5; alpha.6 has not been reported",
+   "left": "Start alpha.6 once"
+  },
+  {
+   "id": "T1",
+   "area": "T",
+   "name": "Type check and lint",
+   "was": "C",
+   "now": "C",
+   "evidence": "`npm run typecheck`, `npm run lint`: no fault, no warning",
+   "left": ""
+  },
+  {
+   "id": "T2",
+   "area": "T",
+   "name": "Unit and integration tests",
+   "was": "C",
+   "now": "C",
+   "evidence": "`npm test`: @UNIT@, `TESTING.md`",
+   "left": ""
+  },
+  {
+   "id": "T3",
+   "area": "T",
+   "name": "Component tests",
+   "was": "P",
+   "now": "C",
+   "evidence": "All 21 workspaces drawn on live, recorded and imported data, besides 60 tests of parts: `workspaces.test.tsx`",
+   "left": ""
+  },
+  {
+   "id": "T4",
+   "area": "T",
+   "name": "API and storage tests",
+   "was": "C",
+   "now": "C",
+   "evidence": "`server.test.ts`, `watch.test.ts`, `limit.test.ts`, `api.test.ts`, `mqttBridge.test.ts`",
+   "left": ""
+  },
+  {
+   "id": "T5",
+   "area": "T",
+   "name": "Browser workflows",
+   "was": "C",
+   "now": "C",
+   "evidence": "`npm run test:e2e`: @E2E@, `TESTING.md`",
+   "left": ""
+  },
+  {
+   "id": "T6",
+   "area": "T",
+   "name": "Fault tests",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/faults.spec.ts`, `stores.test.tsx`: every store with each part damaged",
+   "left": ""
+  },
+  {
+   "id": "T7",
+   "area": "T",
+   "name": "Automated accessibility tests",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/quality.spec.ts`, both themes; also in Firefox and WebKit",
+   "left": ""
+  },
+  {
+   "id": "T8",
+   "area": "T",
+   "name": "Width and theme tests",
+   "was": "C",
+   "now": "C",
+   "evidence": "`e2e/quality.spec.ts`: eight widths in both themes, 320 px, 400%",
+   "left": ""
+  },
+  {
+   "id": "T9",
+   "area": "T",
+   "name": "Coverage measured",
+   "was": "C",
+   "now": "C",
+   "evidence": "@COV@, with limits below which `npm run coverage` fails",
+   "left": ""
+  },
+  {
+   "id": "T10",
+   "area": "T",
+   "name": "Firefox",
+   "was": "B",
+   "now": "C",
+   "evidence": "Firefox 153: every page, 3D, import, calculation and map, `npm run test:firefox`",
+   "left": ""
+  },
+  {
+   "id": "T11",
+   "area": "T",
+   "name": "Safari",
+   "was": "P",
+   "now": "A",
+   "evidence": "WebKitGTK, whose engine is Safari’s: 26 of 26 main paths, `npm run test:webkit`",
+   "left": "Safari itself, on a Mac or iPhone"
+  },
+  {
+   "id": "T12",
+   "area": "T",
+   "name": "Real phone and tablet",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The devices"
+  },
+  {
+   "id": "T13",
+   "area": "T",
+   "name": "Screen reader",
+   "was": "B",
+   "now": "A",
+   "evidence": "Orca 46, driven by a script through navigation, search, tables and a form with a fault: `TESTING.md`",
+   "left": "A person who uses a screen reader every day"
+  },
+  {
+   "id": "T14",
+   "area": "T",
+   "name": "Performance tests in the repository",
+   "was": "N",
+   "now": "C",
+   "evidence": "`npm run test:performance`: `perf/speed.spec.ts`",
+   "left": ""
+  },
+  {
+   "id": "T15",
+   "area": "T",
+   "name": "Trial with real users",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "Two or three people"
+  },
+  {
+   "id": "T16",
+   "area": "T",
+   "name": "Independent technical review",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "A reviewer other than the author. `HANDOVER.md` lists the questions"
+  },
+  {
+   "id": "S1",
+   "area": "S",
+   "name": "Section 5, Phase A",
+   "was": "P",
+   "now": "P",
+   "evidence": "",
+   "left": "A comparison with the copy on the student’s computer"
+  },
+  {
+   "id": "S2",
+   "area": "S",
+   "name": "Section 6, Phase B",
+   "was": "C",
+   "now": "C",
+   "evidence": "Styling, security, API, React and labels stabilised; `CHANGELOG.md`, alpha.1",
+   "left": ""
+  },
+  {
+   "id": "S3",
+   "area": "S",
+   "name": "Section 7, design system",
+   "was": "P",
+   "now": "P",
+   "evidence": "",
+   "left": "The text of 7.6 to 7.13"
+  },
+  {
+   "id": "S4",
+   "area": "S",
+   "name": "Section 8",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S5",
+   "area": "S",
+   "name": "Section 9",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S6",
+   "area": "S",
+   "name": "Section 10",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S7",
+   "area": "S",
+   "name": "Section 11",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S8",
+   "area": "S",
+   "name": "Section 12",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S9",
+   "area": "S",
+   "name": "Section 13",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S10",
+   "area": "S",
+   "name": "Section 14",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S11",
+   "area": "S",
+   "name": "Section 15",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S12",
+   "area": "S",
+   "name": "Section 16",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S13",
+   "area": "S",
+   "name": "Section 17",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S14",
+   "area": "S",
+   "name": "Section 18",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S15",
+   "area": "S",
+   "name": "Section 19",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S16",
+   "area": "S",
+   "name": "Section 20",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S17",
+   "area": "S",
+   "name": "Section 21",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S18",
+   "area": "S",
+   "name": "Section 22",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S19",
+   "area": "S",
+   "name": "Section 23",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S20",
+   "area": "S",
+   "name": "Section 24",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S21",
+   "area": "S",
+   "name": "Section 25",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S22",
+   "area": "S",
+   "name": "Section 26",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S23",
+   "area": "S",
+   "name": "Section 27",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S24",
+   "area": "S",
+   "name": "Section 28",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S25",
+   "area": "S",
+   "name": "Section 29",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S26",
+   "area": "S",
+   "name": "Section 30",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S27",
+   "area": "S",
+   "name": "Section 31",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S28",
+   "area": "S",
+   "name": "Section 32",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S29",
+   "area": "S",
+   "name": "Section 33",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S30",
+   "area": "S",
+   "name": "Section 34",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S31",
+   "area": "S",
+   "name": "Section 35",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S32",
+   "area": "S",
+   "name": "Section 36",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S33",
+   "area": "S",
+   "name": "Section 37",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S34",
+   "area": "S",
+   "name": "Section 38",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S35",
+   "area": "S",
+   "name": "Section 39",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The text of the section"
+  },
+  {
+   "id": "S36",
+   "area": "S",
+   "name": "Completion drive after section 11",
+   "was": "B",
+   "now": "B",
+   "evidence": "",
+   "left": "The rest of the text"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "1.1",
+   "name": "Correct the “Distance on a sphere” entry in the equation register, and the sentence about cards in `docs/design-system.md`",
+   "now": "C",
+   "note": "Entry and sentence corrected; a test now compares the register with the program"
+  },
+  {
+   "id": "1.2",
+   "name": "Judge alert rules on the server, for stored readings",
+   "now": "C",
+   "note": "Built and tested"
+  },
+  {
+   "id": "1.3",
+   "name": "Find sediment hotspots by calculation",
+   "now": "P",
+   "note": "Built with a limit that you set. A definition is still missing"
+  },
+  {
+   "id": "1.4",
+   "name": "Give surveys coordinates: accept projected positions such as UTM, convert them, and show depth on the map",
+   "now": "C",
+   "note": "UTM, positions and depth on the map"
+  },
+  {
+   "id": "1.5",
+   "name": "Add overlay, buffer and surface interpolation to the GIS studio",
+   "now": "C",
+   "note": "All three"
+  },
+  {
+   "id": "1.6",
+   "name": "Correct or drop single readings with a reason, and keep earlier contents of a dataset",
+   "now": "C",
+   "note": "Corrections with a reason, ten versions"
+  },
+  {
+   "id": "1.7",
+   "name": "Write the upgrade step for the server database",
+   "now": "C",
+   "note": "Upgrades itself and keeps a copy"
+  },
+  {
+   "id": "1.8",
+   "name": "Build the program that passes MQTT messages to `/api/v1/observations`",
+   "now": "A",
+   "note": "Built and tested with a broker inside the test. No real broker"
+  },
+  {
+   "id": "1.9",
+   "name": "Say when a station falls silent, against an interval you set, and note a clock that is wrong",
+   "now": "P",
+   "note": "Silent stations are noticed. A wrong clock is only refused when it runs ahead"
+  },
+  {
+   "id": "1.10",
+   "name": "Extend the engine to several unknowns, to lists of results and to chart-reading error",
+   "now": "C",
+   "note": "All three. Whether they are enough shows when the document is read"
+  },
+  {
+   "id": "1.11",
+   "name": "Save any chart as SVG or PNG, with its source line",
+   "now": "C",
+   "note": "Every chart, SVG and PNG"
+  },
+  {
+   "id": "1.12",
+   "name": "Decide whether a motion library is wanted",
+   "now": "D",
+   "note": "No motion library: nothing needs one. Written in the roadmap. Yours to overrule"
+  },
+  {
+   "id": "1.13",
+   "name": "Let the program open without a connection",
+   "now": "C",
+   "note": "On request, in Settings"
+  },
+  {
+   "id": "1.14",
+   "name": "Decide whether documents should be read inside the program",
+   "now": "D",
+   "note": "Not read inside the program: a second pair of eyes outside it is safer. The pages are shown beside the form"
+  },
+  {
+   "id": "1.15",
+   "name": "Define and build decision support, risk assessment and engineering interpretation",
+   "now": "P",
+   "note": "Decisions and risks by your own criteria. Engineering interpretation waits for the method"
+  },
+  {
+   "id": "2.1",
+   "name": "Get the methodology and its solved examples",
+   "now": "B",
+   "note": "Searched again everywhere. The exact request is in `PROFESSOR_REQUEST.md`"
+  },
+  {
+   "id": "2.2",
+   "name": "Read it twice, independently, with the reader kit",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.3",
+   "name": "Settle every difference against the page",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.4",
+   "name": "Freeze the agreed method as version 1.0.0",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.5",
+   "name": "Program the method: inputs, coefficients, steps, limits, screens",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.6",
+   "name": "Test every equation, limit and refusal",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.7",
+   "name": "Run every solved example, with its intermediate values",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.8",
+   "name": "Settle each answer that does not match",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.9",
+   "name": "Independent check of the program against the document",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.10",
+   "name": "Issue the verification report",
+   "now": "B",
+   "note": "Waits for the document. Rehearsed with a published method"
+  },
+  {
+   "id": "2.11",
+   "name": "Look at HDS-4 pages 52, 54, 55, 77, 92 and 93",
+   "now": "B",
+   "note": "Tried again; only the text can be read here, not the page"
+  },
+  {
+   "id": "3.1",
+   "name": "Try one public gauge record from end to end",
+   "now": "C",
+   "note": "Choptank River, 12 years"
+  },
+  {
+   "id": "3.2",
+   "name": "Import the study river’s gauge record, with gaugings if any",
+   "now": "B",
+   "note": "Waits for: Level or discharge, units, time zone, gauge zero, permission"
+  },
+  {
+   "id": "3.3",
+   "name": "Import two surveys of one reach",
+   "now": "B",
+   "note": "Waits for: Sections or points, height reference, positions, dates"
+  },
+  {
+   "id": "3.4",
+   "name": "Import real map layers, and correct station positions and elevations",
+   "now": "P",
+   "note": "Real layers can be read, and were tried. Station positions and elevations still have no source"
+  },
+  {
+   "id": "3.5",
+   "name": "Replace the unsourced limits",
+   "now": "B",
+   "note": "Waits for: Official warning and danger levels, required depth"
+  },
+  {
+   "id": "3.6",
+   "name": "See real map tiles in this build",
+   "now": "B",
+   "note": "Needs your connection"
+  },
+  {
+   "id": "3.7",
+   "name": "Connect one real instrument for a week",
+   "now": "B",
+   "note": "Waits for: A logger or broker, access, a computer that stays on"
+  },
+  {
+   "id": "3.8",
+   "name": "Compare results with a real river",
+   "now": "B",
+   "note": "Waits for: Field measurements and a qualified engineer"
+  },
+  {
+   "id": "3.9",
+   "name": "Decide on forecasts of depth, deposition, hazard and dredging",
+   "now": "N",
+   "note": "Waits for a decision. The five samples stay, labelled as samples"
+  },
+  {
+   "id": "3.10",
+   "name": "Train and test a model on a real record",
+   "now": "C",
+   "note": "Trained and tested on real data; it gains little, and says so"
+  },
+  {
+   "id": "4.1",
+   "name": "Run the browser tests in Firefox",
+   "now": "C",
+   "note": "Every page and the main paths in Firefox 153. Not the whole Chromium set"
+  },
+  {
+   "id": "4.2",
+   "name": "Open and use it in Safari",
+   "now": "B",
+   "note": "WebKitGTK only"
+  },
+  {
+   "id": "4.3",
+   "name": "Use it on a real phone and tablet",
+   "now": "B",
+   "note": "Waits for: Two devices"
+  },
+  {
+   "id": "4.4",
+   "name": "Screen-reader and human accessibility review",
+   "now": "P",
+   "note": "Orca was driven by a script and speaks what it should. A person has not judged it"
+  },
+  {
+   "id": "4.5",
+   "name": "Put the performance checks into the repository",
+   "now": "C",
+   "note": "`npm run test:performance`"
+  },
+  {
+   "id": "4.6",
+   "name": "Add component tests for the workspaces",
+   "now": "C",
+   "note": "All 21 workspaces"
+  },
+  {
+   "id": "4.7",
+   "name": "Watch two or three people use it",
+   "now": "B",
+   "note": "Waits for: The professor, one engineer, one student"
+  },
+  {
+   "id": "4.8",
+   "name": "Independent technical review",
+   "now": "B",
+   "note": "`HANDOVER.md` is up to date for it"
+  },
+  {
+   "id": "4.9",
+   "name": "Print a report on paper",
+   "now": "B",
+   "note": "Waits for: A printer"
+  },
+  {
+   "id": "5.1",
+   "name": "Choose a licence; keep or replace `react-leaflet`",
+   "now": "B",
+   "note": "Waits for: A decision"
+  },
+  {
+   "id": "5.2",
+   "name": "Push the branch to GitHub",
+   "now": "B",
+   "note": "Waits for: Your yes, and whether the repository is private"
+  },
+  {
+   "id": "5.3",
+   "name": "Run the checks on GitHub",
+   "now": "B",
+   "note": "Waits for: The push"
+  },
+  {
+   "id": "5.4",
+   "name": "Watch the running program",
+   "now": "P",
+   "note": "Health command and server watch are there. Who is told, and from which host, is open"
+  },
+  {
+   "id": "5.5",
+   "name": "Log who wrote what through the API",
+   "now": "C",
+   "note": "Every write and refusal"
+  },
+  {
+   "id": "5.6",
+   "name": "Independent security review",
+   "now": "B",
+   "note": "Waits for: A person with security experience"
+  },
+  {
+   "id": "5.7",
+   "name": "Choose a map provider for public use",
+   "now": "B",
+   "note": "Waits for: A provider and its key"
+  },
+  {
+   "id": "5.8",
+   "name": "Decide on public use, accounts and hosting",
+   "now": "B",
+   "note": "Waits for: Who may use it, where, who pays"
+  },
+  {
+   "id": "5.9",
+   "name": "Send alerts by email or SMS",
+   "now": "P",
+   "note": "Events can be passed to one address. No email or SMS service"
+  },
+  {
+   "id": "5.10",
+   "name": "Start alpha.6 on your computer, and compare your copy",
+   "now": "B",
+   "note": "Your computer was not connected"
+  },
+  {
+   "id": "6.1",
+   "name": "Supply `RIVERSIGHT_2.0_Master_Specification_7.6-39.md`",
+   "now": "B",
+   "note": "Waits for: The file, attached"
+  },
+  {
+   "id": "6.2",
+   "name": "Supply the completion drive after “Support incident notes”",
+   "now": "B",
+   "note": "Waits for: The rest of the text"
+  },
+  {
+   "id": "6.3",
+   "name": "Turn the missing text into counted requirements, then build what is new",
+   "now": "B",
+   "note": "Waits for: 6.1 and 6.2"
+  },
+  {
+   "id": "6.4",
+   "name": "Settle the attribution",
+   "now": "B",
+   "note": "Waits for: Names, roles and permitted wording"
+  },
+  {
+   "id": "6.5",
+   "name": "Write a user guide",
+   "now": "C",
+   "note": "`USER_GUIDE.md` and `WINDOWS.md`"
+  },
+  {
+   "id": "6.6",
+   "name": "Write the version 2 research report",
+   "now": "B",
+   "note": "It would have no results of the assignment. `VERIFICATION.md` holds what there is"
+  },
+  {
+   "id": "6.7",
+   "name": "Make this report the project’s baseline",
+   "now": "C",
+   "note": "This list is now the only count"
+  },
+  {
+   "id": "6.8",
+   "name": "Final independent audit",
+   "now": "B",
+   "note": "Waits for: Everything above"
+  }
+ ]
+}

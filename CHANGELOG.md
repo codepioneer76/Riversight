@@ -1,5 +1,62 @@
 # Changelog
 
+## 2.0.0-alpha.7 (27 December 2026)
+
+Everything still open that needed nothing from outside, from the directive “Final major implementation and project completion mission”. **The professor's
+method is still missing, so the assignment itself has not started.** [PROFESSOR_REQUEST.md](docs/PROFESSOR_REQUEST.md) lists exactly what is needed.
+
+### River training works
+
+- Up to six equations solved together, with a stop when more than one solution fits
+- Lists of results, such as the points of a scour line, drawn and exported
+- “How sure are the results?”: doubts of inputs and chart readings carried through to every result
+- The pages of the reference beside the entry form, kept on this computer only
+- **A rehearsal with a real document:** two procedures of the Central Water Commission's handbook of 2012, boulder spur and bank revetment. All 26 printed values are reproduced,
+  0.92% apart at worst. They are marked everywhere as not the assignment, and nobody has compared them with the printed page
+- A solved example can fill in a calculation in one step
+
+### Data and server
+
+- One reading can be left out or replaced, with a reason. The last ten versions of a dataset are kept, and any of them can come back
+- With storage on, **the server judges readings by your rules while no page is open**, notices stations that fall silent, writes down every write,
+  and can pass events on to an address you name
+- A bridge from an MQTT broker, tested with a broker inside the test and never with a device; `npm run health` for a monitoring service
+- The storage file upgrades itself and first keeps a copy
+- Two real public records to practise on: 12 years of daily discharge of the Choptank River, and 61 sections of the White River. Files of the US
+  Geological Survey can be read
+
+### Map and surveys
+
+- UTM coordinates, KML and shapefiles; buffers, overlays and surfaces between points; colour by value
+- Surveys with positions: the depth of a reach on the map, and zones of deposition or erosion by your own limit
+- The water surface can fall along a reach
+
+### Decisions, pictures, offline
+
+- Decisions with your own criteria, and risks on your own scale. The program offers no limits
+- Every chart can be saved as SVG or PNG
+- The program can be kept in the browser and opens without its server
+
+### Evidence
+
+- [VERIFICATION.md](docs/VERIFICATION.md) is written by the tests and fails when it no longer agrees with the program
+- Sections agree with HEC-RAS 6.5 at 450 water levels, UTM with PROJ, buffers with GEOS, statistics and a trained forecast with NumPy
+- TESTS_LINE
+- Firefox and WebKit are driven through the main paths, and speed has its own tests
+
+### Corrected
+
+- The equation register named the wrong formula for distances on the map
+- A change made while saved data was still being read could be lost
+- A shapefile of solid bodies was read as points; a survey of more than 150 points for each section was refused
+- A record without water level opened on an empty page; small rivers showed too few decimals
+- A time axis of two days showed the same hours twice; scroll bars were white in Firefox's dark theme
+
+### Kept on purpose
+
+- No motion library. Nothing in the program needs one, and the transitions there are already follow the system's wish for less motion
+- The sample alerts and sample predictions of the original program. They are labelled as samples and never appear beside data
+
 ## 2.0.0-alpha.6 (26 December 2026)
 
 Everything still open that needed nothing from outside, from the directive “Mission: 100% completion”. **The professor's method is
