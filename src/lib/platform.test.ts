@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { citedPages } from '@/data/referenceFiles';
 import { describe, expect, it } from 'vitest';
 import { DEMO_THRESHOLDS } from '@/config/demoThresholds';
 import { BASEMAPS } from '@/config/siteConfig';
@@ -195,4 +196,8 @@ describe('library', () => {
     expect([readNote({ ...n, tag: 'x' }), readNote({ ...n, title: ' ' }), readNote(null)]).toEqual([null, null, null]);
   });
   it('depth classes meet at their limits', () => expect([-1, 0, 0.5, 1, 2.9, 4.5, 6, 20].map(depthClass)).toEqual([0, 0, 1, 2, 3, 5, 6, 6]));
+});
+
+it('finds the pages that a method cites, with every page of a short range', () => {
+  expect(citedPages(['§5.7, p. 58–59', 'Eq. 3, page 57', 'pp. 60 to 62', 'Table 4', 'p. 5-400', 'p. 58'])).toEqual([5, 57, 58, 59, 60, 61, 62]);
 });

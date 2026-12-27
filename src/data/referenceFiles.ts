@@ -49,5 +49,5 @@ export async function setOffset(id: string, offset: number) { list = list.map((f
 export async function removeReference(id: string) { list = list.filter((f) => f.id !== id); tell(); try { await work('readwrite', (s) => s.delete(id)); } catch { /* it was never saved */ } }
 export const useReferenceFiles = () => useSyncExternalStore((l) => { if (!begun) { begun = true; void load(); } listeners.add(l); return () => listeners.delete(l); }, () => list, () => NONE);
 
-/** Printed page numbers named in "p. 42, Eq. 3.7", "pp. 54–55" or "Fig. 4, page 31". The first page of a range. */
-export const citedPages = (locators: readonly string[]): number[] => [...new Set(locators.flatMap((l) => [...l.matchAll(/\b(?:pp?|pages?)\.?\s*(\d{1,4})/gi)].map((m) => Number(m[1]))))].sort((a, b) => a - b);
+/** Printed page numbers named in "p. 42, Eq. 3.7", "pp. 54–55" or "Fig. 4, page 31". All pages of a short range. */
+export const citedPages = (locators: readonly string[]): number[] => [...new Set(locators.flatMap((l) => [...l.matchAll(/\b(?:pp?|pages?)\.?\s*(\d{1,4})(?:\s*(?:–|—|-|to)\s*(\d{1,4}))?/gi)].flatMap((m) => { const from = Number(m[1]), to = Number(m[2] ?? m[1]); return Array.from({ length: to >= from && to - from < 20 ? to - from + 1 : 1 }, (_, i) => from + i); })))].sort((a, b) => a - b);

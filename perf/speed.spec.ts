@@ -5,7 +5,7 @@ import { ROUTES } from '../e2e/helpers';
  * Floors, not aims. They are set well below what was measured on a cloud computer with two cores and no graphics card, so that
  * only a real loss of speed fails. The processor is slowed down four times, to stand for an old laptop.
  */
-const SLOWER = 4, LEAST_FPS = 25, MOST_OPEN = 8000, MOST_SCRIPT_KB = 1100, MOST_IMPORT = 25_000;
+const SLOWER = 4, LEAST_FPS = 25, MOST_OPEN = 6000, MOST_SCRIPT_KB = 600, MOST_IMPORT = 15_000;
 
 test('every workspace opens in time, without too much program', async ({ page }) => {
   const s = await page.context().newCDPSession(page), table: Array<Record<string, string | number>> = [];

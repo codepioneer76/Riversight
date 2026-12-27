@@ -35,7 +35,7 @@ export default function CalculatePanel({ scenario, method, draft, run, onRuns }:
   };
   return (
     <PaneGrid>
-      <Pane title="Inputs" note={scenario.name} actions={<Button className="h-8" onClick={() => setEntries({})}><Eraser size={14} aria-hidden />Clear</Button>}>
+      <Pane title="Inputs" note={scenario.name} actions={<>{draft && draft.cases.length > 0 && <select aria-label="Fill in from a solved example" value="" onChange={(e) => { const c = draft.cases.find((x) => x.key === e.target.value); if (c) setEntries(structuredClone(c.inputs)); }} className={cn(CONTROL, 'h-8 max-w-56 px-2')}><option value="">Fill in from an example…</option>{draft.cases.map((c) => <option key={c.key} value={c.key}>{c.title || 'An example without a title'}</option>)}</select>}<Button className="h-8" onClick={() => setEntries({})}><Eraser size={14} aria-hidden />Clear</Button></>}>
         <ul className="grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
           {method.parameters.map((p) => {
             const e = entries[p.id] ?? { value: '', unit: p.unit }, set = (value: string, unit = e.unit) => setEntries({ ...entries, [p.id]: { value, unit } });

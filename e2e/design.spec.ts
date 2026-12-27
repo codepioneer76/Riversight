@@ -104,3 +104,70 @@ test('two readings are compared, settled and turned into one agreed method', asy
   const full = await download(page, main(page).getByRole('button', { name: 'Report as Markdown' }));
   expect(full.text).toContain('1 of 1 solved examples reproduced');
 });
+
+test('a published method reproduces its example, is never called the assignment, and shows how sure a result is', async ({ page }) => {
+  await open(page, '/river-training', 'River training works design studio');
+  await page.getByLabel('Load a published method').selectOption({ label: 'CWC 2012: boulder spur with launching apron' });
+  await expect(main(page).getByText(/It is not known to be the professor’s methodology, and it does not count as the assignment/)).toBeVisible();
+  await stage(page, 'Verify');
+  await expect(main(page).getByText('1 passed, 0 failed, 0 not run')).toBeVisible();
+  const table = main(page).getByRole('table').first();
+  await expect(table.getByRole('row')).toHaveCount(17);
+  await expect(table.getByText('Pass', { exact: true })).toHaveCount(16);
+  const report = await download(page, main(page).getByRole('button', { name: 'Report as Markdown' }));
+  expect(report.text).toContain('Handbook for Flood Protection, Anti Erosion & River Training Works');
+  // The same inputs, now in a case of the user's own.
+  await stage(page, 'Site data');
+  await main(page).getByRole('button', { name: 'New case' }).click();
+  await stage(page, 'Calculate');
+  await main(page).getByLabel('Fill in from a solved example').selectOption({ label: 'Design of boulder spur: an illustration' });
+  await expect(main(page).getByText(/has not been approved\. The results are arithmetic on those equations, not a design\./)).toBeVisible();
+  await expect(inspector(page).getByText('22.323')).toBeVisible();
+  const sure = main(page).locator('section').filter({ has: page.getByRole('heading', { name: 'How sure are the results?' }) });
+  await expect(sure.getByText('RIVERSIGHT suggests no value.', { exact: false })).toBeVisible();
+  await sure.getByLabel(/^V may be off by/).fill('0.3');
+  // The weight goes with the sixth power of the speed, so a doubt of 10% becomes one of about 60%.
+  const weight = sure.getByRole('table', { name: 'Range of each result' }).getByRole('row').filter({ hasText: ', W' });
+  await expect(weight).toContainText(/± 1\d(\.\d)? kg \((5|6|7)\d(\.\d)?%\)/);
+  // An input outside what the method allows stops the calculation with a reason.
+  await main(page).getByLabel('Fill in from a solved example').selectOption({ index: 1 });
+  await main(page).getByRole('button', { name: 'Clear' }).click();
+  await expect(main(page).getByText('Fill in every input.', { exact: false })).toBeVisible();
+});
+
+test('the pages of the reference are shown beside the form, on this computer only', async ({ page }) => {
+  await open(page, '/river-training', 'River training works design studio');
+  await page.getByLabel('Load a published method').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Reference pages' }).click();
+  const pane = page.getByRole('region', { name: 'Reference pages' });
+  await expect(pane.getByText(/never sent anywhere, and it is not part of the backup file/)).toBeVisible();
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; c.getContext('2d')!.fillRect(0, 0, 40, 60); return c.toDataURL('image/png').split(',')[1]; });
+  await pane.getByLabel('Reference document').setInputFiles([58, 59].map((n) => ({ name: `page-${n}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })));
+  await pane.getByLabel('Pages before page 1').fill('-57');
+  await pane.getByRole('button', { name: '59', exact: true }).click();
+  const picture = pane.getByRole('img', { name: /^Page 59 of/ });
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(40);
+  await expect(pane.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  await page.reload();
+  await page.getByRole('button', { name: 'Reference pages' }).click();
+  await expect(pane.getByRole('img')).toBeVisible();
+  await pane.getByRole('button', { name: /^Remove 2 pictures/ }).click();
+  await expect(pane.getByText('Choose the PDF of the reference', { exact: false })).toBeVisible();
+});
+
+test('a list of results is calculated for each place, drawn and written out', async ({ page }) => {
+  await open(page, '/river-training', 'River training works design studio');
+  await page.getByRole('button', { name: 'Practice' }).click();
+  await page.getByRole('button', { name: 'Add list' }).click();
+  const list = main(page).locator('section').filter({ has: page.getByRole('heading', { name: 'Lists of results' }) });
+  for (const [k, v] of [['Symbol', 'S'], ['What it gives', 'Area up to x'], ['Page and equation number', 'Practice 5'], ['As printed', 'S = x b'], ['Runs', 'x'], ['Name of what runs', 'Distance along a'], ['From', '0'], ['To', 'a'], ['In steps of', '1']]) await list.getByLabel(k, { exact: true }).fill(v);
+  await list.getByLabel('Formula, with x').fill('x*b');
+  await list.getByLabel(/^Unit of list/).selectOption({ label: 'm²' });
+  await stage(page, 'Site data'); await main(page).getByRole('button', { name: 'New case' }).click(); await stage(page, 'Calculate');
+  await main(page).getByLabel('Fill in from a solved example').selectOption({ index: 1 });
+  const values = main(page).getByRole('table', { name: 'Area up to x' });
+  await expect(values.getByRole('row')).toHaveCount(5);
+  await expect(values.getByRole('row').last()).toContainText(/^312$/);
+  await expect(main(page).locator('.recharts-line-curve').first()).toBeVisible();
+});

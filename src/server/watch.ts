@@ -94,7 +94,7 @@ export function checkSilence(s: Storage, now: number) {
     // A station that has never sent anything has not fallen silent.
     if (last === null) continue;
     const quiet = now - last > w.everyMinutes * 60_000, since = open.get(w.station), nature = own.every((x) => x.nature === 'observed') ? 'observed' : own[0].nature;
-    const base = { station: w.station, metric: null, value: null, unit: '', limit: w.everyMinutes, rule: `Expected every ${w.everyMinutes} minutes`, basis: 'Interval set by the user', nature, noticed: now, delivery: delivery(nature) } as const;
+    const base = { station: w.station, metric: null, value: null, unit: '', limit: w.everyMinutes, rule: `Expected every ${w.everyMinutes === 1 ? 'minute' : `${w.everyMinutes} minutes`}`, basis: 'Interval set by the user', nature, noticed: now, delivery: delivery(nature) } as const;
     if (quiet && since === undefined) { s.setSilence(w.station, last); s.addEvent({ ...base, kind: 'silence', state: 'silent', previous: 'reporting', time: last }); }
     else if (!quiet && since !== undefined) { s.setSilence(w.station, null); s.addEvent({ ...base, kind: 'back', state: 'reporting', previous: 'silent', time: last }); }
   }
