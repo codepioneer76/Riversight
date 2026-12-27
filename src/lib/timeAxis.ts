@@ -66,7 +66,8 @@ export function axisLabel(t: number, from: number, to: number): string {
   const days = (to - from) / DAY;
   if (isRecordTime(t)) return days >= 2 ? dayLabel(t) : formatRecordTime(t);
   const d = new Date(t);
-  if (days <= 2) return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  // Midnight carries the date. Without it, a range over two days would show the same hours twice with nothing to tell them apart.
+  if (days <= 2 && (d.getHours() || d.getMinutes())) return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
   if (days <= 100) return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 }

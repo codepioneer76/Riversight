@@ -24,7 +24,8 @@ async function work<R>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRe
   try { return await new Promise<R>((resolve, reject) => { const t = db.transaction(STORE, mode), r = f(t.objectStore(STORE)); t.oncomplete = () => resolve(r.result); t.onerror = t.onabort = () => reject(t.error); }); } finally { db.close(); }
 }
 const good = (x: unknown): x is ReferenceFile => { const f = x as ReferenceFile; return typeof f?.id === 'string' && typeof f.name === 'string' && (f.kind === 'pdf' || f.kind === 'images') && Array.isArray(f.pages) && f.pages.length > 0 && f.pages.every((p) => p instanceof Blob); };
-async function load() { try { list = ((await work('readonly', (s) => s.getAll())) as unknown[]).filter(good); tell(); } catch { /* No database, as in some private windows. A file then lasts until the page closes. */ } }
+/** Keeps a document that was added while the saved ones were being read. */
+async function load() { try { const old = ((await work('readonly', (s) => s.getAll())) as unknown[]).filter(good); list = [...old, ...list.filter((f) => !old.some((o) => o.id === f.id))]; tell(); } catch { /* No database, as in some private windows. A file then lasts until the page closes. */ } }
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((v) => v.toString(16).padStart(2, '0')).join('');
 /** Accepts one PDF, or pictures of pages. Returns a message when the files cannot be used. */

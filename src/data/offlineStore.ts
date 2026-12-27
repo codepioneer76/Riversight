@@ -30,7 +30,7 @@ async function fill(l: List, tell: (share: number) => void) {
   let bytes = 0, done = 0;
   try {
     // A few at a time, so that a small server is not flooded.
-    const next = async (): Promise<void> => { const url = all.shift(); if (!url) return; const r = await fetch(url, { cache: 'reload' }); if (!r.ok) throw new Error(`${url} could not be read.`); bytes += (await r.clone().arrayBuffer()).byteLength; await cache.put(url, r); tell(++done / (done + all.length)); return next(); };
+    const next = async (): Promise<void> => { const url = all.shift(); if (!url) return; const r = await fetch(url, { cache: 'reload' }); if (!r.ok) throw new Error(`${url} could not be read.`); const size = (await r.clone().arrayBuffer()).byteLength; bytes += size; await cache.put(url, r); tell(++done / (done + all.length)); return next(); };
     await Promise.all(Array.from({ length: 6 }, next));
   } catch (e) { await caches.delete(name); throw e; }
   // The old build goes only once the new one is complete.
