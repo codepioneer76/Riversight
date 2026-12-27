@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { TEST_TOKEN } from '../playwright.config';
 import { expect, importLevels, mapService, ROUTES, test } from './helpers';
 
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -51,6 +52,25 @@ for (const theme of ['dark', 'light']) test(`inner views have no such fault and 
   await look('board');
   await page.keyboard.press('Control+k');
   await look('search');
+  // What only a server with storage shows, with something in every table.
+  const headers = { Authorization: `Bearer ${TEST_TOKEN}` };
+  await page.request.post('/api/v1/session', { data: { token: TEST_TOKEN } });
+  await page.request.post('/api/v1/senders', { headers, data: { name: `Look ${theme} ${Date.now()}` } });
+  await page.request.post('/api/v1/observations', { headers, data: { station: 'ASI-GHT', source: 'Test logger', nature: 'observed', readings: [], health: { batteryVolts: 12.1, clock: Date.now() - 3_600_000, note: 'Made up for a test' } } });
+  await page.request.post('/api/v1/faults', { headers, data: { browser: 'Test', faults: [{ message: 'Made up for a test', page: '/gis', version: '0', times: 1 }] } });
+  await page.goto('/alerts'); await page.locator('main').getByRole('button', { name: 'On the server', exact: true }).click();
+  await expect(page.getByRole('table', { name: 'Senders' })).toBeVisible(); await look('/alerts On the server');
+  await page.goto('/diagnostics'); await expect(page.getByRole('table', { name: 'Faults reported by browsers' })).toBeVisible(); await look('/diagnostics with a server');
+  await page.request.delete('/api/v1/faults', { headers });
+  await page.goto('/river-training');
+  await page.getByLabel('Load a published method').selectOption({ index: 1 });
+  await page.getByRole('navigation', { name: 'Stages' }).getByRole('button', { name: /^Verify/ }).click();
+  await page.getByRole('button', { name: 'Check the examples' }).click(); await expect(page.getByText('91 of 91')).toBeVisible(); await look('/river-training examples checked');
+  await page.getByRole('button', { name: 'Practice' }).click();
+  await page.getByRole('navigation', { name: 'Stages' }).getByRole('button', { name: /^Calculate/ }).click();
+  await page.locator('main').getByRole('button', { name: 'New case' }).first().click();
+  await page.getByLabel('Fill in from a solved example').selectOption({ index: 1 });
+  await page.getByText(/^Bisection, /).click(); await look('/river-training course of an iteration');
   expect(faults).toEqual([]);
 });
 
