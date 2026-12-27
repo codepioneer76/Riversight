@@ -1,5 +1,5 @@
 /** Turning a table of text into a time series. Every fault is counted and reported; nothing is changed without the user choosing it. */
-import type { CsvTable } from './csv';
+import { lineOf, type CsvTable } from './csv';
 import type { ImportProblem } from './dataset';
 
 export const TIME_FORMATS = {
@@ -85,7 +85,8 @@ export function guessOptions(table: CsvTable): SeriesOptions | null {
 /** True when a day-first reading and a month-first reading are both possible for every row. */
 export const ambiguousDates = ({ rows }: CsvTable, o: SeriesOptions) => (o.format === 'dmy' || o.format === 'mdy') && rows.every((r) => { const m = SLASH.exec(r[o.time] ?? ''); return !m || (Number(m[1]) <= 12 && Number(m[2]) <= 12); });
 
-export function buildSeries({ header, rows }: CsvTable, o: SeriesOptions): SeriesBuild {
+export function buildSeries(table: CsvTable, o: SeriesOptions): SeriesBuild {
+  const { header, rows } = table;
   const columns = [header[o.time], ...o.use.map((i) => header[i])];
   const out: SeriesBuild = { problems: [], columns, rows: [], malformed: [], duplicates: 0, outOfOrder: 0, blanks: o.use.map(() => 0), notes: [] };
   if (o.use.length === 0) { out.problems.push({ row: null, message: 'There is no number column beside the time.' }); return out; }
@@ -94,7 +95,7 @@ export function buildSeries({ header, rows }: CsvTable, o: SeriesOptions): Serie
   const fault = (row: number, message: string) => { bad++; if (out.malformed.length < MAX_LISTED) out.malformed.push({ row, message }); };
   const good: Array<{ line: number; v: number[] }> = [];
   rows.forEach((r, i) => {
-    const line = i + 2; // as numbered in a spreadsheet, counting the header
+    const line = lineOf(table, i);
     if (r.length !== header.length) return fault(line, `Has ${r.length} values; the header has ${header.length}.`);
     const t = parseTime(r[o.time], o.format, o.offset);
     if (!Number.isFinite(t)) return fault(line, `"${r[o.time].slice(0, 40)}" is not a time in the chosen form.`);

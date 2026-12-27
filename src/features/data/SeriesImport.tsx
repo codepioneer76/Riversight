@@ -5,6 +5,7 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import { addDataset, linkDataset, supplierOf } from '@/data/datasetStore';
+import type { About } from '@/data/examples';
 import { mappingFor, optionsFrom, removeMapping, saveMapping, useMappings } from '@/data/mappingStore';
 import { useAllStations } from '@/data/stationStore';
 import type { CsvTable } from '@/lib/datasets/csv';
@@ -15,14 +16,14 @@ import { formatMoment } from '@/lib/timeAxis';
 import FieldPickers from './FieldPickers';
 
 /** Says what each column of a table means, shows what will happen to it, and only then imports it. */
-export default function SeriesImport({ table, fileName, onDone }: { table: CsvTable; fileName: string; onDone: (id: string, message: string) => void }) {
+export default function SeriesImport({ table, fileName, about: known, onDone }: { table: CsvTable; fileName: string; about?: About; onDone: (id: string, message: string) => void }) {
   const mappings = useMappings(), stations = useAllStations();
   const { header } = table;
   const [used, setUsed] = useState(() => mappingFor(header, mappings)?.id ?? null);
   const start = mappings.find((m) => m.id === used);
-  const [o, setO] = useState<SeriesOptions>(() => (start ? optionsFrom(start, header) : (guessOptions(table) ?? { time: 0, use: header.map((_, i) => i).slice(1), format: 'iso', offset: null, missing: [], duplicates: 'refuse', malformed: 'refuse', sort: false })));
+  const [o, setO] = useState<SeriesOptions>(() => (start ? optionsFrom(start, header) : { ...(guessOptions(table) ?? { time: 0, use: header.map((_, i) => i).slice(1), format: 'iso', offset: null, missing: [], duplicates: 'refuse', malformed: 'refuse', sort: false }), ...(known?.offset !== undefined && { offset: known.offset }) }));
   const [fields, setFields] = useState<Record<string, Field>>(() => Object.fromEntries(header.map((h) => [h, start?.fields[h] ?? guessField(h)])));
-  const [about, setAbout] = useState<{ name: string; source: string; nature: Nature; datum: string; stationId: string }>({ name: fileName, source: '', nature: 'unstated', datum: '', stationId: '' });
+  const [about, setAbout] = useState<{ name: string; source: string; nature: Nature; datum: string; stationId: string }>({ name: fileName, source: known?.source ?? '', nature: known?.nature ?? 'unstated', datum: known?.datum ?? '', stationId: '' });
   const [missing, setMissing] = useState(start?.missing.join(', ') ?? '');
   const [tried, setTried] = useState(false);
   const [saveAs, setSaveAs] = useState('');

@@ -5,7 +5,7 @@ import { SENSOR_METRICS } from '@/lib/constants';
 import { placeIn, type Crs } from '@/lib/geo/project';
 import { guessPosition } from '@/lib/geo/points';
 import { readCorrections, type Correction } from './correct';
-import { CSV_LIMITS, parseCsv, type CsvTable } from './csv';
+import { CSV_LIMITS, lineOf, parseCsv, type CsvTable } from './csv';
 import { buildSeries, guessOptions } from './timeSeries';
 
 export type DatasetKind = 'time-series' | 'cross-section' | 'gradation' | 'reach-survey';
@@ -62,7 +62,7 @@ export type ImportResult = { ok: true; columns: string[]; rows: number[][] } | {
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 const MAX_PROBLEMS = 20;
 
-const SURVEY = { sections: 300, points: 150 } as const;
+const SURVEY = { sections: 300, points: 500 } as const;
 
 /** Checks that need all the rows together. Returns what is wrong, or null. */
 export function checkRows(kind: DatasetKind, rows: number[][]): string | null {
@@ -105,15 +105,15 @@ function importSeries(table: CsvTable): ImportResult {
   return r.problems.length ? { ok: false, problems: r.problems } : { ok: true, columns: r.columns, rows: r.rows };
 }
 
-function importNumbers({ header, rows }: CsvTable, kind: Exclude<DatasetKind, 'time-series'>, units: SurveyUnits = IN_METRES, positions: Crs | null = null): ImportResult {
-  const lower = header.map((h) => h.toLowerCase());
+function importNumbers(table: CsvTable, kind: Exclude<DatasetKind, 'time-series'>, units: SurveyUnits = IN_METRES, positions: Crs | null = null): ImportResult {
+  const { header, rows } = table, lower = header.map((h) => h.toLowerCase());
   const want = kind === 'cross-section' ? ['distance', 'elevation'] : kind === 'reach-survey' ? ['chainage', 'distance', 'elevation'] : ['size', 'finer'];
   const pick = want.map((w) => lower.indexOf(w)), missing = want.filter((_, i) => pick[i] < 0);
   if (missing.length) return { ok: false, problems: [{ row: null, message: `Missing column: ${missing.join(' and ')}.` }] };
   const problems: ImportProblem[] = [], out: number[][] = [], place = guessPosition(header), placed = kind === 'reach-survey' && positions !== null;
   if (placed && (place.x < 0 || place.y < 0)) return { ok: false, problems: [{ row: null, message: 'No columns for the position were found. Name them easting and northing, or longitude and latitude.' }] };
   rows.forEach((r, i) => {
-    const line = i + 2; // as numbered in a spreadsheet, counting the header
+    const line = lineOf(table, i);
     if (r.length !== header.length) return void problems.push({ row: line, message: `Has ${r.length} values; the header has ${header.length}.` });
     const [x, y] = [r[place.x], r[place.y]].map((c) => (c !== undefined && NUMBER.test(c) ? Number(c) : NaN)), at = !placed ? [] : Number.isFinite(x) && Number.isFinite(y) ? placeIn(positions, x, y) : 'The position is not two numbers.';
     if (typeof at === 'string') problems.push({ row: line, message: at });

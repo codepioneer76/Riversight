@@ -1,12 +1,22 @@
-/** `lines` are row numbers as a spreadsheet shows them, counting the header as 1. */
-export interface CsvTable { header: string[]; rows: string[][] }
+/** `above` counts lines before the header and between it and the data, so that a row can be named as a spreadsheet numbers it. */
+export interface CsvTable { header: string[]; rows: string[][]; above?: number }
+/** The number that a spreadsheet gives to a row of the table. */
+export const lineOf = (t: Pick<CsvTable, 'above'>, i: number) => i + 2 + (t.above ?? 0);
 
 export const CSV_LIMITS = { bytes: 8_000_000, rows: 50_000, columns: 30 } as const;
+
+/** Leading lines that begin with # are remarks, as in the files of the US Geological Survey. The last of them is the header when it has as many columns as the line below it. */
+function remarks(src: string): { text: string; above: number } {
+  const lines = /^(#[^\n]*(\n|$))+/.exec(src)?.[0].split('\n').slice(0, -1) ?? [], rest = src.slice(lines.reduce((n, l) => n + l.length + 1, 0));
+  if (lines.length === 0 || !rest.trim()) return { text: src, above: 0 };
+  const last = lines[lines.length - 1].slice(1).trim(), width = (s: string) => Math.max(...[',', ';', '\t'].map((d) => s.split(d).length));
+  return width(last) > 1 && width(last) === width(rest.split('\n')[0]) ? { text: `${last}\n${rest}`, above: lines.length - 1 } : { text: rest, above: lines.length };
+}
 
 /** Reads comma-, semicolon- or tab-separated text with quoted fields (RFC 4180). */
 export function parseCsv(text: string): { ok: true; table: CsvTable } | { ok: false; error: string } {
   if (text.length > CSV_LIMITS.bytes) return { ok: false, error: 'The file is larger than 8 MB.' };
-  const src = text.replace(/^\uFEFF/, '');
+  const { text: src, above } = remarks(text.replace(/^\uFEFF/, ''));
   const first = src.slice(0, src.search(/\r?\n|$/));
   const delimiter = [',', ';', '\t'].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
   const rows: string[][] = [];
@@ -30,7 +40,9 @@ export function parseCsv(text: string): { ok: true; table: CsvTable } | { ok: fa
   const [header, ...body] = rows;
   if (header.length > CSV_LIMITS.columns) return { ok: false, error: `The file has more than ${CSV_LIMITS.columns} columns.` };
   if (new Set(header.map((h) => h.toLowerCase())).size !== header.length) return { ok: false, error: 'Two columns have the same name.' };
-  return { ok: true, table: { header, rows: body } };
+  // USGS files say below the header how wide each column is and what it holds, as in 5s, 14n or 20d.
+  const widths = body.length > 1 && body[0].length === header.length && body[0].every((c) => /^\d+[snd]$/.test(c));
+  return { ok: true, table: { header, rows: widths ? body.slice(1) : body, ...(above + Number(widths) > 0 && { above: above + Number(widths) }) } };
 }
 
 /** Quotes where needed, and stops spreadsheets from running text as a formula. */

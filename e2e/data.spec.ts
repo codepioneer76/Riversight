@@ -161,3 +161,36 @@ test('a section in feet is kept in metres, and says so', async ({ page }) => {
   await page.getByRole('button', { name: 'Details', exact: true }).click();
   await expect(main(page).getByText(/Converted to metres: distance from ft \(× 0\.3048\), elevation from ft/)).toBeVisible();
 });
+
+test('a real gauge record goes from the file to the whole program', async ({ page }) => {
+  await open(page, '/data?kind=time-series', 'Data studio');
+  await main(page).getByRole('button', { name: 'load a real record' }).click();
+  await expect(main(page).getByText('4383 of 4383 rows ready')).toBeVisible();
+  await expect(main(page).getByLabel('The values are')).toHaveValue('observed');
+  await main(page).getByLabel('Station these readings belong to').selectOption({ index: 1 });
+  await main(page).getByRole('button', { name: 'Import 4383 rows' }).click();
+  await expect(page.getByText(/Choptank River, daily discharge imported: 4383 rows\./)).toBeVisible();
+  await main(page).getByRole('button', { name: 'Quality', exact: true }).click();
+  // Mean, median and highest as NumPy gives them.
+  const row = main(page).getByRole('table', { name: 'Quality of each column' }).getByRole('row').nth(1);
+  for (const v of ['4383', '100%', '2.6335', '4.5933', '246.36']) await expect(row.getByRole('cell', { name: v, exact: true }).first()).toBeVisible();
+  await inspector(page).getByRole('link', { name: 'Analyse its history' }).click();
+  await expect(main(page).getByText(/stated by you to be observations/)).toBeVisible();
+  await expect(main(page).getByText('Simulated', { exact: true })).toHaveCount(0);
+});
+
+test('a real reach survey is loaded with its positions and drawn on the map', async ({ page }) => {
+  await open(page, '/data?kind=reach-survey', 'Data studio');
+  await main(page).getByRole('button', { name: 'load a real record' }).click();
+  await main(page).getByRole('button', { name: 'Check and import' }).click();
+  await expect(page.getByText(/White River at Muncie imported: 5158 rows, all valid\./)).toBeVisible({ timeout: 20_000 });
+  await inspector(page).getByRole('link', { name: 'Study navigable depth' }).click();
+  await expect(main(page).getByText(/White River at Muncie/).first()).toBeVisible();
+  await open(page, '/gis', 'GIS studio');
+  await page.getByRole('button', { name: 'Work out' }).click();
+  await inspector(page).getByLabel('Tool').selectOption('depth');
+  await inspector(page).getByLabel('Survey with positions').selectOption({ label: 'White River at Muncie' });
+  await inspector(page).getByLabel('Water level, m').fill('287');
+  await inspector(page).getByRole('button', { name: 'Draw the depth' }).click();
+  await expect(page.getByText('Depth of White River at Muncie drawn at 287 m.')).toBeVisible({ timeout: 20_000 });
+});

@@ -4,6 +4,7 @@ import { FileUp } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { SelectField, TextArea, TextField } from '@/components/ui/Field';
 import { addDataset } from '@/data/datasetStore';
+import { REAL_EXAMPLES, type About } from '@/data/examples';
 import { cn } from '@/lib/cn';
 import { CSV_LIMITS, parseCsv, toCsv, type CsvTable } from '@/lib/datasets/csv';
 import { IN_METRES, KINDS, SURVEY_UNITS, describeUnits, importTable, newDataset, type Dataset, type DatasetKind, type ImportProblem, type SurveyUnit } from '@/lib/datasets/dataset';
@@ -33,7 +34,7 @@ function read(text: string): Read {
 export default function ImportForm({ initialKind, onDone, onGeo }: { initialKind: DatasetKind; onDone: (id: string, message: string) => void; onGeo: (text: string, name: string) => Promise<string | null> }) {
   const [kind, setKind] = useState<DatasetKind>(initialKind);
   const [text, setText] = useState('');
-  const [file, setFile] = useState({ name: '', n: 0 });
+  const [file, setFile] = useState<{ name: string; n: number; about?: About }>({ name: '', n: 0 });
   const [tooLarge, setTooLarge] = useState(false);
   const [over, setOver] = useState(false);
   const [message, setMessage] = useState('');
@@ -47,6 +48,12 @@ export default function ImportForm({ initialKind, onDone, onGeo }: { initialKind
     setText(await f.text());
     setFile((p) => ({ name: f.name.replace(/\.[^.]+$/, '').slice(0, 100), n: p.n + 1 }));
   };
+  const example = REAL_EXAMPLES[kind];
+  const takeExample = async () => {
+    const r = await fetch(example!.file).catch(() => null);
+    if (!r?.ok) return setMessage('The example could not be read. Is the server running?');
+    change(await r.text()); setFile((p) => ({ name: example!.name, n: p.n + 1, about: example }));
+  };
   const change = (t: string) => { setText(t); setMessage(''); setTooLarge(false); };
   const restore = async (d: Dataset) => { const id = crypto.randomUUID(), failed = await addDataset({ ...d, id, stationId: null, history: [...d.history, { at: new Date().toISOString(), what: 'Brought in from an exported file' }] }); if (failed?.startsWith('You can keep')) setMessage(failed); else onDone(id, failed ?? `${d.name} imported with its history: ${d.rows.length} rows.`); };
 
@@ -58,7 +65,7 @@ export default function ImportForm({ initialKind, onDone, onGeo }: { initialKind
           <Button variant="primary" onClick={() => input.current?.click()}><FileUp size={15} aria-hidden />Choose file</Button><input ref={input} type="file" accept=".csv,.tsv,.txt,.json,.geojson,text/csv,application/json" hidden aria-label="Data file" onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} />
           {file.name && text && <span className="type-meta pb-2 text-ink-2">{file.name}</span>}
         </div>
-        <p className="type-caption text-ink-2">{KINDS[kind].needs}. CSV, TSV or JSON, up to 8 MB, {CSV_LIMITS.rows.toLocaleString('en-IN')} rows and {CSV_LIMITS.columns} columns. <button type="button" className="text-accent underline underline-offset-2" onClick={() => { change(KINDS[kind].example); setFile((p) => ({ name: 'Made-up example', n: p.n + 1 })); }}>Show a made-up example</button></p>
+        <p className="type-caption text-ink-2">{KINDS[kind].needs}. CSV, TSV or JSON, up to 8 MB, {CSV_LIMITS.rows.toLocaleString('en-IN')} rows and {CSV_LIMITS.columns} columns. <button type="button" className="text-accent underline underline-offset-2" onClick={() => { change(KINDS[kind].example); setFile((p) => ({ name: 'Made-up example', n: p.n + 1 })); }}>Show a made-up example</button>{example && <> or <button type="button" className="text-accent underline underline-offset-2" onClick={() => void takeExample()}>load a real record</button> ({example.what})</>}</p>
         <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files[0]); }} className={cn('rounded-control', over && 'outline-2 outline-dashed outline-accent')}>
           {text.length > 200_000 ? <p className="type-body border border-line bg-canvas p-3 text-ink-2">{(text.length / 1e6).toFixed(1)} MB read. It is too long to show here. <button type="button" className="text-accent underline underline-offset-2" onClick={() => change('')}>Clear</button></p>
             : <TextArea label="Drop a file here, or paste its contents" rows={text ? 6 : 10} spellCheck={false} value={text} onChange={(e) => change(e.target.value)} />}
@@ -69,15 +76,15 @@ export default function ImportForm({ initialKind, onDone, onGeo }: { initialKind
       {parsed && 'geo' in parsed && <div className="border-l-2 border-info pl-3"><p className="type-body text-ink">This is GeoJSON, which belongs on the map.</p><Button className="mt-2" onClick={async () => setMessage((await onGeo(text, file.name || 'Imported layer')) ?? '')}>Add it to the GIS studio</Button></div>}
       {parsed && 'dataset' in parsed && <div className="border-l-2 border-info pl-3"><p className="type-body text-ink">This is a dataset exported from RIVERSIGHT: {parsed.dataset.name}, {parsed.dataset.rows.length} rows. {parsed.dataset.source}</p><Button variant="primary" className="mt-2" onClick={() => void restore(parsed.dataset)}>Import it with its history</Button></div>}
       {parsed && 'table' in parsed && (kind === 'time-series'
-        ? (parsed.table.header.length < 2 ? <p role="alert" className="type-body text-crit">A time series needs a time column and at least one more.</p> : <SeriesImport key={`${file.n}:${parsed.table.header.join('|')}`} table={parsed.table} fileName={file.name} onDone={onDone} />)
-        : <NumbersImport key={`${file.n}:${kind}`} kind={kind} text={text} table={parsed.table} fileName={file.name} onDone={onDone} />)}
+        ? (parsed.table.header.length < 2 ? <p role="alert" className="type-body text-crit">A time series needs a time column and at least one more.</p> : <SeriesImport key={`${file.n}:${parsed.table.header.join('|')}`} table={parsed.table} fileName={file.name} about={file.about} onDone={onDone} />)
+        : <NumbersImport key={`${file.n}:${kind}`} kind={kind} text={text} table={parsed.table} fileName={file.name} about={file.about} onDone={onDone} />)}
     </div>
   );
 }
 
-function NumbersImport({ kind, text, table, fileName, onDone }: { kind: Exclude<DatasetKind, 'time-series'>; text: string; table: CsvTable; fileName: string; onDone: (id: string, message: string) => void }) {
-  const [name, setName] = useState(fileName), [source, setSource] = useState(''), [datum, setDatum] = useState('');
-  const [problems, setProblems] = useState<ImportProblem[]>([]), [missing, setMissing] = useState(false), [units, setUnits] = useState(IN_METRES), [crs, setCrs] = useState('');
+function NumbersImport({ kind, text, table, fileName, about, onDone }: { kind: Exclude<DatasetKind, 'time-series'>; text: string; table: CsvTable; fileName: string; about?: About; onDone: (id: string, message: string) => void }) {
+  const [name, setName] = useState(fileName), [source, setSource] = useState(about?.source ?? ''), [datum, setDatum] = useState(about?.datum ?? '');
+  const [problems, setProblems] = useState<ImportProblem[]>([]), [missing, setMissing] = useState(false), [units, setUnits] = useState(IN_METRES), [crs, setCrs] = useState(about?.crs ?? '');
   const place = guessPosition(table.header), hasPlace = kind === 'reach-survey' && place.x >= 0 && place.y >= 0, positions = hasPlace && crs !== 'none' ? crsOf(crs) : null;
   const lengths = kind === 'gradation' ? [] : kind === 'reach-survey' ? (['chainage', 'distance', 'elevation'] as const) : (['distance', 'elevation'] as const), converted = kind === 'gradation' ? '' : describeUnits(kind, units);
   const submit = async (e: React.FormEvent) => {
