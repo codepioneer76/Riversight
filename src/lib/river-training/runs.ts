@@ -2,10 +2,10 @@
  * A saved calculation: the method exactly as it was, the inputs, and the results. Because the method travels
  * with it, a run can be repeated later and compared with what was saved.
  */
-import { compileDraft, fingerprint, readDraft, toNumber, type MethodDraft } from './draft';
+import { DRAFT_LIMITS, compileDraft, fingerprint, readDraft, toNumber, type MethodDraft } from './draft';
 import { runCalculation, type CalculationResult } from './engine';
 import { convert, dimensionOf, isUnit, type Quantity, type Unit } from './units';
-import type { CaseReport } from './verification';
+import { pointId, type CaseReport } from './verification';
 
 export interface SavedOutput { id: string; name: string; value: number; unit: Unit }
 export interface SavedRun {
@@ -28,7 +28,10 @@ export interface SavedRun {
 export interface MethodVersion { id: string; methodId: string; version: string; note: string; at: string; fingerprint: string; method: MethodDraft }
 
 const quantities = (d: MethodDraft, inputs: SavedRun['inputs']): Record<string, Quantity> => Object.fromEntries(d.parameters.flatMap((p) => { const e = inputs[p.id], v = toNumber(e?.value ?? ''); return Number.isNaN(v) ? [] : [[p.id, { value: v, unit: e.unit }]]; }));
-const outputsOf = (r: CalculationResult): SavedOutput[] => r.trace.map((t) => ({ id: t.result.id, name: t.result.name, value: t.result.value, unit: t.result.unit }));
+const outputsOf = (r: CalculationResult): SavedOutput[] => [
+  ...r.trace.map((t) => ({ id: t.result.id, name: t.result.name, value: t.result.value, unit: t.result.unit })),
+  ...(r.status === 'completed' ? r.curves.flatMap((c) => c.points.map((p) => ({ id: pointId(c.id, p.x), name: `${c.title} at ${c.along.symbol} = ${Number(p.x.toPrecision(9))}`, value: p.y, unit: c.unit }))) : []),
+];
 const messagesOf = (r: CalculationResult) => [...(r.status === 'failed' ? [r.failure.message] : []), ...r.issues.map((i) => i.message)];
 
 /** Calculates and keeps the result. Null when the method has errors. */
@@ -68,6 +71,8 @@ export function compareRuns(runs: SavedRun[]): RunRow[] {
 
 /* ---------- reading what was saved ---------- */
 
+/** Every step, and every point of every list. */
+const MOST_OUTPUTS = DRAFT_LIMITS.steps + DRAFT_LIMITS.constants + DRAFT_LIMITS.curves * DRAFT_LIMITS.curvePoints;
 const rec = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 export function readRun(x: unknown): SavedRun | null {
@@ -77,7 +82,7 @@ export function readRun(x: unknown): SavedRun | null {
     id: r.id, name: text(r.name, 160), notes: text(r.notes, 4000), at: text(r.at, 40), appVersion: text(r.appVersion, 40), caseId: text(r.caseId, 200), caseName: text(r.caseName, 200), method, fingerprint: fingerprint(method), status: r.status,
     inputs: Object.fromEntries(Object.entries(rec(r.inputs)).slice(0, 100).flatMap(([k, v]) => { const e = rec(v); return typeof e.value === 'string' && isUnit(e.unit) ? [[k, { value: e.value.slice(0, 40), unit: e.unit }]] : []; })),
     messages: (Array.isArray(r.messages) ? r.messages : []).slice(0, 50).map((m) => text(m, 1000)),
-    outputs: (Array.isArray(r.outputs) ? r.outputs : []).slice(0, 100).map(rec).flatMap((o): SavedOutput[] => (typeof o.id === 'string' && typeof o.value === 'number' && Number.isFinite(o.value) && isUnit(o.unit) ? [{ id: o.id, name: text(o.name, 300), value: o.value, unit: o.unit }] : [])),
+    outputs: (Array.isArray(r.outputs) ? r.outputs : []).slice(0, MOST_OUTPUTS).map(rec).flatMap((o): SavedOutput[] => (typeof o.id === 'string' && typeof o.value === 'number' && Number.isFinite(o.value) && isUnit(o.unit) ? [{ id: o.id, name: text(o.name, 300), value: o.value, unit: o.unit }] : [])),
   };
 }
 export function readVersion(x: unknown): MethodVersion | null {

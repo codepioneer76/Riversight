@@ -11,6 +11,7 @@ import { saveRun, useRuns } from '@/data/runStore';
 import { cn } from '@/lib/cn';
 import { describeRange, dimensionOf, makeRun, runCalculation, toNumber, unitsFor, type CalculationResult, type MethodDraft, type MethodologyDefinition, type Quantity, type Scenario } from '@/lib/river-training';
 import { UnitSelect } from './MethodEditor';
+import DoubtPanel from './DoubtPanel';
 import Sensitivity from './Sensitivity';
 import TraceTable from './TraceTable';
 
@@ -54,6 +55,7 @@ export default function CalculatePanel({ scenario, method, draft, run, onRuns }:
         <Pane title="Calculation" note={`${method.title}, version ${method.version}`} actions={draft && <>{saved && <span role="status" className="type-caption text-ink-2">{saved} <button type="button" onClick={onRuns} className="text-accent underline underline-offset-2">See saved runs</button></span>}<Button className="h-8" disabled={!complete} onClick={() => void save()}><Save size={14} aria-hidden />Save this run</Button></>}>
         <div className="mb-4"><ProvenanceNote kind="unverified">This method was typed in by the user and has not been approved. The results are arithmetic on those equations, not a design.</ProvenanceNote></div>
         {result ? <TraceTable result={result} /> : <p className="type-body text-ink-2">Fill in every input. Each step will then show its equation, values, result and page.</p>}</Pane>
+        {complete && draft && result?.status === 'completed' && <DoubtPanel key={`d${method.id}`} draft={draft} inputs={inputs} />}
         {complete && result?.status === 'completed' && <Sensitivity key={method.id} method={method} inputs={inputs} />}
     </PaneGrid>
   );

@@ -10,8 +10,8 @@ import { bisect } from './iteration';
 import { checkTable, makeLookup } from './lookup';
 import { UNITS, convert, dimensionOf, type Unit } from './units';
 
-export type ItemKind = 'reference' | 'parameter' | 'constant' | 'assumption' | 'table' | 'step' | 'condition' | 'case';
-export const KIND_LABEL: Record<ItemKind, string> = { reference: 'Document', parameter: 'Input', constant: 'Constant', assumption: 'Assumption', table: 'Table or chart', step: 'Equation', condition: 'Condition', case: 'Solved example' };
+export type ItemKind = 'reference' | 'parameter' | 'constant' | 'assumption' | 'table' | 'step' | 'condition' | 'curve' | 'case';
+export const KIND_LABEL: Record<ItemKind, string> = { reference: 'Document', parameter: 'Input', constant: 'Constant', assumption: 'Assumption', table: 'Table or chart', step: 'Equation', condition: 'Condition', curve: 'List of results', case: 'Solved example' };
 export type Side = 'a' | 'b';
 /** `matters` is false for wording that cannot change a result, such as the name of an input. */
 export interface Field { name: string; a: string; b: string; same: boolean; matters: boolean; note?: string }
@@ -42,10 +42,11 @@ const entries = (d: MethodDraft, kind: ItemKind): Entry[] => {
     case 'step': return d.steps.map((p) => ({ key: p.key, id: p.id, locator: p.locator, body: { ...p, key: 0 } }));
     case 'assumption': return d.assumptions.map((p) => ({ key: p.key, id: '', locator: p.locator, text: p.text, body: { ...p, key: 0 } }));
     case 'condition': return d.conditions.map((p) => ({ key: p.key, id: '', locator: p.locator, text: p.title, body: { ...p, key: 0 } }));
+    case 'curve': return (d.curves ?? []).map((p) => ({ key: p.key, id: p.id, locator: p.locator, body: { ...p, key: 0 } }));
     case 'case': return d.cases.map((p) => ({ key: p.key, id: '', locator: p.locator, text: p.title, body: { ...p, key: 0 } }));
   }
 };
-const KINDS: ItemKind[] = ['reference', 'parameter', 'constant', 'assumption', 'table', 'step', 'condition', 'case'];
+const KINDS: ItemKind[] = ['reference', 'parameter', 'constant', 'assumption', 'table', 'step', 'condition', 'curve', 'case'];
 
 interface Pair { kind: ItemKind; a: Entry | null; b: Entry | null }
 function pairUp(x: Extraction): Pair[] {
@@ -159,10 +160,10 @@ function fieldsOf(kind: ItemKind, x: Extraction, ka: string, kb: string, toA: Re
       const missing = [text[0].filter((p) => !text[1].includes(p)), text[1].filter((p) => !text[0].includes(p))], say = (l: string[], n: number) => `${n} points${l.length ? `, of which ${l.slice(0, 4).join('; ')}${l.length > 4 ? ' and others' : ''} not in the other` : ''}`;
       const axes = (t: DraftTable) => [t.x, t.y, ...(t.twoWay ? [t.z] : [])].map((i) => `${unitText(i.unit)}${i.log ? ', logarithmic' : ''}`).join(' | ');
       return [...symbol(a.id, b.id), { name: 'Points', a: say(missing[0], P[0].length), b: say(missing[1], P[1].length), same: P[0].length === P[1].length && P[0].every((p, i) => p.every((v, j) => close(v, P[1][i][j]))), matters: true, ...(a.kind === 'chart' || b.kind === 'chart' ? { note: 'Two readings of a printed chart never match exactly. Compare the difference with the stated reading error.' } : {}) },
-        { name: 'Units and scales', a: axes(a), b: axes(b), same: axes(a) === axes(b), matters: true }, where(a.locator, b.locator), words('Reading error', a.uncertainty, b.uncertainty), words('What it gives', a.name, b.name)];
+        { name: 'Units and scales', a: axes(a), b: axes(b), same: axes(a) === axes(b), matters: true }, where(a.locator, b.locator), words('Reading error', a.uncertainty, b.uncertainty), ...(a.error || b.error ? [number('Reading error as a number', a.error ?? '', b.error ?? '')] : []), words('What it gives', a.name, b.name)];
     }
     case 'step': {
-      const [a, b] = get((d) => d.steps), f = formula('Formula', a.expression, b.expression), bounds = (s: DraftStep) => (s.solve ? `solved between ${s.solve.low || '?'} and ${s.solve.high || '?'}, within ${s.solve.tolerance || '?'}` : 'direct');
+      const [a, b] = get((d) => d.steps), f = formula('Formula', a.expression, b.expression), bounds = (s: DraftStep) => (s.solve ? `solved ${s.solve.together?.trim() ? 'together with others, ' : ''}between ${s.solve.low || '?'} and ${s.solve.high || '?'}, within ${s.solve.tolerance || '?'}` : 'direct');
       const how: Field = { name: 'How it is solved', a: bounds(a), b: bounds(b), same: bounds(a) === bounds({ ...b, solve: b.solve && { ...b.solve, low: renameSymbols(b.solve.low, toA), high: renameSymbols(b.solve.high, toA) } }), matters: false };
       if (!f.same || !how.same) {
         const r = a.unit === b.unit ? sameResult(a, b, x, toA) : { outcome: 'unknown' as const, tried: 0 };
@@ -172,6 +173,14 @@ function fieldsOf(kind: ItemKind, x: Extraction, ka: string, kb: string, toA: Re
       return [...symbol(a.id, b.id), f, how, unitField('Unit of the result', a.unit, b.unit), where(a.locator, b.locator), words('As printed', a.equation, b.equation), words('Name', a.name, b.name)];
     }
     case 'condition': { const [a, b] = get((d) => d.conditions); return [formula('Comparison', a.expression, b.expression), { name: 'When not met', a: a.severity, b: b.severity, same: a.severity === b.severity, matters: true }, where(a.locator, b.locator), words('What it requires', a.title, b.title)]; }
+    case 'curve': {
+      const [a, b] = get((d) => d.curves ?? []), own = { ...toA, [b.along.id]: a.along.id };
+      const as = (step: typeof a, f: string): DraftStep => ({ key: step.key, id: step.id, name: '', unit: step.unit, locator: '', equation: '', expression: f, solve: null });
+      const f: Field = { ...formula('Formula', a.expression, renameSymbols(b.expression, { [b.along.id]: a.along.id })) };
+      if (!f.same) { const r = a.unit === b.unit ? sameResult(as(a, a.expression), as(b, b.expression), x, own) : { outcome: 'unknown' as const, tried: 0 }; f.same = r.outcome === 'same'; f.note = r.outcome === 'same' ? `Written differently, but equal at ${r.tried} test points.` : r.outcome === 'different' ? (r as Agreement).example ?? 'They give different values.' : 'They could not be compared by calculation. Compare them by eye.'; }
+      const run = (c: typeof a) => `${unitText(c.along.unit)}: from ${c.along.from || '?'} to ${c.along.to || '?'}, step ${c.along.step || '?'}`;
+      return [...symbol(a.id, b.id), f, { name: 'What runs', a: run(a), b: run(b), same: run(a) === run({ ...b, along: { ...b.along, from: renameSymbols(b.along.from, toA), to: renameSymbols(b.along.to, toA), step: renameSymbols(b.along.step, toA) } }), matters: true }, unitField('Unit of the values', a.unit, b.unit), where(a.locator, b.locator), words('As printed', a.equation, b.equation), words('Name', a.name, b.name)];
+    }
     case 'case': {
       const [a, b] = get((d) => d.cases), back = Object.fromEntries(Object.entries(toA).map(([q, p]) => [p, q]));
       const ids = [...new Set([...Object.keys(a.inputs), ...Object.keys(b.inputs).map((i) => toA[i] ?? i)])], want = [...new Set([...a.expected.map((e) => e.id), ...b.expected.map((e) => toA[e.id] ?? e.id)])];
@@ -187,6 +196,7 @@ const labelOf = (kind: ItemKind, d: MethodDraft, key: string): string => {
     case 'constant': { const p = d.constants.find((i) => i.key === key)!; return `${p.id}, ${p.name}`; }
     case 'table': { const p = d.tables.find((i) => i.key === key)!; return `${p.id}, ${p.name}`; }
     case 'step': { const p = d.steps.find((i) => i.key === key)!; return `${p.id}, ${p.name}`; }
+    case 'curve': { const p = d.curves!.find((i) => i.key === key)!; return `${p.id}, ${p.name}`; }
     case 'assumption': { const t = d.assumptions.find((i) => i.key === key)!.text; return t.length > 80 ? `${t.slice(0, 80)}…` : t; }
     case 'condition': { const c = d.conditions.find((i) => i.key === key)!; return c.title || c.expression; }
     case 'case': return d.cases.find((i) => i.key === key)!.title || 'Example';
@@ -220,18 +230,20 @@ export function agreedMethod(x: Extraction, id: string, now: string): MethodDraf
   const taken = items.map((i) => { const r = resolutionOf(x, i), side: Side | 'omit' = r?.choice ?? (i.a ? 'a' : 'b'); return { i, side }; }).filter((t): t is { i: Item; side: Side } => t.side !== 'omit');
   // Where the two readings use different symbols, the symbol of the chosen reading is used throughout.
   const rename: Record<Side, Record<string, string>> = { a: {}, b: {} };
-  for (const { i, side } of taken) if (i.a && i.b && ['parameter', 'constant', 'table', 'step'].includes(i.kind)) {
+  for (const { i, side } of taken) if (i.a && i.b && ['parameter', 'constant', 'table', 'step', 'curve'].includes(i.kind)) {
     const sym = (d: MethodDraft, key: string) => entries(d, i.kind).find((e) => e.key === key)!.id, [p, q] = [sym(x.a, i.a), sym(x.b, i.b)];
     if (p !== q) { if (side === 'a') rename.b[q] = p; else rename.a[p] = q; }
   }
   const pick = <T extends { key: string }>(kind: ItemKind, f: (d: MethodDraft) => T[], change: (t: T, side: Side) => T): T[] => taken.filter((t) => t.i.kind === kind).map(({ i, side }) => { const t = f(x[side]).find((e) => e.key === i[side])!; return { ...change(t, side), key: `${side}-${t.key}` }; });
-  const same = <T,>(t: T) => t, re = (t: string, side: Side) => renameSymbols(t, rename[side]), idOf = (s: string, side: Side) => rename[side][s] ?? s;
+  const same = <T,>(t: T) => t, re = (t: string, side: Side) => renameSymbols(t, rename[side]), idOf = (s: string, side: Side) => { const [list, place] = s.split('@'), to = rename[side][list] ?? list; return place === undefined ? to : `${to}@${place}`; };
   const ref = taken.find((t) => t.i.kind === 'reference');
+  const curves = pick('curve', (d) => d.curves ?? [], (c, side) => ({ ...c, expression: re(c.expression, side), along: { ...c.along, from: re(c.along.from, side), to: re(c.along.to, side), step: re(c.along.step, side) } }));
   return {
     ...emptyDraft(id, x.title, now), version: '1.0.0', reference: { ...x[ref?.side ?? 'a'].reference },
     parameters: pick('parameter', (d) => d.parameters, same), constants: pick('constant', (d) => d.constants, same), assumptions: pick('assumption', (d) => d.assumptions, same), tables: pick('table', (d) => d.tables, same),
     steps: pick('step', (d) => d.steps, (s, side) => ({ ...s, expression: re(s.expression, side), solve: s.solve && { ...s.solve, low: re(s.solve.low, side), high: re(s.solve.high, side) } })),
     conditions: pick('condition', (d) => d.conditions, (c, side) => ({ ...c, expression: re(c.expression, side) })),
+    ...(curves.length && { curves }),
     cases: pick('case', (d) => d.cases, (c, side): DraftCase => ({ ...c, inputs: Object.fromEntries(Object.entries(c.inputs).map(([k, v]) => [idOf(k, side), v])), expected: c.expected.map((e) => ({ ...e, id: idOf(e.id, side) })) })),
   };
 }
@@ -300,6 +312,7 @@ Two readers work through the same reference separately, without seeing each othe
 | \`tables\` | Tables and charts that are read to get a value |
 | \`steps\` | Equations, in the order they are used |
 | \`conditions\` | Limits of use and requirements, as a comparison |
+| \`curves\` | Results that are a list, such as one value for each distance along a wall. Leave it out when there are none |
 | \`cases\` | Solved examples |
 
 ## Writing a formula
@@ -309,6 +322,9 @@ Two readers work through the same reference separately, without seeing each othe
 - Functions: ${FUNCTION_NAMES.map((f) => `\`${f}\``).join(', ')}. Angles are in radians. \`if(a > b, x, y)\` gives x when a is above b, otherwise y.
 - A table named \`K\` is read with \`K(x)\`, or \`K(x, z)\` when it has one curve for each z.
 - An equation that must be solved by trial gets \`solve\` with two bounds and a tolerance, and \`expression\` is then what must equal zero. Otherwise \`solve\` is \`null\`.
+- Equations that need each other's results get \`solve\` with the same word in \`together\`, and stand directly below each other.
+- \`ceil(x, step)\`, \`floor(x, step)\` and \`round(x, step)\` go to a multiple of the step, for a rule such as "round up to the next 0.5 m". Use them only where the document states the rule.
+- A list in \`curves\` has the form \`{"key": "l1", "id": "S", "name": "Scour depth", "unit": "m", "locator": "p. 3, Eq. 7", "equation": "as printed", "expression": "a*x", "along": {"id": "x", "name": "Distance", "unit": "m", "from": "0", "to": "L", "step": "10"}}\`. An answer for one point of it is named \`S@30\`.
 - A condition is one comparison: \`h/B <= 0.2\`.
 
 Allowed units: ${Object.keys(UNITS).map((u) => `\`${u}\``).join(', ')}. Use \`1\` for a number without a unit.

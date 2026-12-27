@@ -2,6 +2,7 @@ import { ProvenanceTag } from '@/components/ui/Provenance';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
 import type { CalculationResult, FailureCode } from '@/lib/river-training';
+import CurveResultView from './CurveResultView';
 import { showNumber, showQuantity } from './format';
 
 const WHY: Record<FailureCode, string> = { math: 'Arithmetic', 'no-solution': 'No solution', 'outside-table': 'Outside a table', condition: 'A requirement is not met', definition: 'Fault in the method' };
@@ -31,6 +32,7 @@ export default function TraceTable({ result: r }: { result: CalculationResult })
           ))}
         </Table>
       )}
+      {r.status === 'completed' && r.curves.map((c) => <CurveResultView key={c.id} c={c} />)}
       {(r.status === 'completed' || r.status === 'failed') && r.checks.length > 0 && (
         <Table caption="Conditions" columns={['Condition', 'Comparison', 'Outcome', 'Source'].map((label) => ({ label }))}>
           {r.checks.map((c) => <tr key={c.id}><RowHead className="py-2">{c.title}</RowHead><Cell className="type-equation py-2 text-ink">{c.text}</Cell><Cell className="py-2"><Status tone={c.holds ? 'ok' : c.severity === 'stop' ? 'crit' : 'warn'}>{c.holds ? 'Met' : c.severity === 'stop' ? 'Not met, stopped here' : 'Not met'}</Status></Cell><Cell className="type-source py-2">{c.source.locator}</Cell></tr>)}

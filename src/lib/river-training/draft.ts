@@ -4,11 +4,11 @@
  * engine runs, and always has the status "under review".
  */
 import { ExpressionError, evaluate, isIdentifier, isPlainSI, namesIn, parseExpression, tablesIn, unitHint, type Node, type TableReaders } from './expression';
-import { bisect } from './iteration';
+import { MOST_UNKNOWNS, bisect, solveTogether } from './iteration';
 import { checkTable, makeLookup, type Lookup, type LookupTable } from './lookup';
-import type { CalculationStep, ConditionDefinition, MethodologyDefinition, ParameterDefinition, SourceReference } from './types';
+import type { CalculationStep, ConditionDefinition, CurveDefinition, MethodologyDefinition, ParameterDefinition, SourceReference } from './types';
 import { isUnit, type Quantity, type Unit } from './units';
-import type { ReferenceCase } from './verification';
+import { pointId, type ReferenceCase } from './verification';
 
 export interface DraftParameter { key: string; id: string; name: string; unit: Unit; locator: string; min: string; max: string }
 /** A fixed number that the source gives, such as a coefficient. Named, so that its page is on record and it appears in the trace. */
@@ -21,8 +21,11 @@ export interface DraftStep {
   equation: string;
   /** What is calculated. For a solved step, the expression that must equal zero. */
   expression: string;
-  /** Solve for the result by bisection between two bounds. */
-  solve: { low: string; high: string; tolerance: string } | null;
+  /**
+   * Solve for the result between two bounds: by bisection, or together with the other equations that carry the
+   * same mark, when each of them needs the result of another.
+   */
+  solve: { low: string; high: string; tolerance: string; together?: string } | null;
 }
 export interface DraftAxis { name: string; unit: Unit; log: boolean }
 /** A printed table, or a chart read by eye or by marking a picture of it. Used in an expression like a function: k(x) or k(x, z). */
@@ -32,7 +35,11 @@ export interface DraftTable {
   /** One point on each line: x, y or, with two entries, z, x, y. */
   points: string;
   uncertainty: string;
+  /** The same reading error as a number, in the unit of the value. Optional. With it, its effect on the results can be calculated. */
+  error?: string;
 }
+/** A result that is a list: one equation, repeated while one quantity runs from one value to another. */
+export interface DraftCurve { key: string; id: string; name: string; unit: Unit; locator: string; equation: string; expression: string; along: { id: string; name: string; unit: Unit; from: string; to: string; step: string } }
 /** A relation that the source requires (stop) or that limits where its method applies (warn). */
 export interface DraftCondition { key: string; title: string; locator: string; expression: string; severity: 'stop' | 'warn' }
 export interface DraftExpected { id: string; value: string; unit: Unit; tolerance: string; relative: boolean; reason: string }
@@ -48,11 +55,12 @@ export interface MethodDraft {
   steps: DraftStep[];
   tables: DraftTable[];
   conditions: DraftCondition[];
+  curves?: DraftCurve[];
   cases: DraftCase[];
   updatedAt: string;
 }
 
-export const DRAFT_LIMITS = { drafts: 20, parameters: 60, steps: 80, cases: 40, tables: 30, conditions: 40, constants: 60, assumptions: 60, notes: 2000, points: 40_000, text: 300, expression: 1000 } as const;
+export const DRAFT_LIMITS = { drafts: 20, parameters: 60, steps: 80, cases: 40, tables: 30, conditions: 40, constants: 60, assumptions: 60, notes: 2000, points: 40_000, curves: 20, curvePoints: 500, text: 300, expression: 1000 } as const;
 export const emptyDraft = (id: string, title: string, now: string): MethodDraft => ({ id, title, version: '0.1.0', reference: { title: '', authors: '', edition: '', year: '' }, parameters: [], constants: [], assumptions: [], steps: [], tables: [], conditions: [], cases: [], updatedAt: now });
 export const emptyAxis = (): DraftAxis => ({ name: '', unit: '1', log: false });
 
@@ -139,15 +147,26 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
   /** Evaluates and notes every value read from a table on the way. */
   const noting = (into: Lookup[]): TableReaders => Object.fromEntries(tables.map((t) => [t.id, (x: number, z?: number) => { const y = readers[t.id](x, z as number); into.push({ table: t.id, name: t.name, kind: t.kind, locator: t.source.locator, x, z: z ?? null, y }); return y; }]));
 
+  const togetherOf = (s: DraftStep) => s.solve?.together?.trim() ?? '';
   const steps = d.steps.map((s): CalculationStep | null => {
     const where = `Equation for ${s.id || '?'}`;
+    // Equations with the same mark are solved at once. They may read each other's results, so they must stand next to each other.
+    const mark = togetherOf(s), group = mark ? d.steps.filter((x) => togetherOf(x) === mark) : [s], solo = group.length < 2;
+    if (mark && solo) error(where, `No other equation is marked “${mark}”. Solving together needs at least two.`);
+    if (!solo) {
+      const first = d.steps.indexOf(group[0]);
+      if (group.length > MOST_UNKNOWNS) error(where, `At most ${MOST_UNKNOWNS} equations can be solved together.`);
+      if (d.steps.slice(first, first + group.length).some((x) => togetherOf(x) !== mark)) error(where, `Put the equations marked “${mark}” directly below each other.`);
+      if (new Set(group.map((x) => x.id)).size !== group.length) error(where, 'Each equation of a set needs its own unknown.');
+    }
     if (!s.name.trim()) error(where, 'Enter the name of the result.');
     if (!s.locator.trim()) error(where, 'Enter its page and equation number.');
     if (!s.equation.trim()) error(where, 'Enter the equation as printed.');
     const read = (text: string, label: string): Node | null => { try { return parseExpression(text, arity); } catch (e) { if (e instanceof ExpressionError) { error(where, `${label}: ${e.message}`); return null; } throw e; } };
-    const known = { ...units };
+    const known = { ...units }, partners = new Set(group.map((x) => x.id));
+    for (const x of group) if (x !== s) known[x.id] = x.unit;
     const check = (n: Node, own: boolean) => {
-      const missing = namesIn(n).filter((x) => !Object.hasOwn(known, x) && !(own && x === s.id));
+      const missing = namesIn(n).filter((x) => (own ? !Object.hasOwn(known, x) && x !== s.id : !Object.hasOwn(known, x) || (!solo && partners.has(x))));
       for (const x of missing) error(where, `${x} is not an input or an earlier result.`);
       return missing.length === 0;
     };
@@ -156,13 +175,32 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
     const tolerance = s.solve ? toNumber(s.solve.tolerance) : 0;
     if (s.solve && !(tolerance > 0)) error(where, 'Enter a tolerance above zero.');
     let ok = tree !== null && check(tree, s.solve !== null);
-    if (tree && s.solve && !namesIn(tree).includes(s.id)) { error(where, `The expression must contain ${s.id}, the value to solve for.`); ok = false; }
+    if (tree && s.solve && !namesIn(tree).some((x) => partners.has(x))) { error(where, `The expression must contain ${s.id}, the value to solve for.`); ok = false; }
     if (bounds) for (const b of bounds) ok = b !== null && check(b, false) && ok;
     if (tree && ok) { const h = unitHint(tree, { ...known, [s.id]: s.unit }, s.solve ? 'zero' : s.unit, shapes); if (h) hint(where, `${h} This is normal for an empirical equation. Otherwise check the source.`); }
     if (Object.hasOwn(arity, s.id)) error(where, `The name ${s.id} is used twice.`);
     define(where, s.id, s.unit);
     if (!tree || !ok || (s.solve && !(tolerance > 0))) return null;
     if (![tree, ...(bounds ?? [])].every((n) => n === null || usable(n))) return null;
+    if (!solo) {
+      // Every equation of the set is read again here, because each step carries the whole set. The same set always gives the same answer.
+      const quiet = (text: string): Node | null => { try { return parseExpression(text, arity); } catch (e) { if (e instanceof ExpressionError) return null; throw e; } };
+      const set = group.map((x) => ({ f: quiet(x.expression), low: quiet(x.solve!.low), high: quiet(x.solve!.high), tolerance: toNumber(x.solve!.tolerance) }));
+      if (group.length > MOST_UNKNOWNS || set.some((x) => !x.f || !x.low || !x.high || !(x.tolerance > 0) || ![x.f, x.low, x.high].every((n) => usable(n!)))) return null;
+      const reads = [...new Set(set.flatMap((x) => [x.f!, x.low!, x.high!].flatMap(namesIn)))].filter((x) => !partners.has(x)), at = group.indexOf(s);
+      const drawn = tablesIn(tree).map((t) => shapes[t]).filter((t) => t.kind === 'chart');
+      return {
+        id: s.id, title: s.name.trim(), equation: s.equation.trim(), source: cite(s.locator), uses: reads, result: { id: s.id, symbol: s.id, name: s.name.trim(), unit: s.unit },
+        ...(drawn.length && { readFromChart: { uncertainty: drawn.map((t) => t.uncertainty).join('; ') } }),
+        evaluate: (v) => {
+          const values = Object.fromEntries(reads.map((u) => [u, v[u]])), withThese = (x: number[]) => ({ ...values, ...Object.fromEntries(group.map((g, i) => [g.id, x[i]])) });
+          const r = solveTogether(set.map((q) => (x: number[]) => evaluate(q.f!, withThese(x), readers)), set.map((q) => ({ low: evaluate(q.low!, values, readers), high: evaluate(q.high!, values, readers), tolerance: q.tolerance })));
+          const lookups: Lookup[] = [];
+          evaluate(tree, withThese(r.values), noting(lookups));
+          return { value: r.values[at], convergence: r.convergence, lookups };
+        },
+      };
+    }
     const charts = tablesIn(tree).map((t) => shapes[t]).filter((t) => t.kind === 'chart');
     const uses = [...new Set([tree, ...(bounds ?? [])].flatMap((n) => (n ? namesIn(n) : [])))].filter((x) => x !== s.id);
     return {
@@ -196,6 +234,38 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
     return { id: `condition:${c.key}`, title: c.title.trim(), text: c.expression.trim(), source: cite(c.locator), uses, severity: c.severity, holds: (v) => evaluate(tree, Object.fromEntries(uses.map((u) => [u, v[u]])), readers) === 1 };
   });
 
+  const curves = (d.curves ?? []).map((c): CurveDefinition | null => {
+    const where = `List ${c.id || '?'}`, before = problems.length;
+    if (!c.name.trim()) error(where, 'Enter what the list gives.');
+    if (!c.locator.trim()) error(where, 'Enter its page and equation number.');
+    if (!c.equation.trim()) error(where, 'Enter the equation as printed.');
+    if (!c.along.name.trim()) error(where, 'Name the quantity that runs.');
+    if (!isIdentifier(c.along.id)) error(where, 'Enter a symbol for the quantity that runs.');
+    else if (Object.hasOwn(units, c.along.id) || Object.hasOwn(arity, c.along.id)) error(where, `The symbol ${c.along.id} is already used. Choose another for the quantity that runs.`);
+    const read = (text: string, label: string, own: boolean): Node | null => {
+      let n: Node;
+      try { n = parseExpression(text, arity); } catch (e) { if (e instanceof ExpressionError) { error(where, `${label}: ${e.message}`); return null; } throw e; }
+      for (const x of namesIn(n)) if (!Object.hasOwn(units, x) && !(own && x === c.along.id)) error(where, `${label}: ${x} is not an input or a result.`);
+      return n;
+    };
+    const f = read(c.expression, 'Formula', true), from = read(c.along.from, 'From', false), to = read(c.along.to, 'To', false), step = read(c.along.step, 'Step', false);
+    if (f && problems.length === before) { const h = unitHint(f, { ...units, [c.along.id]: c.along.unit }, c.unit, shapes); if (h) hint(where, `${h} This is normal for an empirical equation. Otherwise check the source.`); }
+    const wrong = problems.slice(before).some((p) => p.level === 'error');
+    if (!wrong || !Object.hasOwn(units, c.id)) define(where, c.id, c.unit);
+    if (problems.slice(before).some((p) => p.level === 'error') || !f || !from || !to || !step || ![f, from, to, step].every(usable)) return null;
+    const uses = [...new Set([f, from, to, step].flatMap(namesIn))].filter((x) => x !== c.along.id);
+    return {
+      id: c.id, title: c.name.trim(), equation: c.equation.trim(), source: cite(c.locator), uses, unit: c.unit, along: { symbol: c.along.id, name: c.along.name.trim(), unit: c.along.unit },
+      points: (v) => {
+        const values = Object.fromEntries(uses.map((u) => [u, v[u]])), [a, b, h] = [from, to, step].map((n) => evaluate(n, values, readers));
+        if (!(h > 0) || !(b >= a)) throw new RangeError('A list needs a step above zero, and an end that is not before its start.');
+        const n = Math.floor((b - a) / h + 1e-9) + 1;
+        if (n > DRAFT_LIMITS.curvePoints) throw new RangeError(`The list would hold ${n} values. The most is ${DRAFT_LIMITS.curvePoints}: use a larger step.`);
+        return Array.from({ length: n }, (_, i) => { const x = a + i * h; return { x, y: evaluate(f, { ...values, [c.along.id]: x }, readers) }; });
+      },
+    };
+  });
+
   const cases = d.cases.map((c, i): ReferenceCase | null => {
     const where = c.title.trim() || `Example ${i + 1}`;
     const before = problems.length;
@@ -206,11 +276,13 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
     if (c.expected.length === 0) error(where, 'Add at least one published answer.');
     const expected = c.expected.flatMap((e) => {
       const value = toNumber(e.value), t = toNumber(e.tolerance);
-      if (!d.steps.some((s) => s.id === e.id)) { error(where, `${e.id || 'An answer'} is not a result of this method.`); return []; }
+      // S@30 is the value of the list S where the running quantity is 30.
+      const [list, place] = e.id.split('@'), point = (d.curves ?? []).some((q) => q.id === list) && !Number.isNaN(toNumber(place ?? ''));
+      if (!point && !d.steps.some((s) => s.id === e.id)) { error(where, `${e.id || 'An answer'} is not a result of this method.`); return []; }
       if (Number.isNaN(value)) { error(where, `Enter the published value of ${e.id}.`); return []; }
       if (!(t >= 0)) { error(where, `Enter a tolerance for ${e.id}.`); return []; }
       if (!e.reason.trim()) { error(where, `Explain the tolerance for ${e.id}, for example "printed to two decimals".`); return []; }
-      return [{ resultId: e.id, value, unit: e.unit, tolerance: e.relative ? { relative: t / 100 } : { absolute: t }, toleranceReason: e.reason.trim() }];
+      return [{ resultId: point ? pointId(list, toNumber(place)) : e.id, value, unit: e.unit, tolerance: e.relative ? { relative: t / 100 } : { absolute: t }, toleranceReason: e.reason.trim() }];
     });
     return problems.slice(before).some((p) => p.level === 'error') ? null : { id: c.key, title: c.title.trim(), methodologyId: d.id, source: cite(c.locator), inputs, expected, ...(c.notes.trim() && { notes: [c.notes.trim()] }) };
   });
@@ -221,8 +293,8 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
   return {
     problems,
     cases: cases.filter((c): c is ReferenceCase => c !== null),
-    method: blocked || good.length !== d.steps.length ? null : {
-      id: d.id, version: d.version, title: d.title, status: 'under-review', parameters, steps: [...constants, ...good], tables, assumptions: d.assumptions.map((a) => ({ text: a.text.trim(), source: cite(a.locator) })), conditions: conditions.filter((c): c is ConditionDefinition => c !== null),
+    method: blocked || good.length !== d.steps.length || curves.some((c) => c === null) ? null : {
+      id: d.id, version: d.version, title: d.title, status: 'under-review', parameters, steps: [...constants, ...good], tables, assumptions: d.assumptions.map((a) => ({ text: a.text.trim(), source: cite(a.locator) })), conditions: conditions.filter((c): c is ConditionDefinition => c !== null), ...(curves.length && { curves: curves.filter((c): c is CurveDefinition => c !== null) }),
       reference: { id: doc, title: d.reference.title.trim(), authors: d.reference.authors.trim(), edition: d.reference.edition.trim() || 'not stated', year },
     },
   };
@@ -245,9 +317,10 @@ export function readDraft(x: unknown): MethodDraft | null {
     parameters: list(r.parameters, L.parameters).map((p, i) => ({ key: str(p.key, 100) || `p${i}`, id: str(p.id, 32), name: str(p.name), unit: unit(p.unit), locator: str(p.locator), min: str(p.min, 40), max: str(p.max, 40) })),
     constants: list(r.constants, L.constants).map((c, i) => ({ key: str(c.key, 100) || `n${i}`, id: str(c.id, 32), name: str(c.name), value: str(c.value, 40), unit: unit(c.unit), locator: str(c.locator) })),
     assumptions: list(r.assumptions, L.assumptions).map((a, i) => ({ key: str(a.key, 100) || `a${i}`, text: str(a.text, L.notes), locator: str(a.locator) })),
-    steps: list(r.steps, L.steps).map((s, i) => { const v = rec(s.solve); return { key: str(s.key, 100) || `s${i}`, id: str(s.id, 32), name: str(s.name), unit: unit(s.unit), locator: str(s.locator), equation: str(s.equation, L.expression), expression: str(s.expression, L.expression), solve: s.solve ? { low: str(v.low), high: str(v.high), tolerance: str(v.tolerance, 40) } : null }; }),
-    tables: list(r.tables, L.tables).map((t, i) => { const axis = (x: unknown): DraftAxis => { const a = rec(x); return { name: str(a.name), unit: unit(a.unit), log: a.log === true }; }; return { key: str(t.key, 100) || `t${i}`, id: str(t.id, 32), name: str(t.name), locator: str(t.locator), kind: t.kind === 'chart' ? 'chart' as const : 'table' as const, x: axis(t.x), y: axis(t.y), z: axis(t.z), twoWay: t.twoWay === true, points: str(t.points, L.points), uncertainty: str(t.uncertainty) }; }),
+    steps: list(r.steps, L.steps).map((s, i) => { const v = rec(s.solve); return { key: str(s.key, 100) || `s${i}`, id: str(s.id, 32), name: str(s.name), unit: unit(s.unit), locator: str(s.locator), equation: str(s.equation, L.expression), expression: str(s.expression, L.expression), solve: s.solve ? { low: str(v.low), high: str(v.high), tolerance: str(v.tolerance, 40), ...(str(v.together, 40).trim() && { together: str(v.together, 40) }) } : null }; }),
+    tables: list(r.tables, L.tables).map((t, i) => { const axis = (x: unknown): DraftAxis => { const a = rec(x); return { name: str(a.name), unit: unit(a.unit), log: a.log === true }; }; return { key: str(t.key, 100) || `t${i}`, id: str(t.id, 32), name: str(t.name), locator: str(t.locator), kind: t.kind === 'chart' ? 'chart' as const : 'table' as const, x: axis(t.x), y: axis(t.y), z: axis(t.z), twoWay: t.twoWay === true, points: str(t.points, L.points), uncertainty: str(t.uncertainty), ...(str(t.error, 40).trim() && { error: str(t.error, 40) }) }; }),
     conditions: list(r.conditions, L.conditions).map((c, i) => ({ key: str(c.key, 100) || `k${i}`, title: str(c.title), locator: str(c.locator), expression: str(c.expression, L.expression), severity: c.severity === 'stop' ? 'stop' as const : 'warn' as const })),
+    ...(list(r.curves, L.curves).length && { curves: list(r.curves, L.curves).map((c, i) => { const a = rec(c.along); return { key: str(c.key, 100) || `l${i}`, id: str(c.id, 32), name: str(c.name), unit: unit(c.unit), locator: str(c.locator), equation: str(c.equation, L.expression), expression: str(c.expression, L.expression), along: { id: str(a.id, 32), name: str(a.name), unit: unit(a.unit), from: str(a.from), to: str(a.to), step: str(a.step) } }; }) }),
     cases: list(r.cases, L.cases).map((c, i) => ({
       key: str(c.key, 100) || `c${i}`, title: str(c.title), locator: str(c.locator),
       inputs: Object.fromEntries(Object.entries(rec(c.inputs)).filter(([k]) => isIdentifier(k)).slice(0, L.parameters).map(([k, q]) => [k, { value: str(rec(q).value, 40), unit: unit(rec(q).unit) }])),
@@ -286,13 +359,17 @@ const reads = (s: DraftStep, tables: Record<string, number>): string[] => [s.exp
 /** Puts equations in an order in which each one reads only what is already known, changing as little as possible. */
 export function orderSteps(d: MethodDraft): { ok: true; steps: DraftStep[]; moved: number } | { ok: false; circle: string[] } {
   const tables = Object.fromEntries(d.tables.map((t) => [t.id, t.twoWay ? 2 : 1])), results = new Set(d.steps.map((s) => s.id));
-  const needs = new Map(d.steps.map((s) => [s.key, reads(s, tables).filter((x) => results.has(x))]));
+  // Equations that are solved together move as one, and what they read from each other is not a circle.
+  const set = (s: DraftStep) => { const m = s.solve?.together?.trim(); return m ? d.steps.filter((x) => x.solve?.together?.trim() === m) : [s]; };
+  const needs = new Map(d.steps.map((s) => { const own = set(s), ids = new Set(own.map((x) => x.id)); return [s.key, own.flatMap((x) => reads(x, tables)).filter((x) => results.has(x) && !ids.has(x))]; }));
   const done = new Set<string>(), out: DraftStep[] = [];
   let left = [...d.steps];
   while (left.length) {
     const next = left.find((s) => needs.get(s.key)!.every((x) => done.has(x)));
     if (!next) return { ok: false, circle: left.map((s) => s.id) };
-    out.push(next); done.add(next.id); left = left.filter((s) => s !== next);
+    const now = set(next);
+    for (const s of now) { out.push(s); done.add(s.id); }
+    left = left.filter((s) => !now.includes(s));
   }
   return { ok: true, steps: out, moved: out.filter((s, i) => s !== d.steps[i]).length };
 }
@@ -303,6 +380,7 @@ const essence = (d: MethodDraft) => ({
   tables: d.tables.map(({ id, name, locator, kind, x, y, z, twoWay, points, uncertainty }) => ({ id, name, locator, kind, x, y, z: twoWay ? z : null, points: readPoints(points, twoWay).points, uncertainty })), conditions: d.conditions.map(({ title, locator, expression, severity }) => ({ title, locator, expression, severity })),
   // Left out when empty, so that methods kept before these existed keep their mark.
   ...(d.constants.length && { constants: d.constants.map(({ id, name, value, unit: u, locator }) => ({ id, name, value, unit: u, locator })) }), ...(d.assumptions.length && { assumptions: d.assumptions.map(({ text, locator }) => ({ text, locator })) }),
+  ...(d.curves?.length && { curves: d.curves.map(({ id, name, unit: u, locator, equation, expression, along }) => ({ id, name, unit: u, locator, equation, expression, along })) }),
 });
 /** A short mark that changes when anything that decides the results changes. It finds changes; it is not a security signature. */
 export const fingerprint = (d: MethodDraft): string => shortMark(JSON.stringify(essence(d)));
@@ -317,7 +395,7 @@ export function shortMark(text: string): string {
 export function diffDrafts(from: MethodDraft, to: MethodDraft): string[] {
   const out: string[] = [], a = essence(from), b = essence(to);
   if (JSON.stringify(a.reference) !== JSON.stringify(b.reference)) out.push('The reference document changed.');
-  const lists: Array<[string, Array<{ name: string; body: string }>, Array<{ name: string; body: string }>]> = ([['Input', a.parameters, b.parameters, 'id'], ['Constant', a.constants || [], b.constants || [], 'id'], ['Assumption', a.assumptions || [], b.assumptions || [], 'text'], ['Equation for', a.steps, b.steps, 'id'], ['Table', a.tables, b.tables, 'id'], ['Condition', a.conditions, b.conditions, 'title']] as const)
+  const lists: Array<[string, Array<{ name: string; body: string }>, Array<{ name: string; body: string }>]> = ([['Input', a.parameters, b.parameters, 'id'], ['Constant', a.constants || [], b.constants || [], 'id'], ['Assumption', a.assumptions || [], b.assumptions || [], 'text'], ['Equation for', a.steps, b.steps, 'id'], ['Table', a.tables, b.tables, 'id'], ['List', a.curves || [], b.curves || [], 'id'], ['Condition', a.conditions, b.conditions, 'title']] as const)
     .map(([what, x, y, key]) => { const flat = (l: readonly object[]) => l.map((i) => ({ name: String((i as Record<string, unknown>)[key]), body: JSON.stringify(i) })); return [what, flat(x), flat(y)]; });
   for (const [what, x, y] of lists) {
     for (const i of y) { const old = x.find((o) => o.name === i.name); if (!old) out.push(`${what} ${i.name} added.`); else if (old.body !== i.body) out.push(`${what} ${i.name} changed.`); }

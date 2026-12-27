@@ -13,7 +13,7 @@ import TraceTable from '@/features/river-training/TraceTable';
 import { downloadText } from '@/lib/download';
 import { toCsv } from '@/lib/datasets/csv';
 import { HYDRAULIC_CASES, HYDRAULIC_METHODS } from '@/lib/hydraulics/hds4';
-import { REFERENCE_CASES, compileDraft, RIVER_TRAINING_METHODOLOGY, runCalculation, summarise, verifyCase, type CaseReport, type Comparison, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
+import { REFERENCE_CASES, compileDraft, RIVER_TRAINING_METHODOLOGY, publishedSuites, runCalculation, summarise, verifyCase, type CaseReport, type Comparison, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
 import { SELF_TEST_CASES, SELF_TEST_METHOD } from '@/lib/river-training/selfTest';
 import { cn } from '@/lib/cn';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
@@ -23,6 +23,7 @@ interface Suite { id: string; title: string; about: string; methods: Methodology
 const BUILT_IN: Suite[] = [
   { id: 'rtw', title: 'River training works', about: 'The professor’s methodology', methods: [RIVER_TRAINING_METHODOLOGY], cases: REFERENCE_CASES },
   { id: 'hds4', title: 'Open-channel hydraulics', about: 'Published examples, FHWA HDS-4 (2001)', methods: HYDRAULIC_METHODS, cases: HYDRAULIC_CASES },
+  { id: 'cwc', title: 'Spurs and aprons, published', about: 'CWC handbook, 2012. Not known to be the professor’s method', methods: publishedSuites.map((s) => s.method), cases: publishedSuites.flatMap((s) => s.cases.map((c) => ({ ...c, id: `${s.method.id}:${c.id}` }))) },
   { id: 'engine', title: 'Calculation engine', about: 'Rectangle arithmetic, not engineering', methods: [SELF_TEST_METHOD], cases: SELF_TEST_CASES },
 ];
 const methodOf = (s: Suite, c: ReferenceCase) => s.methods.find((m) => m.id === c.methodologyId)!;

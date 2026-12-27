@@ -12,7 +12,7 @@ import { readNote } from '@/features/research/notesStore';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { detectEvents, HOLD_READINGS } from '@/lib/events/detect';
 import { DEMO_BOOK, ruleBook } from '@/lib/rules/rules';
-import { distance, nearestOnPath, parseLatLng, pointAlong } from '@/lib/geo/geodesy';
+import { distance, nearestOnPath, parseLatLng, pointAlong, sphereDistance, type LngLat } from '@/lib/geo/geodesy';
 import { readGeoJSON } from '@/lib/geo/geojson';
 import { depthClass } from '@/lib/reach/depthScale';
 import { spurAxis, spurGeometry, type Spur } from '@/lib/reach/spur';
@@ -183,6 +183,12 @@ describe('scenario comparison', () => {
 
 describe('library', () => {
   it('every equation has a source and a place it is used', () => { for (const e of EQUATIONS) { expect(e.source.length).toBeGreaterThan(5); expect(e.usedIn.length).toBeGreaterThan(0); } });
+  it('the register names the formula that the map really uses', () => {
+    const e = EQUATIONS.find((x) => x.id === 'geo')!, p: LngLat = [83, 25.3], q: LngLat = [83, 26.3];
+    // Along a meridian the ellipsoid and the sphere differ by a third of a kilometre here, so the two cannot be confused.
+    expect(Math.abs(distance(p, q) - sphereDistance(p, q))).toBeGreaterThan(300);
+    expect(e.equation).toContain('Vincenty'); expect(e.source).toContain('Survey Review');
+  });
   it('refuses damaged notes', () => {
     const n = { id: '1', title: 'T', source: '', text: '', tag: 'question', updatedAt: '2026-01-01' };
     expect(readNote(n)).toEqual(n);

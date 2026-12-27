@@ -83,6 +83,22 @@ export interface ConditionDefinition {
   holds: (v: Values) => boolean;
 }
 
+/**
+ * A result that is a list and not one number, such as the depth of scour along a wall or the place of each spur.
+ * It is worked out after the last step. No step can read it.
+ */
+export interface CurveDefinition {
+  id: string;
+  title: string;
+  /** Equation as printed in the source. */
+  equation: string;
+  source: SourceReference;
+  uses: readonly string[];
+  along: { symbol: string; name: string; unit: Unit };
+  unit: Unit;
+  points: (v: Values) => Array<{ x: number; y: number }>;
+}
+
 export interface MethodologyDefinition {
   id: string;
   /** Version of our implementation. Changes whenever a step, coefficient or limit changes. */
@@ -94,6 +110,7 @@ export interface MethodologyDefinition {
   steps: readonly CalculationStep[];
   tables?: readonly LookupTable[];
   conditions?: readonly ConditionDefinition[];
+  curves?: readonly CurveDefinition[];
   /** What the source takes for granted. Reported, not calculated. */
   assumptions?: readonly { text: string; source: SourceReference }[];
 }

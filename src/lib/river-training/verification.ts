@@ -48,6 +48,9 @@ export interface CaseReport {
   comparisons: Comparison[];
 }
 
+/** Names one point of a list, for example S@30. The place is rounded to nine digits so that 0.1 + 0.2 is 0.3. */
+export const pointId = (list: string, x: number) => `${list}@${Number(x.toPrecision(9))}`;
+
 export function compare(e: ExpectedValue, actual: Quantity | undefined): Comparison {
   const { absolute, relative } = e.tolerance;
   if (absolute === undefined && relative === undefined) throw new Error(`${e.resultId}: a tolerance is required.`);
@@ -76,6 +79,7 @@ export function verifyCase(m: MethodologyDefinition, c: ReferenceCase): CaseRepo
   if (run.status === 'invalid-input') return { ...base, outcome: 'failed', message: run.issues.map((i) => i.message).join(' '), comparisons: [] };
 
   const outputs: Record<string, Quantity> = Object.fromEntries(run.trace.map((t) => [t.result.id, { value: t.result.value, unit: t.result.unit }]));
+  if (run.status === 'completed') for (const l of run.curves) for (const p of l.points) outputs[pointId(l.id, p.x)] = { value: p.y, unit: l.unit };
   const comparisons = c.expected.map((e) => compare(e, outputs[e.resultId]));
   return {
     ...base,

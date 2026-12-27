@@ -4,7 +4,8 @@
  */
 export type Dimension =
   | 'dimensionless' | 'length' | 'area' | 'volume' | 'velocity' | 'discharge'
-  | 'unitDischarge' | 'density' | 'time' | 'angle' | 'roughness';
+  | 'unitDischarge' | 'density' | 'time' | 'angle' | 'roughness'
+  | 'mass' | 'acceleration' | 'force' | 'lineForce' | 'stress' | 'unitWeight' | 'viscosity' | 'chezy';
 
 interface UnitDefinition {
   dimension: Dimension;
@@ -40,6 +41,20 @@ export const UNITS = {
   h: { dimension: 'time', toSI: 3600 },
   day: { dimension: 'time', toSI: 86400 },
   's/m^(1/3)': { dimension: 'roughness', toSI: 1 },
+  'm^(1/2)/s': { dimension: 'chezy', toSI: 1 },
+  kg: { dimension: 'mass', toSI: 1 },
+  t: { dimension: 'mass', toSI: 1000 },
+  lb: { dimension: 'mass', toSI: LB },
+  'm/s²': { dimension: 'acceleration', toSI: 1 },
+  'ft/s²': { dimension: 'acceleration', toSI: FT },
+  N: { dimension: 'force', toSI: 1 },
+  kN: { dimension: 'force', toSI: 1000 },
+  'kN/m': { dimension: 'lineForce', toSI: 1000 },
+  'N/m²': { dimension: 'stress', toSI: 1 },
+  'kN/m²': { dimension: 'stress', toSI: 1000 },
+  'N/m³': { dimension: 'unitWeight', toSI: 1 },
+  'kN/m³': { dimension: 'unitWeight', toSI: 1000 },
+  'm²/s': { dimension: 'viscosity', toSI: 1 },
   rad: { dimension: 'angle', toSI: 1 },
   '°': { dimension: 'angle', toSI: Math.PI / 180 },
 } as const satisfies Record<string, UnitDefinition>;

@@ -23,7 +23,7 @@ RIVERSIGHT should look like a river surveyor's instrument, not a dashboard templ
 ## Layout
 
 - `Workspace` gives each page its title, data statement and toolbar. `Pane` and `PaneGrid` dock its parts edge to edge, with
-  one-pixel rules and no gaps. Cards (`Panel`) remain only in the list of sample alerts.
+  one-pixel rules and no gaps. There are no cards.
 - `Split` puts two panes side by side with a border the user can drag, or move with the arrow keys. Sizes are saved with the layout.
 - The timeline appears below the workspace when the 90-day record is on and the page has readings. It is the only place to
   choose the range and the clock.

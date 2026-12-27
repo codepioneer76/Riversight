@@ -21,6 +21,8 @@ export interface TraceEntry {
 export interface CheckEntry { id: string; title: string; text: string; source: SourceReference; severity: 'stop' | 'warn'; holds: boolean }
 /** Why a calculation stopped. `math` covers division by zero, roots of negative numbers and overflow. */
 export type FailureCode = 'math' | 'no-solution' | 'outside-table' | 'condition' | 'definition';
+/** A result that is a list. Every point was calculated; none is interpolated. */
+export interface CurveResult { id: string; title: string; equation: string; source: SourceReference; along: { symbol: string; name: string; unit: Unit }; unit: Unit; inputs: Array<{ id: string; symbol: string; value: number; unit: Unit }>; points: Array<{ x: number; y: number }> }
 export interface Failure { stepId: string; code: FailureCode; message: string }
 
 interface RunIdentity { methodologyId: string; methodologyVersion: string }
@@ -29,7 +31,7 @@ export type CalculationResult = RunIdentity & (
   | { status: 'awaiting-methodology'; issues: Issue[]; trace: [] }
   | { status: 'invalid-input'; issues: Issue[]; trace: [] }
   | { status: 'failed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; failure: Failure }
-  | { status: 'completed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; outputs: Record<string, Quantity> }
+  | { status: 'completed'; issues: Issue[]; trace: TraceEntry[]; checks: CheckEntry[]; outputs: Record<string, Quantity>; curves: CurveResult[] }
 );
 
 export class MethodologyDefinitionError extends Error {}
@@ -72,6 +74,12 @@ export function checkDefinition(m: MethodologyDefinition): void {
     if (c.uses.length === 0) fail(`condition "${c.id}" uses no value.`);
     for (const u of c.uses) if (!known.has(u)) fail(`condition "${c.id}" uses "${u}", which is not known.`);
   }
+  for (const c of m.curves ?? []) {
+    cite(c.source, `list "${c.id}"`);
+    if (!c.equation.trim()) fail(`list "${c.id}" has no equation text.`);
+    for (const u of c.uses) if (!known.has(u)) fail(`list "${c.id}" uses "${u}", which is not known.`);
+  }
+  for (const c of m.curves ?? []) define(c.id);
 }
 
 /** Gives a step only the values it declared, so the trace always shows every input. */
@@ -145,5 +153,12 @@ export function runCalculation(m: MethodologyDefinition, inputs: Readonly<Record
     const broken = checkConditions();
     if (broken) return broken;
   }
-  return { ...identity, status: 'completed', issues, trace, checks, outputs };
+  const curves: CurveResult[] = [];
+  for (const c of m.curves ?? []) {
+    let points: CurveResult['points'];
+    try { points = c.points(scopedValues(c, values)); } catch (e) { return stopped(c.id, e instanceof LookupError ? 'outside-table' : e instanceof RangeError ? 'no-solution' : 'definition', e instanceof Error ? e.message : 'The list could not be calculated.'); }
+    if (points.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return stopped(c.id, 'math', 'The list holds a value that is not a finite number.');
+    curves.push({ id: c.id, title: c.title, equation: c.equation, source: c.source, along: c.along, unit: c.unit, inputs: c.uses.map((id) => ({ id, value: values[id], ...labels.get(id)! })), points });
+  }
+  return { ...identity, status: 'completed', issues, trace, checks, outputs, curves };
 }

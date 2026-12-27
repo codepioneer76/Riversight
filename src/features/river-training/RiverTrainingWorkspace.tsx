@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { BookOpenCheck, Calculator, ClipboardList, Download, Files, FileText, GitCompareArrows, GraduationCap, History, Plus, Ruler, ShieldCheck, Trash2, Upload, Wrench } from 'lucide-react';
+import { BookOpen, BookOpenCheck, Calculator, ClipboardList, Download, Files, FileText, GitCompareArrows, GraduationCap, History, Plus, Ruler, ShieldCheck, Trash2, Upload, Wrench } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import Loading from '@/components/brand/Loading';
 import Button from '@/components/ui/Button';
+import { ProvenanceTag } from '@/components/ui/Provenance';
 import Split from '@/components/ui/Split';
 import { OFFICIAL, addDraft, removeDraft, selectMethod, useMethods } from '@/data/methodStore';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -12,7 +13,7 @@ import { cn } from '@/lib/cn';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText, fileName } from '@/lib/download';
 import { toHtml, toMarkdown } from '@/lib/report/document';
-import { DRAFT_LIMITS, emptyDraft, exportDraft, fingerprint, importDraft, practiceDraft, summarise, verificationDocument, verificationRows, verifyCase, type MethodDraft } from '@/lib/river-training';
+import { DRAFT_LIMITS, PUBLISHED, PUBLISHED_NOTICE, emptyDraft, exportDraft, fingerprint, importDraft, isPublished, practiceDraft, summarise, verificationDocument, verificationRows, verifyCase, type MethodDraft } from '@/lib/river-training';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import CalculatePanel, { useCaseRun } from './CalculatePanel';
@@ -22,6 +23,7 @@ import ExtractionPanel from './ExtractionPanel';
 import MethodEditor from './MethodEditor';
 import MethodPanel from './MethodPanel';
 import Readiness from './Readiness';
+import ReferencePane from './ReferencePane';
 import ReportPanel from './ReportPanel';
 import RunsPanel from './RunsPanel';
 import ScenarioBar from './ScenarioBar';
@@ -56,7 +58,7 @@ export default function RiverTrainingWorkspace() {
 function Studio() {
   const { scenarios, activeId, problem } = useSyncExternalStore(scenarioStore.subscribe, scenarioStore.getSnapshot, scenarioStore.getServerSnapshot);
   const asked = useSearchParams().get('case');
-  const [stage, setStage] = useState<Stage>(asked ? 'data' : 'method');
+  const [stage, setStage] = useState<Stage>(asked ? 'data' : 'method'), [pages, setPages] = useState(false);
   const book = useMethods();
   const { method, draft, cases, problems } = book.active;
   useEffect(() => { if (asked && scenarioStore.getSnapshot().scenarios.some((s) => s.id === asked)) scenarioStore.select(asked); }, [asked]);
@@ -88,8 +90,9 @@ function Studio() {
   };
 
   return (
-    <Workspace title={TITLE} data={DATA} fill toolbar={<MethodBar drafts={book.drafts} activeId={book.activeId} draft={draft} onNew={() => setStage('method')} />}>
+    <Workspace title={TITLE} data={DATA} fill toolbar={<MethodBar drafts={book.drafts} activeId={book.activeId} draft={draft} onNew={() => setStage('method')} pages={pages} onPages={() => setPages(!pages)} />}>
       <Readiness active={book.active} reports={reports} />
+      {draft && isPublished(draft) && <p className="type-caption border-b border-line bg-chrome px-4 py-2 text-ink-2"><ProvenanceTag kind="unverified" className="mr-2">Not the assignment.</ProvenanceTag>{PUBLISHED_NOTICE}</p>}
       {problem && <p role="alert" className="type-warning border-b border-line px-4 py-2 text-crit">{problem}</p>}
       <Split id="studio-rail" label="Width of the stage list" axis="x" sized="before" initial={172} min={140} max={340}
         before={
@@ -100,7 +103,7 @@ function Studio() {
               </button></li>))}</ul>
           </nav>
         }
-        after={<div className="flex-1 overflow-y-auto bg-surface">{stage !== 'read' && stage !== 'method' && stage !== 'layout' && stage !== 'engine' && stage !== 'verify' && stage !== 'runs' && <div className="border-b border-line bg-chrome px-4 py-3"><ScenarioBar scenarios={scenarios} active={scenario} /></div>}<div key={stage} className="animate-reveal">{content[stage]}</div></div>} />
+        after={((main: ReactNode) => (pages ? <Split id="studio-pages" label="Width of the reference pages" axis="x" sized="after" initial={520} min={320} max={1100} before={main} after={<ReferencePane draft={draft} />} /> : main))(<div className="flex-1 overflow-y-auto bg-surface">{stage !== 'read' && stage !== 'method' && stage !== 'layout' && stage !== 'engine' && stage !== 'verify' && stage !== 'runs' && <div className="border-b border-line bg-chrome px-4 py-3"><ScenarioBar scenarios={scenarios} active={scenario} /></div>}<div key={stage} className="animate-reveal">{content[stage]}</div></div>)} />
       <Inspector title={draft?.title ?? 'River training works design'} subtitle={draft ? `Your method, version ${draft.version}` : 'The professor’s method'}>
         {draft && <InspectorSection title="Problems">{problems.length === 0 ? <p className="type-body text-ink-2">None. The method can run.</p> : <ul className="type-caption space-y-2">{problems.slice(0, 30).map((p, i) => <li key={i} className={cn('border-l-2 pl-2.5', p.level === 'error' ? 'border-crit' : 'border-warn')}><strong className="font-semibold text-ink">{p.where}.</strong> <span className="text-ink-2">{p.message}</span></li>)}</ul>}</InspectorSection>}
         {result?.status === 'completed' && scenario && <InspectorSection title={`Results for ${scenario.name}`}><PropertyList items={result.trace.map((t) => [t.result.name, showNumber(Number(t.result.value.toPrecision(5))), t.result.unit === '1' ? undefined : t.result.unit])} /></InspectorSection>}
@@ -112,7 +115,7 @@ function Studio() {
 }
 const Pad = ({ children }: { children: ReactNode }) => <div className="p-4 lg:p-5">{children}</div>;
 
-function MethodBar({ drafts, activeId, draft, onNew }: { drafts: MethodDraft[]; activeId: string; draft: MethodDraft | null; onNew: () => void }) {
+function MethodBar({ drafts, activeId, draft, onNew, pages, onPages }: { drafts: MethodDraft[]; activeId: string; draft: MethodDraft | null; onNew: () => void; pages: boolean; onPages: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -131,7 +134,9 @@ function MethodBar({ drafts, activeId, draft, onNew }: { drafts: MethodDraft[]; 
       <Button variant={drafts.length ? 'secondary' : 'primary'} onClick={() => { const [id, now] = stamp(); add(emptyDraft(id, `Method ${drafts.length + 1}`, now)); }}><Plus size={15} aria-hidden />New method</Button>
       <Button onClick={() => { const [id, now] = stamp(); add(practiceDraft(id, now)); }} title="Rectangle arithmetic, to learn the editor"><GraduationCap size={15} aria-hidden />Practice</Button>
       <Button aria-label="Import method" title="Import method" className="px-2.5" onClick={() => file.current?.click()}><Upload size={15} /></Button>
+      <select aria-label="Load a published method" title="Real documents with printed answers. None is known to be the professor’s method" value="" onChange={(e) => { const make = PUBLISHED[Number(e.target.value)], [id] = stamp(); if (make) add(make(id)); }} className="type-td h-9 max-w-52 rounded-control border border-line-strong bg-canvas px-2 text-ink"><option value="">Published method…</option>{PUBLISHED.map((make, i) => <option key={i} value={i}>{make().title}</option>)}</select>
       <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Method file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <Button aria-pressed={pages} onClick={onPages} title="Show the document beside the form"><BookOpen size={15} aria-hidden />Reference pages</Button>
       {draft && <Button aria-label="Export method" title="Export method" className="px-2.5" onClick={() => downloadText(fileName(draft.title, 'json'), exportDraft(draft), 'application/json')}><Download size={15} /></Button>}
       {draft && (confirming ? <><Button variant="danger" onClick={() => { removeDraft(draft.id); setConfirming(false); }}>Delete method</Button><Button onClick={() => setConfirming(false)}>Keep it</Button></> : <Button variant="danger" aria-label="Delete method" title="Delete method" className="px-2.5" onClick={() => setConfirming(true)}><Trash2 size={15} /></Button>)}
       {message && <p role="alert" className="type-caption basis-full text-crit">{message}</p>}

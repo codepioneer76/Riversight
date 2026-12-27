@@ -1,6 +1,7 @@
 /** Built from the methods themselves, so the register cannot disagree with what the program calculates. */
 import { AR_ORDER, HOLT } from '@/lib/analysis/forecast';
 import { HDS4, HYDRAULIC_METHODS } from '@/lib/hydraulics/hds4';
+import { publishedSuites } from '@/lib/river-training';
 
 export interface EquationEntry { id: string; title: string; equation: string; result: string; unit: string; source: string; usedIn: string[] }
 
@@ -12,7 +13,13 @@ export const EQUATIONS: EquationEntry[] = (() => {
     else out.push({ id: `${m.id}:${s.id}`, title: s.title, equation: s.equation, result: s.result.name, unit: s.result.unit === '1' ? 'none' : s.result.unit, source: `${s.source.documentId}, ${s.source.locator}`, usedIn: [m.title] });
   }
   const own = (id: string, title: string, equation: string, result: string, unit: string, source: string, usedIn: string) => out.push({ id, title, equation, result, unit, source, usedIn: [usedIn] });
-  own('geo', 'Distance on a sphere', 'haversine, mean Earth radius 6 371 008.8 m', 'Distance', 'm', 'Spherical geometry; IUGG mean radius', 'GIS studio');
+  for (const { method: m } of publishedSuites) for (const s of m.steps) if (s.uses.length) {
+    const same = out.find((e) => e.equation === s.equation && e.title === s.title);
+    if (same) same.usedIn.push(m.title);
+    else out.push({ id: `${m.id}:${s.id}`, title: s.title, equation: s.equation, result: s.result.name, unit: s.result.unit === '1' ? 'none' : s.result.unit, source: `CWC handbook 2012, ${s.source.locator}. Not known to be the professor’s method`, usedIn: [m.title] });
+  }
+  own('geo', 'Distance on the ellipsoid', 'inverse formula of Vincenty on WGS 84; on a sphere (haversine) only for places almost opposite each other', 'Distance', 'm', 'T. Vincenty, Survey Review 23, 1975, pp. 88–93', 'GIS studio');
+  own('geo-area', 'Area on the map', 'planar area on the authalic sphere of WGS 84, in a cylindrical equal-area projection', 'Area', 'm²', 'Snyder, USGS Professional Paper 1395, 1987, eqs. 3-11 to 3-13', 'GIS studio');
   own('section', 'Area under a water level', 'A = Σ of trapezoids between survey points', 'Flow area', 'm²', 'Plane geometry', 'Bathymetric lab');
   own('load', 'Suspended load', 'Load = C·Q / 1000', 'Load', 'kg/s', 'Unit conversion', 'Sediment');
   own('d50', 'Grain size at a percentage', 'linear in log(size) between sieves', 'Dₙ', 'mm', 'Interpolation, no extrapolation', 'Sediment');
@@ -29,6 +36,7 @@ export interface SourceEntry { title: string; detail: string; use: string; link?
 export const SOURCES: SourceEntry[] = [
   { title: 'River training works design methodology', detail: 'To be supplied by the supervising professor', use: 'The main research objective. Nothing is calculated without it.', status: 'missing' },
   { title: HDS4.title, detail: `${HDS4.authors}, ${HDS4.edition}`, use: 'Hydraulics calculators and four verification examples. Read by automatic text extraction, so check against the printed page. A fourth edition (FHWA-NHI-08-090, 2008) has replaced this one.', link: 'https://rosap.ntl.bts.gov/view/dot/49977', status: 'used' },
+  { title: 'Handbook for Flood Protection, Anti Erosion & River Training Works', detail: 'Central Water Commission, New Delhi, June 2012', use: 'Two worked examples, spur and bank revetment, that rehearse the design studio. Read as text; nobody has compared them with the printed page. Not known to be the professor’s method.', link: 'https://www.nwm.gov.in/sites/default/files/waterwiki/8.pdf', status: 'used' },
   { title: 'OpenStreetMap', detail: '© OpenStreetMap contributors, Open Database License', use: 'Background map, and the river centreline traced from it by hand (50 to 100 m accuracy).', link: 'https://www.openstreetmap.org/copyright', status: 'used' },
   { title: 'RFC 7946, The GeoJSON Format', detail: 'IETF, 2016', use: 'Map import and export.', link: 'https://www.rfc-editor.org/rfc/rfc7946', status: 'used' },
 ];

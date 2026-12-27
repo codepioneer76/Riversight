@@ -21,6 +21,8 @@ const policy = {
   'img-src': `'self' data: blob: https://tile.openstreetmap.org https://basemaps.cartocdn.com${ownTiles()}`,
   'font-src': "'self'",
   'connect-src': `'self'${dev ? ' ws:' : ''}`,
+  // The studio shows the user's own PDF beside the entry form. The file never leaves the browser.
+  'frame-src': "'self' blob:",
   'object-src': "'none'",
   'base-uri': "'self'",
   'form-action': "'self'",

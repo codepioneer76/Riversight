@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { DRAFT_LIMITS, UNITS, dimensionOf, orderSteps, unitsFor, type DraftCase, type DraftCondition, type DraftParameter, type DraftProblem, type DraftStep, type MethodDraft, type Unit } from '@/lib/river-training';
 import { FUNCTION_NAMES } from '@/lib/river-training/expression';
 import { AssumptionsPane, ConstantsPane } from './ConstantsEditor';
+import CurvesPane from './CurvesEditor';
 import MethodGraph from './MethodGraph';
 import MethodVersions from './MethodVersions';
 import TableEditor from './TableEditor';
@@ -71,6 +72,7 @@ export default function MethodEditor({ draft: d, problems }: { draft: MethodDraf
         <p className="type-caption border-t border-line px-4 py-2.5 text-ink-2">Write every multiplication with *, powers with ^, and brackets where the print shows a fraction bar. Functions: {FUNCTION_NAMES.join(', ')}.{d.tables.some((t) => t.id) && ` Tables: ${d.tables.filter((t) => t.id).map((t) => `${t.id}(${t.twoWay ? `${t.x.name || 'across'}, ${t.z.name || 'curve'}` : t.x.name || 'across'})`).join('; ')}.`} Example: if(x &gt; 2, a, b).</p>
         <Problems list={about('Equations')} className="px-4 pb-3" />
       </Pane>
+      <CurvesPane draft={d} about={about} set={set} />
       <AssumptionsPane draft={d} about={about} set={set} />
       <Pane title="Conditions" note="Requirements, and limits of where the method applies" pad={false} actions={<Button className="h-8" disabled={d.conditions.length >= DRAFT_LIMITS.conditions || !(d.parameters.length + d.steps.length)} onClick={() => set({ conditions: [...d.conditions, { key: crypto.randomUUID(), title: '', locator: '', expression: '', severity: 'warn' }] })}><Plus size={14} aria-hidden />Add condition</Button>}>
         {d.conditions.length === 0 ? <p className="type-body p-4 text-ink-2">Add what the reference requires between values, for example a ratio that must stay below a limit. Each condition is checked as soon as its values are known.</p>
@@ -108,6 +110,7 @@ function StepRow({ step: s, index, count, active, problems, onChange, onMove, on
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <label className="type-meta flex h-8 items-center gap-2 text-ink-2"><input type="checkbox" checked={s.solve !== null} onChange={(e) => onChange({ solve: e.target.checked ? { low: '', high: '', tolerance: '' } : null })} className="size-4 accent-(--rs-accent)" />Solve by iteration</label>
           {s.solve && (['low', 'high', 'tolerance'] as const).map((k) => <Labelled key={k} text={{ low: 'Between', high: 'and', tolerance: 'Tolerance' }[k]} className="w-28"><input maxLength={300} value={s.solve![k]} onChange={(e) => onChange({ solve: { ...s.solve!, [k]: e.target.value } })} className={small} /></Labelled>)}
+          {s.solve && <Labelled text="Together with equations marked" className="w-52"><input maxLength={40} placeholder="Leave empty to solve alone" value={s.solve.together ?? ''} onChange={(e) => onChange({ solve: { low: s.solve!.low, high: s.solve!.high, tolerance: s.solve!.tolerance, ...(e.target.value && { together: e.target.value }) } })} className={small} /></Labelled>}
         </div>
         <Problems list={problems} />
       </div>
@@ -137,9 +140,9 @@ function CaseRow({ draft: d, c, problems, onChange, onRemove }: { draft: MethodD
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div><p className="type-th mb-1 text-ink-muted">Given</p><div className="space-y-1.5">{d.parameters.filter((p) => p.id).map((p) => { const q = c.inputs[p.id] ?? { value: '', unit: p.unit }; return <div key={p.key} className="grid grid-cols-[3.5rem_1fr_6.5rem] items-center gap-2"><span className="type-td font-semibold text-ink">{p.id}</span><input aria-label={`${c.title}, ${p.id}`} inputMode="decimal" maxLength={40} value={q.value} onChange={(e) => onChange({ inputs: { ...c.inputs, [p.id]: { ...q, value: e.target.value } } })} className={small} /><UnitSelect label={`${c.title}, unit of ${p.id}`} units={unitsFor(dimensionOf(p.unit))} value={q.unit} onChange={(unit) => onChange({ inputs: { ...c.inputs, [p.id]: { ...q, unit } } })} /></div>; })}</div></div>
         <div><p className="type-th mb-1 text-ink-muted">Published answers, intermediate ones too</p>
-          <div className="space-y-1.5">{c.expected.map((e, i) => { const s = d.steps.find((x) => x.id === e.id); return (
+          <div className="space-y-1.5">{c.expected.map((e, i) => { const [list, place] = e.id.split('@'), curve = d.curves?.find((x) => x.id === list), s = curve ?? d.steps.find((x) => x.id === e.id); return (
             <div key={i} className="grid grid-cols-[5rem_1fr_5.5rem] items-center gap-2 border-l-2 border-line pl-2.5 sm:grid-cols-[5rem_1fr_5.5rem_5rem_4.5rem_2rem]">
-              <select aria-label="Result" value={e.id} onChange={(x) => expect(i, { id: x.target.value, unit: d.steps.find((y) => y.id === x.target.value)?.unit ?? e.unit })} className={small}><option value="">Choose</option>{d.steps.filter((x) => x.id).map((x) => <option key={x.key} value={x.id}>{x.id}</option>)}</select>
+              <span className="block"><select aria-label="Result" value={curve ? `${list}@` : e.id} onChange={(x) => { const id = x.target.value; expect(i, { id, unit: [...d.steps, ...(d.curves ?? [])].find((y) => y.id === id.replace('@', ''))?.unit ?? e.unit }); }} className={small}><option value="">Choose</option>{d.steps.filter((x) => x.id).map((x) => <option key={x.key} value={x.id}>{x.id}</option>)}{d.curves?.filter((x) => x.id).map((x) => <option key={x.key} value={`${x.id}@`}>{x.id} at …</option>)}</select>{curve && <input aria-label={`${curve.along.name || 'Place'} of the answer`} placeholder={curve.along.id || 'at'} inputMode="decimal" maxLength={30} value={place ?? ''} onChange={(x) => expect(i, { id: `${list}@${x.target.value.trim()}` })} className={cn(small, 'mt-1')} />}</span>
               <input aria-label={`Published ${e.id}`} inputMode="decimal" maxLength={40} value={e.value} onChange={(x) => expect(i, { value: x.target.value })} className={small} />
               <UnitSelect label={`Unit of published ${e.id}`} units={s ? unitsFor(dimensionOf(s.unit)) : ALL_UNITS} value={e.unit} onChange={(unit) => expect(i, { unit })} />
               <input aria-label={`Tolerance for ${e.id}`} placeholder="Within" inputMode="decimal" maxLength={40} value={e.tolerance} onChange={(x) => expect(i, { tolerance: x.target.value })} className={small} />

@@ -14,7 +14,14 @@ const FUNCTIONS: Record<string, [min: number, max: number, f: (...x: number[]) =
   sqrt: [1, 1, Math.sqrt], abs: [1, 1, Math.abs], exp: [1, 1, Math.exp], ln: [1, 1, Math.log], log10: [1, 1, Math.log10],
   sin: [1, 1, Math.sin], cos: [1, 1, Math.cos], tan: [1, 1, Math.tan], asin: [1, 1, Math.asin], acos: [1, 1, Math.acos], atan: [1, 1, Math.atan],
   min: [2, 8, Math.min], max: [2, 8, Math.max], if: [3, 3, (c, a, b) => (c ? a : b)],
+  // To the next, the previous or the nearest whole number, or multiple of a step: ceil(33.04, 1.5) is 34.5.
+  ceil: [1, 2, (x, step = 1) => toStep(x, step, Math.ceil)], floor: [1, 2, (x, step = 1) => toStep(x, step, Math.floor)], round: [1, 2, (x, step = 1) => toStep(x, step, Math.round)],
 };
+/** A quotient that is whole apart from the last binary digits counts as whole, so that ceil(0.6, 0.2) stays 0.6. */
+function toStep(x: number, step: number, way: (v: number) => number): number {
+  const q = x / step, whole = Math.round(q);
+  return step > 0 ? (Math.abs(q - whole) <= 1e-9 * Math.max(1, Math.abs(q)) ? whole : way(q)) * step : NaN;
+}
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 export const RESERVED = new Set([...FUNCTION_NAMES, 'pi']);
 export const isIdentifier = (s: string) => /^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(s) && !RESERVED.has(s);
@@ -114,6 +121,7 @@ export function evaluate(n: Node, v: Readonly<Record<string, number>>, tables: T
 type Powers = readonly [number, number, number];
 const POWERS: Record<Dimension, Powers> = {
   dimensionless: [0, 0, 0], angle: [0, 0, 0], length: [1, 0, 0], area: [2, 0, 0], volume: [3, 0, 0], velocity: [1, -1, 0], discharge: [3, -1, 0], unitDischarge: [2, -1, 0], density: [-3, 0, 1], time: [0, 1, 0], roughness: [-1 / 3, 1, 0],
+  mass: [0, 0, 1], acceleration: [1, -2, 0], force: [1, -2, 1], lineForce: [0, -2, 1], stress: [-1, -2, 1], unitWeight: [-2, -2, 1], viscosity: [2, -1, 0], chezy: [0.5, -1, 0],
 };
 const same = (a: Powers, b: Powers) => a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
 const say = (p: Powers) => { const s = p.map((x, i) => (Math.abs(x) < 1e-9 ? '' : `${'msk'[i] === 'k' ? 'kg' : 'ms'[i]}${Math.abs(x - 1) < 1e-9 ? '' : `^${Number(x.toFixed(3))}`}`)).filter(Boolean).join('·'); return s || 'no unit'; };
@@ -157,8 +165,10 @@ export function unitHint(n: Node, units: Readonly<Record<string, Unit>>, result:
         const a = x.args.map(of);
         if (x.fn === 'sqrt') return [a[0][0] / 2, a[0][1] / 2, a[0][2] / 2];
         if (x.fn === 'abs') return a[0];
-        const alike = x.fn === 'if' ? a.slice(1) : a;
-        if (x.fn === 'min' || x.fn === 'max' || x.fn === 'if') { if (!alike.every((p) => same(p, alike[0]))) throw new Mismatch(`${x.fn} mixes ${say(alike[0])} with other units.`); return alike[0]; }
+        const alike = x.fn === 'if' ? a.slice(1) : a, rounds = x.fn === 'ceil' || x.fn === 'floor' || x.fn === 'round';
+        // Rounding to whole numbers needs no unit: ceil(33.04) of a length is a length.
+        if (rounds && a.length === 1) return a[0];
+        if (x.fn === 'min' || x.fn === 'max' || x.fn === 'if' || rounds) { if (!alike.every((p) => same(p, alike[0]))) throw new Mismatch(`${x.fn} mixes ${say(alike[0])} with other units.`); return alike[0]; }
         if (!same(a[0], [0, 0, 0])) throw new Mismatch(`${x.fn} is given a value in ${say(a[0])}.`);
         return [0, 0, 0];
       }
