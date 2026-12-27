@@ -32,7 +32,7 @@ Tests that need WebGL, a real browser database or a drawn chart are in `e2e/`, b
 ## Last results
 
 Run on 27 December 2026 in a new clone of commit `4f9dd52`, on Linux with Node.js 22.24, two processor cores and no graphics card. The commits after it change documents
-and the wording of one report only; types, lint and `npm test` were run again on the last one.
+and the wording of one report only; types, lint and `npm test` were run again on the last one. Firefox, WebKit and the screen reader ran on the build before `4f9dd52`, which differs from it in the version number, tests and documents.
 
 | Check | Result |
 |---|---|
@@ -67,7 +67,7 @@ Orca 46 in Firefox 153, driven by a script on 27 December 2026. This computer ha
 | Safari itself | It runs only on Apple's systems | A Mac or iPhone. WebKitGTK shares its engine, not its program |
 | A real phone or tablet, a computer with a graphics card | Not available. Widths and touch were simulated in Chromium | The devices |
 | Windows | Every run was on Linux | Follow [WINDOWS.md](WINDOWS.md) once and report what differs |
-| A person with a screen reader | A script drove one; see below. Whether the program is comfortable to use by ear, only a person can say | Someone who uses one |
+| A person with a screen reader | A script drove one; see above. Whether the program is comfortable to use by ear, only a person can say | Someone who uses one |
 | Real map pictures | The network of the test computer refuses them, so the tests answer with a picture of their own | One look at GIS studio on a normal connection |
 | A real sensor or MQTT broker | None available | M12 |
 | Speed of the 3D reach on real hardware | The test computer has no graphics card | A look on an ordinary laptop |

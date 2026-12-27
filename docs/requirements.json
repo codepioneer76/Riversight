@@ -395,7 +395,7 @@
    "name": "Geospatial import and export",
    "was": "C",
    "now": "C",
-   "evidence": "GeoJSON both ways: `layers.test.ts`, `platform.test.ts`. No KML, shapefile or GeoTIFF",
+   "evidence": "GeoJSON both ways; KML, shapefiles and points from CSV can be read: `files.test.tsx`, `layers.test.ts`, `e2e/gis.spec.ts`. No GeoTIFF",
    "left": ""
   },
   {
@@ -1700,8 +1700,8 @@
    "name": "Launched on your computer",
    "was": "P",
    "now": "A",
-   "evidence": "You reported alpha.5; alpha.6 has not been reported",
-   "left": "Start alpha.6 once"
+   "evidence": "You reported alpha.5 running. Later versions have not been reported",
+   "left": "Start alpha.7 once, following `WINDOWS.md`"
   },
   {
    "id": "T1",
@@ -1727,7 +1727,7 @@
    "name": "Component tests",
    "was": "P",
    "now": "C",
-   "evidence": "All 21 workspaces drawn on live, recorded and imported data, besides 60 tests of parts: `workspaces.test.tsx`",
+   "evidence": "All 21 workspaces drawn on live, recorded and imported data, besides the tests of parts: `workspaces.test.tsx`",
    "left": ""
   },
   {
@@ -2499,7 +2499,7 @@
   },
   {
    "id": "5.10",
-   "name": "Start alpha.6 on your computer, and compare your copy",
+   "name": "Start the newest version on your computer, and compare your copy",
    "now": "B",
    "note": "Your computer was not connected"
   },

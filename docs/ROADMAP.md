@@ -70,7 +70,7 @@ chooses "Your data".
 | 13 | Data Intelligence Studio | Data studio | Works |
 | 14 | Predictive Intelligence | Forecast lab | Works: simple statistics, and models trained on the chosen series with a register. One was trained and tested on 12 years of a real river, and gains little |
 | 15 | Historical Analytics | Historical analytics | Works, with imported series |
-| 16 | Alerts and Incident Management | Alerts and incidents | Works, with the student's own rules, shelving and a handling log. Browser notices only; nothing is sent to anyone |
+| 16 | Alerts and Incident Management | Alerts and incidents | Works, with the student's own rules, shelving and a handling log. Notices in the browser. The server can judge readings too, and pass events to one address if its owner names one |
 | 17 | Scientific Research Workspace | Research library | Works |
 | 18 | Professional Reporting Center | Reports | Works |
 | 19 | System Configuration | Settings | Works |

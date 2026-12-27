@@ -128,7 +128,7 @@ within its part. The weights are those of the audit and were not changed. The fi
 | C7 | River reach visualization | Completed and verified | `src/features/reach/reachScene.ts`; survives loss of graphics memory (`e2e/analysis.spec.ts`) | – |
 | C8 | Map tile integration | Implemented, awaiting verification | `BASEMAPS` in `src/config/siteConfig.ts`; tests use stand-in tiles | Look at real tiles on a normal connection |
 | C9 | Coordinate handling | Completed and verified | UTM on WGS 84, both ways, within 0.15 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts` | – |
-| C10 | Geospatial import and export | Completed and verified | GeoJSON both ways: `layers.test.ts`, `platform.test.ts`. No KML, shapefile or GeoTIFF | – |
+| C10 | Geospatial import and export | Completed and verified | GeoJSON both ways; KML, shapefiles and points from CSV can be read: `files.test.tsx`, `layers.test.ts`, `e2e/gis.spec.ts`. No GeoTIFF | – |
 | C11 | Drawing, measuring, notes and shape editing | Completed and verified | `e2e/gis.spec.ts` | – |
 
 ### Telemetry
@@ -333,7 +333,7 @@ within its part. The weights are those of the audit and were not changed. The fi
 | O8 | Automatic checks on GitHub | Implemented, awaiting verification | `.github/workflows/check.yml`, **never run** | Runs after the first push |
 | O9 | Branch on GitHub | Blocked by missing external input | `origin/main` is still the baseline | Your approval |
 | O10 | Public deployment | Blocked by missing external input | Not authorised | Your approval and a host |
-| O11 | Launched on your computer | Implemented, awaiting verification | You reported alpha.5; alpha.6 has not been reported | Start alpha.6 once |
+| O11 | Launched on your computer | Implemented, awaiting verification | You reported alpha.5 running. Later versions have not been reported | Start alpha.7 once, following `WINDOWS.md` |
 
 ### Testing
 
@@ -341,7 +341,7 @@ within its part. The weights are those of the audit and were not changed. The fi
 | --- | --- | --- | --- | --- |
 | T1 | Type check and lint | Completed and verified | `npm run typecheck`, `npm run lint`: no fault, no warning | – |
 | T2 | Unit and integration tests | Completed and verified | `npm test`: 747 of 747, `TESTING.md` | – |
-| T3 | Component tests | Completed and verified | All 21 workspaces drawn on live, recorded and imported data, besides 60 tests of parts: `workspaces.test.tsx` | – |
+| T3 | Component tests | Completed and verified | All 21 workspaces drawn on live, recorded and imported data, besides the tests of parts: `workspaces.test.tsx` | – |
 | T4 | API and storage tests | Completed and verified | `server.test.ts`, `watch.test.ts`, `limit.test.ts`, `api.test.ts`, `mqttBridge.test.ts` | – |
 | T5 | Browser workflows | Completed and verified | `npm run test:e2e`: 82 of 82, `TESTING.md` | – |
 | T6 | Fault tests | Completed and verified | `e2e/faults.spec.ts`, `stores.test.tsx`: every store with each part damaged | – |
@@ -477,7 +477,7 @@ within its part. The weights are those of the audit and were not changed. The fi
 | 5.7 | Choose a map provider for public use | Blocked by missing external input | Waits for: A provider and its key |
 | 5.8 | Decide on public use, accounts and hosting | Blocked by missing external input | Waits for: Who may use it, where, who pays |
 | 5.9 | Send alerts by email or SMS | Partially completed | Events can be passed to one address. No email or SMS service |
-| 5.10 | Start alpha.6 on your computer, and compare your copy | Blocked by missing external input | Your computer was not connected |
+| 5.10 | Start the newest version on your computer, and compare your copy | Blocked by missing external input | Your computer was not connected |
 
 ### Phase 6. Documentation and final audit
 
