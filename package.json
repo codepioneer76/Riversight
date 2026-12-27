@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:firefox": "node scripts/firefox-check.mjs",
     "test:performance": "playwright test -c playwright.performance.config.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "storage:on": "node scripts/enable-storage.mjs",
