@@ -34,17 +34,17 @@ export function wrap(text: string, most: number): string[] {
 
 /** One chart as an SVG document that needs nothing else. */
 export function toSvg({ svg, text }: Found): { markup: string; width: number; height: number } {
-  const box = svg.getBoundingClientRect(), root = getComputedStyle(document.documentElement), css = (n: string, d: string) => root.getPropertyValue(n).trim() || d;
-  const ink = css('--rs-ink', '#111'), quiet = css('--rs-ink-2', '#444'), family = getComputedStyle(document.body).fontFamily || 'sans-serif', pad = 20;
+  const box = svg.getBoundingClientRect(), root = getComputedStyle(document.documentElement), css = (n: string) => root.getPropertyValue(n).trim();
+  const ink = css('--rs-ink'), quiet = css('--rs-ink-2'), family = getComputedStyle(document.body).fontFamily || 'sans-serif', pad = 20;
   const copy = svg.cloneNode(true) as SVGSVGElement, from = [svg, ...svg.querySelectorAll('*')], to = [copy, ...copy.querySelectorAll('*')];
   from.forEach((e, i) => { const s = getComputedStyle(e), target = to[i] as SVGElement; target.removeAttribute('class'); for (const p of CARRIED) { const v = s.getPropertyValue(p); if (v) target.setAttribute(p, v); } target.removeAttribute('style'); });
   const width = Math.max(420, Math.round(box.width) + 2 * pad), perLine = Math.floor((width - 2 * pad) / 6.2);
   const out = document.createElementNS(SVG, 'svg'), add = (tag: string, a: Record<string, string | number>, content?: string) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, String(v)); if (content !== undefined) e.textContent = content; out.append(e); return e; };
-  const back = add('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: css('--rs-surface', '#fff') });
+  const back = add('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: css('--rs-surface') });
   let y = pad + 14;
   const line = (t: string, size: number, fill: string, weight = 400) => { add('text', { x: pad, y, 'font-size': size, fill, 'font-weight': weight, 'font-family': family }, t); y += size + 6; };
   for (const t of wrap(`${text.title}${text.unit && !text.title.includes(text.unit) ? `, ${text.unit}` : ''}`, Math.floor(perLine * 0.75))) line(t, 16, ink, 600);
-  if (text.simulated) line('Simulated data. It describes no real river.', 14, css('--rs-simulated', '#7a4ed0'), 600);
+  if (text.simulated) line('Simulated data. It describes no real river.', 14, css('--rs-simulated'), 600);
   let x = pad;
   for (const k of text.keys) {
     const w = 24 + k.name.length * 6.6 + 18;
