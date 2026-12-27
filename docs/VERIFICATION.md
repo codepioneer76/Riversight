@@ -20,7 +20,7 @@
 | CWC handbook 2012, spur and revetment (a rehearsal, not the assignment) | Printed worked examples | 2 examples, 26 values | 2 of 2 reproduced, largest difference 0.92% | That this is the method meant. Read from the text of the PDF; the printed pages could not be opened |
 | FHWA HDS-4, open-channel flow | Printed worked examples | 8 examples, 20 values | 8 of 8 reproduced | That uniform flow suits a real river. Compared with pictures of the printed pages on 27 December 2026 by the AI system that wrote the program; no person has done it, so the methods stay “under review” |
 | Section geometry and conveyance | HEC-RAS 6.5, US Army Corps of Engineers | 45 sections, 450 water levels | Area, perimeter and width within 0.0025%, conveyance within 0.0038% | 16 sections with ineffective flow areas are left out |
-| Statistics and a trained forecast | NumPy 2, worked out separately | 5 values from 4,383 days of the Choptank River | Equal to 9 digits | That the forecast is useful. See below: it gains little |
+| Statistics and a trained forecast | NumPy 2, worked out separately | 5 values from 4,383 days of the Choptank River | Equal to 9 digits | That the forecast can warn of high water. See section 5: it cannot |
 | UTM coordinates | PROJ 9.8.1 | 13 places | Within 0.06 mm | Other map projections, which are refused |
 | Eight groups of calculation | NumPy, SciPy and GEOS, in [independent/recalculate.py](../independent/recalculate.py) | 913 values | All within their limits, see section 6 | That the method behind a group is the right one. The same author wrote both |
 | Buffers on the map | GEOS through shapely 2.2.0 | 4 shapes | Area within 0.2% (`src/lib/geo/geo.test.ts`) |  |
@@ -197,11 +197,20 @@ Choptank River near Greensboro, Maryland, US Geological Survey station 01491000,
 | --- | --- | --- | --- | --- |
 | Mean discharge, m³/s | 4.59331209 | 4.59331209 | 0 | Equal |
 | Median discharge, m³/s | 2.63346671 | 2.63346671 | 0 | Equal |
-| Mean error of the trained model 1 day ahead, m³/s | 1.87048618 | 1.87048618 | 0 | Equal |
-| 3 days ahead | 3.47394709 | 3.47394709 | 0 | Equal |
-| 7 days ahead | 4.06242928 | 4.06242928 | 0 | Equal |
+| Mean error of the trained model 1 day ahead, m³/s | 1.46550834 | 1.46550834 | 0 | Equal |
+| 3 days ahead | 2.64645315 | 2.64645315 | 0 | Equal |
+| 7 days ahead | 3.07259152 | 3.07259152 | 0 | Equal |
 
-**How good is the forecast?** Against the simple guess that nothing changes, over 1,295 forecasts of days it had not seen, the model is 0.23% worse 1 day ahead, 3.9% better 3 days ahead, 7.4% better 7 days ahead. The program shows this beside the forecast and does not call it useful.
+**How good is the forecast?** Smaller mean error than the simple guess that nothing changes, over 1,295 forecasts of days it had not seen:
+
+|  | 1 day ahead | 3 days ahead | 7 days ahead |
+| --- | --- | --- | --- |
+| On the values as measured | no gain | 0.97% smaller | 1.6% smaller |
+| On logarithms, which the validation years chose | 21% smaller | 27% smaller | 30% smaller |
+| The same, by root mean square error, which floods rule | 2.1% smaller | 24% smaller | 26% smaller |
+| The same, on the tenth of the days before the greatest rises | 9.4% smaller | – | 0.91% LARGER |
+
+So it is a fair guide to an ordinary week and **no warning of a flood**: before a rise it knows hardly more than anyone who looks at the gauge. Its band was meant to hold 80% of the readings; it held 75%, and 75% when the river was high. How this was found out, and what else was tried: [PREDICTIVE_ANALYTICS.md](PREDICTIVE_ANALYTICS.md).
 
 ## 6. Worked out a second time, by other routes
 

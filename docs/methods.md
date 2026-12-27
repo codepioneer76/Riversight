@@ -42,13 +42,15 @@ These are distances over the ellipsoid, not over the ground. Accuracy is that of
   on the earlier part of the range. Error is measured on the later part only, and each forecast sees only values before it.
 - **Trained models** are ridge regressions. For each step ahead, they predict the change of the target from the present value of every
   chosen series and its differences from earlier values. Inputs are put on one scale with the mean and spread of the training part.
-  - The range is cut by time into training, validation (the last quarter of the training share) and test. The penalty is the best of five
+  - The model works on the values or on their logarithms. On logarithms a few floods weigh less, and the band is a share of the forecast instead of one width.
+  - The range is cut by time into training, validation (the last quarter of the training share) and test. The penalty, out of seven, and the scale are the best
     on the validation part, whose errors also give the band. The test part is used once, for the reported error.
   - The model is compared with "no change" and with every simple method on the same test part, and trained again without each input.
   - Missing readings are never filled: a start time that needs one is passed over and counted.
   - A forecast says so when an input lies more than a tenth of its training range beyond that range.
   - A model trained on simulated curves is marked, and refused on imported readings.
-- No forecast uses river physics. **They are not flood or navigation warnings.** One model was trained on a real record, the Choptank River: it gained nothing a day ahead and 7% a week ahead ([VERIFICATION.md](VERIFICATION.md)).
+- No forecast uses river physics. **They are not flood or navigation warnings.** On a real record, the Choptank River, the model's error is 21% smaller than that of “no change” a day
+  ahead and 30% a week ahead, but hardly smaller before the river rises ([PREDICTIVE_ANALYTICS.md](PREDICTIVE_ANALYTICS.md)).
 
 ## River analysis
 

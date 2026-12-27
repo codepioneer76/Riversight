@@ -22,6 +22,7 @@ interface Results {
   navigation: { width: number; level: number; fall: number; depth: number[] };
   spurs: Array<{ bank: 'left' | 'right' } & Record<'index' | 'length' | 'angle' | 'crest' | 'stage' | 'root' | 'projection' | 'covered' | 'open' | 'widthOpen' | 'widthCovered', number>>;
   sediment: { discharge: number[]; concentration: number[]; mean: number; total: number; sizes: number[]; finer: number[]; d: Record<string, number>; uniformity: number; curvature: number };
+  forecast: Record<'3' | '14', Record<'chosen' | 'plain' | 'log', { penalty: number; log: boolean; runs: number; mae: number[]; rmse: number[]; still: number[]; stillRmse: number[]; inside?: number; insideHigh?: number; rises: Array<Record<'mae' | 'still' | 'share', number>> }>>;
   pressure: { t: number[]; v: number[]; baseline: number; limits: number[]; pulses: Array<Record<'start' | 'end' | 'peakAt' | 'peak' | 'readings' | 'rise' | 'fall', number> & { cut: boolean }>; crossings: Record<string, number>; trailing: number[] };
 }
 export const INDEPENDENT = data as unknown as Results;

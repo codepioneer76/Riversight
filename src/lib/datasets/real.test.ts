@@ -14,6 +14,7 @@ import { surveyReach } from '@/lib/reach/reach';
 import { importedArchive } from '@/lib/series/archive';
 import { guessField } from '@/lib/series/metricUnits';
 import { summarise } from '@/lib/stats';
+import { INDEPENDENT } from '@/test/independent';
 import { lineOf, parseCsv } from './csv';
 import { importTable, newDataset } from './dataset';
 import { buildSeries, guessOptions } from './timeSeries';
@@ -46,16 +47,28 @@ describe('Choptank River, 12 years of daily discharge', () => {
     expect(importedArchive([{ ...d, rows: d.rows.map(([t0, v]) => [t0, v * 1000]) }])!.decimals('discharge')).toBe(0);
   });
   const model = (lags: number) => { const m = buildModel(archive, { target: ref, inputs: [ref], step: DAY, lags, horizon: 7, from: archive.start, to: archive.end, split: 0.7, simple: DEFAULTS }, 'T', 'm', ''); if (!m.ok) throw new Error(m.error); return m.model; };
-  it.each([[3, 1306, [1.8510776353034102, 3.571776306131883, 4.306693862526406], [1.858396032985, 3.625922308623, 4.404518500311]], [14, 1295, [1.8704861794157341, 3.4739470907340557, 4.062429276389162], [1.866178573983, 3.613819986474, 4.389277370922]]] as const)('a model with %i past days makes the same errors on unseen years as one built separately in NumPy', (lags, runs, mae, still) => {
-    const m = model(lags);
-    expect(m.model.lambda).toBe(10); expect(m.result.runs).toBe(runs);
-    [1, 3, 7].forEach((h, i) => { expect(m.result.byLead[h - 1].mae).toBeCloseTo(mae[i], 10); expect(m.result.reference[h - 1].mae).toBeCloseTo(still[i], 10); });
+  it.each([3, 14] as const)('a model with %i past days makes the same choices and the same errors on unseen years as one built separately in NumPy', (lags) => {
+    const m = model(lags), want = INDEPENDENT.forecast[`${lags}`].chosen;
+    expect([m.model.lambda, m.model.scale, m.result.runs]).toEqual([want.penalty, want.log ? 'log' : 'plain', want.runs]);
+    want.mae.forEach((v, h) => { expect(m.result.byLead[h].mae).toBeCloseTo(v, 8); expect(m.result.byLead[h].rmse).toBeCloseTo(want.rmse[h], 8); expect(m.result.reference[h].mae).toBeCloseTo(want.still[h], 10); });
+    expect(m.result.inside).toBeCloseTo(want.inside!, 10); expect(m.result.insideHigh).toBeCloseTo(want.insideHigh!, 10);
+    want.rises.forEach((v, i) => { expect(m.result.rises![i].mae).toBeCloseTo(v.mae, 8); expect(m.result.rises![i].still).toBeCloseTo(v.still, 8); expect(m.result.rises![i].share).toBeCloseTo(v.share, 8); });
   });
-  it('and it is honest about how little that model gains: nothing a day ahead, 7% a week ahead', () => {
-    const m = model(14);
-    expect(verdict(m, 1).gain).toBeLessThan(0.005);
-    expect(verdict(m, 7).gain).toBeCloseTo(0.0745, 3);
+  it('says what that model gains, and where it gains nothing: before the river rises', () => {
+    const m = model(14), [day, week] = m.result.rises!;
+    expect(verdict(m, 1).gain).toBeCloseTo(0.215, 2); expect(verdict(m, 7).gain).toBeCloseTo(0.3, 2);
+    // Over all days the error is a fifth to a third smaller. On the tenth of the days before the greatest rises it is hardly smaller, and that tenth holds more than half of the error.
+    expect(1 - day.mae / day.still).toBeCloseTo(0.094, 2); expect(1 - week.mae / week.still).toBeLessThan(0); expect(day.share).toBeGreaterThan(0.5); expect(week.share).toBeGreaterThan(0.5);
+    // A band in proportion to the forecast. One of a fixed width held 32% of these readings instead of 80%.
+    expect(m.result.insideHigh).toBeGreaterThan(0.7);
     expect(m.data.sources).toEqual([{ name: 'Choptank', source: 'USGS', nature: 'observed' }]);
+  });
+  it('chooses the scale by the validation years alone, and values that reach zero keep it from using logarithms', () => {
+    const flat = importedArchive([{ ...d, rows: d.rows.map(([t0, v], i) => [t0, i === 50 ? 0 : v]) }])!, m = buildModel(flat, { target: ref, inputs: [ref], step: DAY, lags: 3, horizon: 7, from: flat.start, to: flat.end, split: 0.7, simple: DEFAULTS }, 'T', 'm', '');
+    expect(m.ok && m.model.model.scale).toBe('plain');
+    // The test years are different, the choice is not.
+    const cut = buildModel(importedArchive([{ ...d, rows: d.rows.map(([t0, v], i) => [t0, i > 3100 ? v * 3 : v]) }])!, { target: ref, inputs: [ref], step: DAY, lags: 3, horizon: 7, from: archive.start, to: archive.end, split: 0.7, simple: DEFAULTS }, 'T', 'm', '');
+    expect(cut.ok && [cut.model.model, cut.model.validation]).toEqual([model(3).model, model(3).validation]);
   });
 });
 

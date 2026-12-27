@@ -63,7 +63,7 @@ export function buildModel(archive: Archive, s: ModelSpec, name: string, id: str
   // The test part starts at the cut, and so do the past values that its forecasts read.
   const result = evaluate(t.model, g.target, g.inputs, { from: cut, to: last }, t.validation);
   if (result.runs < 10) return { ok: false, error: `Only ${result.runs} forecasts fit in the test part. Widen the range, or look less far ahead.` };
-  const without = s.inputs.length < 2 ? [] : g.inputs.flatMap((left) => { const o = train(g.target, g.inputs.filter((i) => i !== left), { lags: s.lags, horizon: s.horizon, from: first, to: cut, lambdas: [t.model.lambda] }); return o.ok ? [{ key: left.key, mae: average(o.validation) }] : []; });
+  const without = s.inputs.length < 2 ? [] : g.inputs.flatMap((left) => { const o = train(g.target, g.inputs.filter((i) => i !== left), { lags: s.lags, horizon: s.horizon, from: first, to: cut, lambdas: [t.model.lambda], scales: [t.model.scale ?? 'plain'] }); return o.ok ? [{ key: left.key, mae: average(o.validation) }] : []; });
   const simple = FORECAST_METHODS.slice(1).flatMap((m) => { const b = backtest(m, g.target, { config: { ...s.simple, horizon: s.horizon }, every: Math.max(1, Math.ceil((last - cut) / 400)), from: cut, to: last }); return b.runs >= 5 && b.byLead.every((l) => l.count > 0) ? [{ id: m.id, label: m.label, byLead: b.byLead }] : []; });
   const time = (i: number) => g.start + i * s.step, period = (from: number, to: number): Period => ({ from: time(from), to: time(to - 1) });
   return { ok: true, model: { id, name, createdAt, note: '', target: s.target, inputs: s.inputs, step: s.step, data: { kind: archive.kind, key: archive.key, sources: natures(archive, [s.target, ...s.inputs]) }, fit: period(t.fit.from, t.fit.to), check: period(t.check.from, t.check.to), test: period(cut, last), rows: t.rows, skipped: t.skipped + result.skipped, model: t.model, validation: t.validation, without, result, simple } };
@@ -111,11 +111,15 @@ export function readModel(x: unknown): TrainedModel | null {
   const { data: d, model: m, result: r } = x;
   if (!num(x.step) || x.step <= 0 || !num(x.rows) || !num(x.skipped) || !period(x.fit) || !period(x.check) || !period(x.test)) return null;
   if (!rec(d) || (d.kind !== 'simulated' && d.kind !== 'imported') || !text(d.key, 20_000) || !Array.isArray(d.sources) || !d.sources.every((s) => rec(s) && text(s.name) && text(s.source, 2000) && NATURE.includes(s.nature as string))) return null;
+  if (rec(m) && m.scale !== undefined && m.scale !== 'plain' && m.scale !== 'log') return null;
+  if (rec(m) && m.band !== undefined && !(Array.isArray(m.band) && m.band.length === m.horizon && m.band.every((b) => numbers(b, 2)))) return null;
   if (!rec(m) || !num(m.lags) || !num(m.horizon) || !num(m.lambda) || !Number.isInteger(m.lags) || !Number.isInteger(m.horizon) || m.lags < 1 || m.lags > MODEL_LIMITS.lags || m.horizon < 1 || m.horizon > MODEL_LIMITS.horizon) return null;
   const p = x.inputs.length * m.lags, h = m.horizon;
   if (!Array.isArray(m.keys) || m.keys.length !== x.inputs.length || !m.keys.every((k, i) => k === refKey((x.inputs as SeriesRef[])[i])) || ![m.mean, m.sd, m.lo, m.hi].every((v) => numbers(v, p)) || !numbers(m.offset, h) || !Array.isArray(m.weights) || m.weights.length !== h || !m.weights.every((w) => numbers(w, p))) return null;
   if (!errors(x.validation, h) || !Array.isArray(x.without) || !x.without.every((w) => rec(w) && text(w.key) && num(w.mae))) return null;
   if (!rec(r) || !num(r.runs) || !num(r.skipped) || !num(r.outside) || !(r.inside === null || num(r.inside)) || !errors(r.byLead, h) || !errors(r.reference, h)) return null;
+  if (r.insideHigh !== undefined && r.insideHigh !== null && !num(r.insideHigh)) return null;
+  if (r.rises !== undefined && !(Array.isArray(r.rises) && r.rises.length <= 2 && r.rises.every((k) => rec(k) && ['lead', 'mae', 'still', 'share'].every((n) => num(k[n]))))) return null;
   if (!Array.isArray(x.simple) || !x.simple.every((s) => rec(s) && text(s.id) && text(s.label) && errors(s.byLead, h))) return null;
   return x as unknown as TrainedModel;
 }

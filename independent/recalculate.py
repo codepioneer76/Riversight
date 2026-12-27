@@ -205,9 +205,7 @@ def walls(rows):
 # ---------- sediment and pressure ----------
 
 def sediment():
-    with open(ROOT / "public/examples/choptank-river-daily-discharge.csv", newline="") as f:
-        rows = [r for r in csv.reader(line for line in f if not line.startswith("#"))]
-    q = np.array([float(r[-1]) for r in rows[1:401]])
+    q = choptank()[:400]
     # The discharge is real. The concentrations are invented.
     c = np.round(20 + 180 * np.random.default_rng(7).random(len(q)), 1)
     kg = c * 1e-3 * q
@@ -216,6 +214,68 @@ def sediment():
     d = {p: float(10 ** np.interp(p, finer, np.log10(sizes))) for p in (10, 16, 30, 50, 60, 84, 90)}
     return dict(discharge=q.tolist(), concentration=c.tolist(), mean=float(kg.mean()), total=float(np.trapezoid(kg, seconds) / 1000),
                 sizes=sizes, finer=finer, d=d, uniformity=d[60] / d[10], curvature=d[30] ** 2 / d[10] / d[60])
+
+
+def choptank():
+    with open(ROOT / "public/examples/choptank-river-daily-discharge.csv", newline="") as f:
+        return np.array([float(r[-1]) for r in list(csv.reader(f))[1:]])
+
+
+def forecast(y, lags, horizon=7, split=0.7):
+    """
+    Ridge regression from past values to the change at each of the next days, solved as a least-squares problem with extra
+    rows for the penalty (the program uses Cholesky factors instead). The penalty and the scale, plain or logarithmic, are the
+    ones with the least mean error on the last quarter of the training years. The later years are used once, for the errors returned.
+    """
+    n = len(y)
+    cut = round(n * split)
+    check = cut - round(cut * 0.25)
+
+    def rows(v, start, end):
+        t = np.arange(start + lags - 1, end - horizon)
+        past = np.stack([v[t]] + [v[t] - v[t - k] for k in range(1, lags)], axis=1)
+        return t, past, np.stack([v[t + h] - v[t] for h in range(1, horizon + 1)], axis=1)
+
+    def change(model, past, now):
+        mean, sd, offset, weights, log = model
+        c = offset + (past - mean) / sd @ weights
+        return now[:, None] * (np.exp(c) - 1) if log else c
+
+    def errors(model, start, end):
+        v = np.log(y) if model[4] else y
+        t, past, _ = rows(v, start, end)
+        real = np.stack([y[t + h] - y[t] for h in range(1, horizon + 1)], axis=1)
+        return real, change(model, past, y[t])
+
+    best = {}
+    for log in (False, True):
+        _, past, ahead = rows(np.log(y) if log else y, 0, check)
+        mean, sd, offset = past.mean(0), past.std(0), ahead.mean(0)
+        z, m, p = (past - mean) / sd, len(past), past.shape[1]
+        for penalty in (1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 100):
+            weights = np.linalg.lstsq(np.vstack([z, math.sqrt(penalty * m + 1e-9) * np.eye(p)]), np.vstack([ahead - offset, np.zeros((p, horizon))]), rcond=None)[0]
+            model = (mean, sd, offset, weights, log)
+            real, made = errors(model, check, cut)
+            score = float(np.abs(real - made).mean())
+            for key in ("chosen", "log" if log else "plain"):
+                if key not in best or score < best[key][0]:
+                    best[key] = (score, penalty, model)
+    out = {}
+    for key, (_, penalty, model) in best.items():
+        real, made = errors(model, cut, n)
+        top = [np.argsort(-real[:, h], kind="stable")[: round(len(real) / 10)] for h in (0, horizon - 1)]
+        # The band: reading over forecast below which 1 and 9 in 10 of the checking years stay, for a model on logarithms.
+        def day(start, end):
+            return y[np.arange(start + lags - 1, end - horizon)]
+        learned = np.sort((day(check, cut)[:, None] + errors(model, check, cut)[0]) / (day(check, cut)[:, None] + errors(model, check, cut)[1]), axis=0)
+        low, high = (learned[math.floor((len(learned) - 1) * p + 0.5)] for p in (0.1, 0.9))
+        now = day(cut, n)
+        share = (now[:, None] + real) / (now[:, None] + made)
+        held, top_third = (share >= low) & (share <= high), now >= np.sort(now)[len(now) * 2 // 3]
+        band = dict(inside=float(held.mean()), insideHigh=float(held[top_third].mean())) if model[4] else {}
+        out[key] = dict(band, penalty=penalty, log=model[4], runs=len(real), mae=np.abs(real - made).mean(0).tolist(), rmse=np.sqrt(((real - made) ** 2).mean(0)).tolist(), still=np.abs(real).mean(0).tolist(), stillRmse=np.sqrt((real**2).mean(0)).tolist(),
+                        rises=[dict(mae=float(np.abs(real - made)[i, h].mean()), still=float(np.abs(real)[i, h].mean()), share=float(np.abs(real - made)[i, h].sum() / np.abs(real - made)[:, h].sum())) for i, h in zip(top, (0, horizon - 1))])
+    return out
 
 
 def pressure():
@@ -244,7 +304,7 @@ def everything():
         channels=channels(), handbook=handbook(), sections=rows, change=c, zones=dict(limit=0.05, least=60, found=zones(rows, c, 0.05, 60)),
         navigation=dict(width=30, level=287.5, fall=0.8, depth=navigation(rows, 30, 287.5, 0.8)),
         spurs=walls(rows),
-        sediment=sediment(), pressure=pressure(),
+        sediment=sediment(), pressure=pressure(), forecast={str(lags): forecast(choptank(), lags) for lags in (3, 14)},
     )
 
 

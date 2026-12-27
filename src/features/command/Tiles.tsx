@@ -14,6 +14,7 @@ import { useApplied } from '@/features/predictions/useApplied';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
 import { refMetric, type TrainedModel } from '@/lib/analysis/models';
+import { bandAt } from '@/lib/analysis/regression';
 import type { Tile } from '@/lib/boards';
 import { TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 import { fixed } from '@/lib/formatters';
@@ -124,7 +125,7 @@ function Forecasted({ m }: { m: TrainedModel }) {
   if (problem || !grids || !f) return <Quiet>{problem ?? 'No forecast from here: a reading it needs is missing.'}</Quiet>;
   const x = refMetric(m.target), o = Math.round((f.at - grids.start) / m.step), before = Math.max(0, o - m.model.horizon * 2), last = grids.target[o];
   const rows: BandRow[] = [...Array.from({ length: o - before }, (_, i) => { const v = grids.target[before + i]; return { x: grids.start + (before + i) * m.step, band: null, value: null, other: Number.isFinite(v) ? v : null }; }), { x: f.at, band: [last, last], value: last, other: last },
-    ...f.values.map((v, i): BandRow => ({ x: f.at + (i + 1) * m.step, band: [v + m.validation[i].low, v + m.validation[i].high], value: v }))], end = rows[rows.length - 1].x;
+    ...f.values.map((v, i): BandRow => ({ x: f.at + (i + 1) * m.step, band: bandAt(m.model, m.validation, i + 1, v), value: v }))], end = rows[rows.length - 1].x;
   return (
     <div className="px-4 pb-3 pt-3">
       <BandChart rows={rows} bandName="8 in 10 validation errors" valueName="Forecast" otherName="Readings" unit={x.unit} decimals={x.decimals} xFormat={formatMoment} tickFormat={(k) => axisLabel(k, rows[0].x, end)} xTicks={axisTicks(rows[0].x, end)} vLine={f.at} height={210} />

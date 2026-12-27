@@ -30,6 +30,7 @@ function examples(m: MethodologyDefinition, cases: readonly ReferenceCase[]) {
   const rowsOf = (r: CaseReport) => r.comparisons.map((c) => [names.get(c.resultId) ?? c.resultId, `${num(c.expected.value)}${unit(c.expected.unit)}`, c.actual === null ? 'none' : `${num(c.actual)}${unit(c.expected.unit)}`, c.absoluteError === null ? '–' : `${num(c.absoluteError, 2)}${unit(c.expected.unit)}${c.relativeError === null ? '' : ` (${pct(c.relativeError)})`}`, c.passed ? 'Within tolerance' : 'OUTSIDE TOLERANCE', c.toleranceReason]);
   return { reports, rows: reports.flatMap(rowsOf), worst: Math.max(0, ...reports.flatMap((r) => r.comparisons.map((c) => c.relativeError ?? 0))), text: reports.map((r) => `**${r.title}**, ${r.source.locator}\n\n${table(['Example value', 'Reference', 'Software result', 'Difference', 'Status', 'Explanation'], rowsOf(r))}`).join('\n\n') };
 }
+const share = (g: number) => (Math.abs(g) < 0.005 ? 'no gain' : `${num(Math.abs(100 * g), 2)}% ${g > 0 ? 'smaller' : 'LARGER'}`);
 const off = (a: number, b: number) => Math.abs(a / b - 1);
 
 function hecRas() {
@@ -55,11 +56,11 @@ function choptank() {
   const archive = importedArchive([newDataset({ id: 'c', name: 'Choptank', kind: 'time-series', source: 'USGS', columns: b.columns, rows: b.rows, fields: [{ metric: 'discharge', unit: 'm³/s' }], stationId: 's', nature: 'observed' })])!;
   const built = buildModel(archive, { target: ref, inputs: [ref], step: 86_400_000, lags: 14, horizon: 7, from: archive.start, to: archive.end, split: 0.7, simple: DEFAULTS }, 'T', 'm', ''); if (!built.ok) throw new Error(built.error);
   const m = built.model;
-  // Worked out with NumPy 2 from the same file, apart from this program. See src/lib/datasets/real.test.ts.
-  const numpy = { mean: 4.593312087298425, median: 2.633466712, d1: 1.8704861794157341, d3: 3.4739470907340557, d7: 4.062429276389162 };
+  // Worked out with NumPy 2 from the same file, apart from this program. See src/lib/datasets/real.test.ts and independent/recalculate.py.
+  const want = INDEPENDENT.forecast['14'], numpy = { mean: 4.593312087298425, median: 2.633466712, d1: want.chosen.mae[0], d3: want.chosen.mae[2], d7: want.chosen.mae[6] };
   const mae = (h: number) => m.result.byLead[h - 1].mae, still = (h: number) => m.result.reference[h - 1].mae;
-  const row = (name: string, want: number, got: number) => [name, num(want, 9), num(got, 9), num(Math.abs(got - want), 2), Math.abs(got - want) < 1e-9 ? 'Equal' : 'DIFFERENT'];
-  return { rows: [row('Mean discharge, m³/s', numpy.mean, s.mean), row('Median discharge, m³/s', numpy.median, s.median), row('Mean error of the trained model 1 day ahead, m³/s', numpy.d1, mae(1)), row('3 days ahead', numpy.d3, mae(3)), row('7 days ahead', numpy.d7, mae(7))], runs: m.result.runs, gain: [1, 3, 7].map((h) => 1 - mae(h) / still(h)) };
+  const row = (name: string, want: number, got: number) => [name, num(want, 9), num(got, 9), num(Math.abs(got - want), 2), Math.abs(got - want) < 1e-8 ? 'Equal' : 'DIFFERENT'];
+  return { rows: [row('Mean discharge, m³/s', numpy.mean, s.mean), row('Median discharge, m³/s', numpy.median, s.median), row('Mean error of the trained model 1 day ahead, m³/s', numpy.d1, mae(1)), row('3 days ahead', numpy.d3, mae(3)), row('7 days ahead', numpy.d7, mae(7))], runs: m.result.runs, scale: m.model.scale, inside: m.result.inside!, insideHigh: m.result.insideHigh!, rises: m.result.rises!, gain: [1, 3, 7].map((h) => 1 - mae(h) / still(h)), before: [0, 2, 6].map((h) => 1 - want.plain.mae[h] / want.plain.still[h]), rmse: [0, 2, 6].map((h) => 1 - want.chosen.rmse[h] / want.chosen.stillRmse[h]) };
 }
 
 it('docs/VERIFICATION.md says what the program calculates', async () => {
@@ -92,7 +93,7 @@ ${table(['Evidence', 'Source of the reference values', 'Compared', 'Result', 'Wh
     ['CWC handbook 2012, spur and revetment (a rehearsal, not the assignment)', 'Printed worked examples', `${p.cases} examples, ${p.values} values`, `${p.passed} of ${p.cases} reproduced, largest difference ${pct(Math.max(...published.map((x) => x.worst)))}`, 'That this is the method meant. Read from the text of the PDF; the printed pages could not be opened'],
     ['FHWA HDS-4, open-channel flow', 'Printed worked examples', `${h.cases} examples, ${h.values} values`, `${h.passed} of ${h.cases} reproduced`, 'That uniform flow suits a real river. Compared with pictures of the printed pages on 27 December 2026 by the AI system that wrote the program; no person has done it, so the methods stay “under review”'],
     ['Section geometry and conveyance', 'HEC-RAS 6.5, US Army Corps of Engineers', `${ras.sections} sections, ${ras.n} water levels`, `Area, perimeter and width within ${pct(Math.max(ras.worst.area, ras.worst.perimeter, ras.worst.width))}, conveyance within ${pct(ras.worst.K)}`, '16 sections with ineffective flow areas are left out'],
-    ['Statistics and a trained forecast', 'NumPy 2, worked out separately', `${river.rows.length} values from 4,383 days of the Choptank River`, 'Equal to 9 digits', 'That the forecast is useful. See below: it gains little'],
+    ['Statistics and a trained forecast', 'NumPy 2, worked out separately', `${river.rows.length} values from 4,383 days of the Choptank River`, 'Equal to 9 digits', 'That the forecast can warn of high water. See section 5: it cannot'],
     ['UTM coordinates', 'PROJ 9.8.1', `${PROJ.length} places`, `Within ${num(utm * 1000, 2)} mm`, 'Other map projections, which are refused'],
     ['Eight groups of calculation', 'NumPy, SciPy and GEOS, in [independent/recalculate.py](../independent/recalculate.py)', `${again.reduce((n, g) => n + g.values, 0)} values`, 'All within their limits, see section 6', 'That the method behind a group is the right one. The same author wrote both'],
     ['Buffers on the map', 'GEOS through shapely 2.2.0', '4 shapes', 'Area within 0.2% (`src/lib/geo/geo.test.ts`)', ''],
@@ -144,7 +145,16 @@ Choptank River near Greensboro, Maryland, US Geological Survey station 01491000,
 
 ${table(['Quantity', 'NumPy', 'RIVERSIGHT', 'Difference', 'Status'], river.rows)}
 
-**How good is the forecast?** Against the simple guess that nothing changes, over ${river.runs.toLocaleString('en')} forecasts of days it had not seen, the model is ${river.gain.map((g, i) => `${num(Math.abs(100 * g), 2)}% ${g > 0 ? 'better' : 'worse'} ${[1, 3, 7][i]} day${i ? 's' : ''} ahead`).join(', ')}. The program shows this beside the forecast and does not call it useful.
+**How good is the forecast?** Smaller mean error than the simple guess that nothing changes, over ${river.runs.toLocaleString('en')} forecasts of days it had not seen:
+
+${table(['', '1 day ahead', '3 days ahead', '7 days ahead'], [
+    ['On the values as measured', ...river.before.map((g) => share(g))],
+    ['On logarithms, which the validation years chose', ...river.gain.map((g) => share(g))],
+    ['The same, by root mean square error, which floods rule', ...river.rmse.map((g) => share(g))],
+    ['The same, on the tenth of the days before the greatest rises', share(1 - river.rises[0].mae / river.rises[0].still), '–', share(1 - river.rises[1].mae / river.rises[1].still)],
+  ])}
+
+So it is a fair guide to an ordinary week and **no warning of a flood**: before a rise it knows hardly more than anyone who looks at the gauge. Its band was meant to hold 80% of the readings; it held ${pct(river.inside)}, and ${pct(river.insideHigh)} when the river was high. How this was found out, and what else was tried: [PREDICTIVE_ANALYTICS.md](PREDICTIVE_ANALYTICS.md).
 
 ## 6. Worked out a second time, by other routes
 

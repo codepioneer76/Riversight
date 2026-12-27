@@ -17,7 +17,7 @@ import { MAX_MODELS, modelCollection, useModels } from '@/data/modelStore';
 import { telemetryStore } from '@/hooks/telemetryStore';
 import { useCursor, useDataLabel, useTelemetryFrame } from '@/hooks/useTelemetry';
 import { buildModel, refKey, refLabel, refMetric, verdict, type SeriesRef, type TrainedModel } from '@/lib/analysis/models';
-import { MODEL_LIMITS } from '@/lib/analysis/regression';
+import { MODEL_LIMITS, bandAt } from '@/lib/analysis/regression';
 import { SENSOR_METRICS } from '@/lib/constants';
 import { toCsv } from '@/lib/datasets/csv';
 import { NATURES } from '@/lib/datasets/dataset';
@@ -134,10 +134,10 @@ function FromHere({ m, archive }: { m: TrainedModel; archive: Archive }) {
   const rows: BandRow[] = !forecast || !grids ? [] : (() => {
     const o = Math.round((forecast.at - grids.start) / m.step), before = Math.max(0, o - Math.max(72, h * 2)), real = (i: number) => (Number.isFinite(grids.target[i]) ? grids.target[i] : null), last = grids.target[o];
     return [...Array.from({ length: o - before }, (_, i) => ({ x: grids.start + (before + i) * m.step, band: null, value: null, other: real(before + i) })), { x: forecast.at, band: [last, last], value: last, other: last },
-      ...forecast.values.map((f, i): BandRow => ({ x: forecast.at + (i + 1) * m.step, band: [f + m.validation[i].low, f + m.validation[i].high], value: f, other: forecast.actual[i] }))];
+      ...forecast.values.map((f, i): BandRow => ({ x: forecast.at + (i + 1) * m.step, band: bandAt(m.model, m.validation, i + 1, f), value: f, other: forecast.actual[i] }))];
   })();
-  const seen = forecast && forecast.at < m.test.from, saveCsv = () => forecast && downloadText(fileName(`${m.name} forecast`, 'csv'), toCsv(['time', 'lead', 'forecast', 'low', 'high', 'actual', 'unit', 'model', 'model_id', 'made_at', 'trained_on'], forecast.values.map((f, i) => [exportTime(forecast.at + (i + 1) * m.step), i + 1, f, f + m.validation[i].low, f + m.validation[i].high, forecast.actual[i] ?? '', x.unit, m.name, m.id, exportTime(forecast.at), m.data.kind === 'simulated' ? 'simulated readings' : 'imported readings'])), 'text/csv');
-  const saveModel = () => downloadText(fileName(`${m.name} model`, 'json'), JSON.stringify({ application: `RIVERSIGHT ${siteConfig.version}`, warning: WARNING, how: 'forecast(lead) = last reading + offset + sum of weight × (feature − mean) / sd. Features of each series: its value now, then its value now minus each earlier value.', ...m }, null, 1), 'application/json');
+  const seen = forecast && forecast.at < m.test.from, saveCsv = () => forecast && downloadText(fileName(`${m.name} forecast`, 'csv'), toCsv(['time', 'lead', 'forecast', 'low', 'high', 'actual', 'unit', 'model', 'model_id', 'made_at', 'trained_on'], forecast.values.map((f, i) => [exportTime(forecast.at + (i + 1) * m.step), i + 1, f, ...bandAt(m.model, m.validation, i + 1, f), forecast.actual[i] ?? '', x.unit, m.name, m.id, exportTime(forecast.at), m.data.kind === 'simulated' ? 'simulated readings' : 'imported readings'])), 'text/csv');
+  const saveModel = () => downloadText(fileName(`${m.name} model`, 'json'), JSON.stringify({ application: `RIVERSIGHT ${siteConfig.version}`, warning: WARNING, how: m.model.scale === 'log' ? 'forecast(lead) = last reading × exp(offset + sum of weight × (feature − mean) / sd). Features of each series: the natural logarithm of its value now, then that logarithm minus the logarithm of each earlier value.' : 'forecast(lead) = last reading + offset + sum of weight × (feature − mean) / sd. Features of each series: its value now, then its value now minus each earlier value.', ...m }, null, 1), 'application/json');
   return (
     <Pane title={m.name} note={forecast ? `Forecast from ${formatMoment(forecast.at)}` : undefined} actions={<><Button className="h-8" disabled={!forecast} onClick={saveCsv}><Download size={14} aria-hidden />Forecast CSV</Button><Button className="h-8" onClick={saveModel}><Download size={14} aria-hidden />Model file</Button>
       {asking ? <><Button className="h-8" variant="danger" onClick={() => void modelCollection.remove(m.id)}>Delete this model</Button><Button className="h-8" onClick={() => setAsking(false)}>Keep it</Button></> : <Button className="h-8" onClick={() => setAsking(true)}>Delete</Button>}</>}>
@@ -172,7 +172,8 @@ function Opened({ m, archive, models }: { m: TrainedModel; archive: Archive; mod
           </Table>
           <div className="type-body space-y-2 border-t border-line px-4 py-3 text-ink-2">
             <p className="text-ink"><Verdict m={m} /> {Math.abs(v.gain) > 0.02 ? 'than' : 'as'} “{v.best.label}”, the best simple method at {h} {unit}.</p>
-            <p>{m.result.inside !== null && `The band was meant to hold 80% of the readings and held ${percent(m.result.inside)}. `}{m.result.outside > 0 && `${m.result.outside} of ${m.result.runs} forecasts started from readings beyond the training period’s range. `}{m.skipped > 0 && `${m.skipped} start times were passed over because a reading was missing.`}</p>
+            <p>{m.result.inside !== null && `The band was meant to hold 80% of the readings and held ${percent(m.result.inside)}${typeof m.result.insideHigh === 'number' ? `, and ${percent(m.result.insideHigh)} in the third of the cases that began highest` : ''}. `}{m.result.outside > 0 && `${m.result.outside} of ${m.result.runs} forecasts started from readings beyond the training period’s range. `}{m.skipped > 0 && `${m.skipped} start times were passed over because a reading was missing.`}</p>
+            {(m.result.rises ?? []).length > 0 && <p><strong className="font-semibold text-ink">Before the greatest rises.</strong> The tenth of the forecasts after which the readings rose most: {m.result.rises!.map((q, i) => { const g = q.still > 0 ? 1 - q.mae / q.still : 0; return `${i ? '; ' : ''}${q.lead} ahead, the error is ${fixed(q.mae, x.decimals + 1)} ${x.unit}, ${g > 0.02 ? `${percent(g)} smaller than` : g < -0.02 ? `${percent(g)} larger than` : 'about the same as'} with “No change”`; })}. These hold {m.result.rises!.map((q) => percent(q.share)).join(' and ')} of its whole error. A model that is good on ordinary days can still miss what a warning is for.</p>}
             {judged > 1 && <p>{judged} models in the register were judged on this test part. The more that are tried, the less a small gain means.</p>}
           </div>
         </Pane>
@@ -201,8 +202,8 @@ function Facts({ m }: { m: TrainedModel }) {
   const save = (change: Partial<Pick<TrainedModel, 'name' | 'note'>>) => void modelCollection.put({ ...m, ...change });
   return (
     <Inspector title={m.name} subtitle={`Trained ${m.createdAt.slice(0, 10)}`}>
-      <InspectorSection title="Model"><PropertyList items={[['Kind', 'Ridge regression'], ['Past values of each series', m.model.lags], ['Spacing', formatDuration(m.step)], ['Penalty', m.model.lambda], ['Training examples', m.rows]]} />
-        <p className="type-caption mt-2 text-ink-2">Linear, one set of weights for each step ahead. The penalty is the best of five on the validation part.</p></InspectorSection>
+      <InspectorSection title="Model"><PropertyList items={[['Kind', 'Ridge regression'], ['Past values of each series', m.model.lags], ['Spacing', formatDuration(m.step)], ['Works on', m.model.scale === 'log' ? 'Logarithms' : 'Values as measured'], ['Penalty', m.model.lambda], ['Training examples', m.rows]]} />
+        <p className="type-caption mt-2 text-ink-2">Linear, one set of weights for each step ahead. The penalty and the choice between values and logarithms are the best on the validation part. On logarithms a few floods weigh less.</p></InspectorSection>
       <InspectorSection title="Series read"><ul className="type-caption space-y-1 text-ink">{m.inputs.map((i) => <li key={refKey(i)}>{refLabel(i)}</li>)}</ul></InspectorSection>
       <InspectorSection title="Periods"><PropertyList items={[['Training', formatSpan(m.fit.from, m.fit.to)], ['Validation', formatSpan(m.check.from, m.check.to)], ['Test', formatSpan(m.test.from, m.test.to)]]} /></InspectorSection>
       <InspectorSection title="Data">{m.data.kind === 'simulated' ? <p className="type-caption text-ink-2"><strong className="font-semibold text-ink">Simulated.</strong> Curves drawn by the program. The model says nothing about a river.</p> : <ul className="type-caption space-y-1 text-ink-2">{m.data.sources.map((s) => <li key={s.name}><strong className="font-semibold text-ink">{s.name}</strong>. {NATURES[s.nature]}. {s.source}</li>)}</ul>}</InspectorSection>
