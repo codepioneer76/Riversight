@@ -5,7 +5,7 @@ RIVERSIGHT 2.0.0-alpha.8, 27 December 2026. **This is the one status report.** C
 ## The result in four sentences
 
 **The project is not complete, and it cannot be completed by programming alone.** The professor's methodology and its solved examples have never been supplied, so his assignment stands at **0%**. The count of the whole is
-**51.7%** (51.4% in alpha.7), with the weights of the audit unchanged and no requirement left out. What could be done without outside material has been done, tested and written down.
+**51.7%** (51.4% in alpha.7), with the weights of the audit unchanged and no requirement left out. Almost everything that is possible without outside material has been built, tested and written down; what the program still cannot do is in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Counts
 

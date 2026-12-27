@@ -37,7 +37,7 @@ their 26 printed values. They are not known to be the professor's method and are
 | Rehearsal with the CWC handbook of 2012 | Spur and revetment, 26 of 26 printed values within 0.92%, and worked out again by a second program. Read from the text of the PDF; the printed page could not be opened |
 | General open-channel hydraulics (FHWA HDS-4) | Eight published examples with 20 values reproduced. The author compared the pictures of the printed pages and corrected eight page numbers. No other person has, so they stay “under review” |
 | Sensors, MQTT, other outside systems | None connected. An API receives readings, with a key for each sender; a bridge passes MQTT messages on and has only met a broker inside its test. [DEVICE_INTEGRATION.md](DEVICE_INTEGRATION.md) says what a device must do |
-| Rules on the server | Judge stored readings while no page is open, notice silent stations, log every write with a proven sender, collect faults of browsers that choose to send them |
+| Rules on the server | Judge stored readings while no page is open, notice silent stations, log every write with its sender, whose name is proven when it has a key of its own, collect faults of browsers that choose to send them |
 | Forecast models | Trained and tested on 12 years of a real river: errors 21% smaller than “no change” a day ahead, 30% a week ahead. **Before a flood rises, hardly better.** Not a warning. [PREDICTIVE_ANALYTICS.md](PREDICTIVE_ANALYTICS.md) |
 | Real data | Two public records from the USA. **Nothing of the project's own river** |
 | Specification sections 7.6 to 39 | **Never received.** The directive names the file `RIVERSIGHT_2.0_Master_Specification_7.6-39.md`; it did not arrive |
@@ -126,7 +126,7 @@ See [CHANGELOG.md](../CHANGELOG.md).
 | Forecasts | | `regression.ts`, `models.ts`, `ModelLab.tsx` |
 | Map | | `geodesy.ts`: areas follow the sides of GeoJSON |
 | Server | Routes `senders`, `health`, `faults`; `Senders.tsx`, `ServerFaults.tsx`, `scripts/load-test.mjs` | `storage.ts` (step 3, and thirty times faster with a million readings), `access.ts` |
-| Tests | `scrutiny.test.ts`, `record.test.ts`, `senders.test.ts`, `backup.test.ts`, `independent.test.ts`, `equation-registry.test.ts`, `documents.test.ts`, `perf/endurance.spec.ts` | |
+| Tests | `scrutiny.test.ts`, `record.test.ts`, `senders.test.ts`, `backup.test.ts`, `independent.test.ts`, `missed-mistakes.test.ts`, `equation-registry.test.ts`, `documents.test.ts`, `perf/endurance.spec.ts` | |
 | Documents | Eighteen; see [README.md](README.md) | The others |
 
 For the exact list: `git diff --stat alpha.7`, where `alpha.7` is a local tag on `a784e25`.

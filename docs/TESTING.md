@@ -111,4 +111,5 @@ A test that passes says little if it would also pass on a wrong program. So 240 
 The gaps were real: nothing checked the bias of a forecast, the direction in which a place is moved on the map, the fall of the water level, a single missing reading, or the limit of a clock that runs fast. **None of them hid a wrong
 result**: the new tests passed on the program as it was. The others were read one by one. Most change nothing that can be measured: the last digit of a long series, a limit met exactly, one try more. Some change a word on the
 screen, or how damaged saved work is read, which other tests cover (`src/data/stores.test.tsx`). A few remain in the choice of test values for comparing two formulas, and in the count of starts that a model passes over.
+
 Faults found by the tests of earlier versions are in [CHANGELOG.md](../CHANGELOG.md).

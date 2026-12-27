@@ -37,18 +37,19 @@ What the program does not do, or does only in part. An item leaves this list onl
 | L18 | One server process, one SQLite file | Not for many servers | Another database |
 | L19 | The server passes events to one address and warns nobody | No email or text message | A service, chosen and paid by the owner |
 | L20 | A typed-in method has no loops and no optimisation | A method that needs them must be written in code | Seen when the method arrives |
-| L21 | Shapes on the map cannot be drawn by keyboard | See [ACCESSIBILITY.md](ACCESSIBILITY.md) | Import |
+| L21 | Moving through all 21 workspaces adds about 0.5 MB of memory each time. The reason was not found | None seen in eight rounds. Over days it might matter | Load the page again |
+| L22 | Shapes on the map cannot be drawn by keyboard | See [ACCESSIBILITY.md](ACCESSIBILITY.md) | Import |
 
 ## Checks that nobody has done
 
 | No. | Not checked | Way out |
 |---|---|---|
-| L22 | The program on Windows, in this version | [WINDOWS.md](WINDOWS.md), once |
-| L23 | Safari, a real phone or tablet, a computer with a graphics card | The devices |
-| L24 | Real map tiles in place of stand-ins | One look on a normal connection |
-| L25 | A real sensor or broker | [DEVICE_INTEGRATION.md](DEVICE_INTEGRATION.md), section 6 |
-| L26 | Months of running, and many users at once | A trial |
-| L27 | People who use it for their work, or with a screen reader | A trial |
-| L28 | Security, by another person | A review |
+| L23 | The program on Windows, in this version | [WINDOWS.md](WINDOWS.md), once |
+| L24 | Safari, a real phone or tablet, a computer with a graphics card | The devices |
+| L25 | Real map tiles in place of stand-ins | One look on a normal connection |
+| L26 | A real sensor or broker | [DEVICE_INTEGRATION.md](DEVICE_INTEGRATION.md), section 6 |
+| L27 | Months of running, and many users at once | A trial |
+| L28 | People who use it for their work, or with a screen reader | A trial |
+| L29 | Security, by another person | A review |
 
 **RIVERSIGHT must not be used for design, navigation, flood warning or any decision about safety.**
