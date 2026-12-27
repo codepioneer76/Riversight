@@ -1,9 +1,9 @@
 # Technical handover for an independent reviewer
 
-For ChatGPT, or any engineer, who reviews RIVERSIGHT without having taken part in building it. Version 2.0.0-alpha.7, 27 December 2026.
+For ChatGPT, or any engineer, who reviews RIVERSIGHT without having taken part in building it. Version 2.0.0-alpha.8, 27 December 2026.
 
 **You cannot run the program or open the repository from here, so ask for a file by its path when you need one.** Treat every claim below as
-something to check. Section 10 lists where a second opinion is worth most.
+something to check. Section 10 answers the eight questions of the last handover and lists where a second opinion is still worth most. The status, with every count, is in [COMPLETION_REPORT.md](COMPLETION_REPORT.md).
 
 ## 1. What this is
 
@@ -34,11 +34,11 @@ their 26 printed values. They are not known to be the professor's method and are
 |---|---|
 | Twenty workspaces, and pressure analysis | Work, on simulated readings or on imported ones |
 | Professor's method | **Blocked.** Nothing to program yet. The request is in [PROFESSOR_REQUEST.md](PROFESSOR_REQUEST.md) |
-| Rehearsal with the CWC handbook of 2012 | Spur and revetment, 26 of 26 printed values within 0.92%. Read from the text of the PDF; nobody has compared the printed page |
-| General open-channel hydraulics (FHWA HDS-4) | Four published examples reproduced. Nobody has looked at the printed pages, so they stay “under review” |
-| Sensors, MQTT, other outside systems | None connected. An API receives readings, and a bridge passes MQTT messages on; the bridge has only met a broker inside its test |
-| Rules on the server | Judge stored readings while no page is open, notice silent stations, log every write |
-| Forecast models | One was trained and tested on 12 years of a real river. It gains nothing a day ahead and 7% a week ahead, and the program says so |
+| Rehearsal with the CWC handbook of 2012 | Spur and revetment, 26 of 26 printed values within 0.92%, and worked out again by a second program. Read from the text of the PDF; the printed page could not be opened |
+| General open-channel hydraulics (FHWA HDS-4) | Eight published examples with 20 values reproduced. The author compared the pictures of the printed pages and corrected eight page numbers. No other person has, so they stay “under review” |
+| Sensors, MQTT, other outside systems | None connected. An API receives readings, with a key for each sender; a bridge passes MQTT messages on and has only met a broker inside its test. [DEVICE_INTEGRATION.md](DEVICE_INTEGRATION.md) says what a device must do |
+| Rules on the server | Judge stored readings while no page is open, notice silent stations, log every write with a proven sender, collect faults of browsers that choose to send them |
+| Forecast models | Trained and tested on 12 years of a real river: errors 21% smaller than “no change” a day ahead, 30% a week ahead. **Before a flood rises, hardly better.** Not a warning. [PREDICTIVE_ANALYTICS.md](PREDICTIVE_ANALYTICS.md) |
 | Real data | Two public records from the USA. **Nothing of the project's own river** |
 | Specification sections 7.6 to 39 | **Never received.** The directive names the file `RIVERSIGHT_2.0_Master_Specification_7.6-39.md`; it did not arrive |
 
@@ -76,14 +76,15 @@ if switched on: one SQLite file ([storage-and-api.md](storage-and-api.md)).
 - Each step names what it reads. Reading anything else stops the calculation.
 - The trace keeps, for each step, the equation as printed, the formula as calculated, the values used, the result, the unit and the source.
 - Formulas go through a small parser (`expression.ts`): arithmetic, comparisons, `if`, named functions, tables. Text is never run as code.
-- One unknown can be found by bisection, or up to six together by Newton's method from several places, between bounds that the method gives. Not
-  converging stops the calculation, and so does a second solution between the bounds.
+- One unknown can be found by bisection, or up to six together by Newton's method from many places, between bounds that the method gives. Not
+  converging stops the calculation, and so does a second solution, a jump or a pole between the bounds. The whole course is kept.
 - A list of results, such as the points of a curve, is calculated and verified like single results.
 - Doubts of inputs and chart readings are carried through to each result (`doubt.ts`).
 - A table is never read outside its printed range.
 - Values carry units and are converted exactly. Nothing is rounded before it is shown.
 - `verifyCase` compares each expected value: absolute error, relative error, tolerance and the reason for that tolerance. A tolerance
   without a reason is refused.
+- `scrutinise` says how much the examples prove: steps they never touch, tolerances that are too wide, answers typed into formulas, and the share of deliberate mistakes they catch.
 - “Verified” needs at least one case, with every case run and passed. “Approved” can only be set in the code, after a review.
 
 **Known limits:** no loops and no optimisation inside a typed-in method; doubts are combined as if they were independent; the program does not read the document itself.
@@ -109,7 +110,7 @@ Every calculated value beside its reference value: [VERIFICATION.md](VERIFICATIO
 
 How everything is tested, the last results, and what was not tested: [TESTING.md](TESTING.md).
 
-In short: 747 of 747 tests without a browser, 82 of 82 in Chromium, 26 of 26 main paths in Firefox and in WebKitGTK, 3 of 3 speed tests; types, lint, build and `npm audit` pass in a clean copy.
+@@SHORT@@
 
 **Not tested:** Safari itself, a phone, Windows, a person with a screen reader, paper, real map tiles, a real sensor, real users.
 
@@ -119,34 +120,38 @@ See [CHANGELOG.md](../CHANGELOG.md).
 
 | Area | New | Changed |
 |---|---|---|
-| River training | `published.ts`, `doubt.ts`, `DoubtPanel.tsx`, `CurvesEditor.tsx`, `ReferencePane.tsx`, `referenceFiles.ts` | `iteration.ts`, `draft.ts`, `engine.ts`, `CalculatePanel.tsx` |
-| Server | `watch.ts`, `scripts/mqtt-bridge*.mjs`, `scripts/health.mjs`, `ServerWatch.tsx`, routes `rules`, `events`, `log`, `offline` | `storage.ts` (upgrade steps) |
-| Data | `correct.ts`, `versionStore.ts`, `Correct.tsx`, `src/data/examples.ts`, `public/examples/` | `csv.ts`, `dataset.ts`, `archive.ts`, `collection.ts` |
-| Map and surveys | `project.ts`, `files.ts`, `points.ts`, `analyse.ts`, `onMap.ts`, `zones.ts`, `AddLayer.tsx`, `AnalysePanel.tsx`, `ChangeZones.tsx` | `layers.ts`, `reachStore.ts`, `ReachWorkspace.tsx` |
-| Decisions, pictures, offline | `decisions.ts`, `Decisions.tsx`, `Risks.tsx`, `picture.ts`, `public/sw.js`, `offlineStore.ts` | `sections.ts` of the reports |
-| Tests | `hostile.test.ts`, `hecras.test.ts`, `real.test.ts`, `stores.test.tsx`, `telemetry.test.tsx`, `workspaces.test.tsx`, `verification-document.test.ts`, `perf/`, `scripts/other-browsers.mjs` | |
+| River training | `scrutiny.ts`, `ScrutinyPanel.tsx` | `iteration.ts`, `extraction.ts`, `engine.ts`, `runs.ts`, `report.ts`, `published.ts` |
+| Hydraulics | Four examples in feet | `hds4.ts`: page numbers |
+| Independent path | `independent/recalculate.py`, `independent/forecast_study.py`, `src/test/independent.ts` | |
+| Forecasts | | `regression.ts`, `models.ts`, `ModelLab.tsx` |
+| Map | | `geodesy.ts`: areas follow the sides of GeoJSON |
+| Server | Routes `senders`, `health`, `faults`; `Senders.tsx`, `ServerFaults.tsx`, `scripts/load-test.mjs` | `storage.ts` (step 3, and thirty times faster with a million readings), `access.ts` |
+| Tests | `scrutiny.test.ts`, `record.test.ts`, `senders.test.ts`, `backup.test.ts`, `independent.test.ts`, `equation-registry.test.ts`, `documents.test.ts`, `perf/endurance.spec.ts` | |
+| Documents | Eighteen; see [README.md](README.md) | The others |
 
-For the exact list: `git diff --stat 0baea17`, where `0baea17` is alpha.6.
+For the exact list: `git diff --stat alpha.7`, where `alpha.7` is a local tag on `a784e25`.
 
 ## 9. Dependencies and security
 
 [DEPENDENCIES_AND_SECURITY.md](DEPENDENCIES_AND_SECURITY.md). No known advisory. One licence needs a decision: `react-leaflet` is under the
 Hippocratic licence.
 
-## 10. Where a second opinion is worth most
+## 10. The eight questions of alpha.7, answered
 
-1. **The verification rules.** Is any way left to make a wrong method look verified? See `verification.ts`, `draft.ts`, `extraction.ts`.
-2. **The comparison of two readings.** Formulas count as equal when they agree at a fixed set of test values. Is the set wide enough for
-   formulas with thresholds or narrow ranges? See `compareExtractions`.
-3. **Trained models.** Training, validation and test parts follow each other in time, and every method is judged on the same test part. The
-   examples overlap, so neighbouring errors are alike, and no significance is claimed. Is anything in the wording still too strong? See
-   `regression.ts`, `models.ts`.
-4. **Two documents read as text only.** Look at the printed pages 52, 54, 55, 77, 92 and 93 of HDS-4 (2001), and 43–44 and 58–59 of the CWC handbook (June 2012). In the
-   handbook, check above all the formula for the weight of a stone, the scour factors and the widths of the apron. See `published.ts`.
-5. **What-if copies.** They change numbers, not physics. Is that clear enough on screen?
-6. **Several unknowns together.** Is a stop on a second solution enough, or can one be missed between the starting places? See `solveTogether`.
-7. **Decisions and risks.** Is it plain enough on screen that the program judges nothing by itself? See `decisions.ts`.
-8. **The missing specification.** Compare sections 7.6 to 39, once supplied, with the checklist before any percentage is raised.
+The answers are the author's. They say what was done; they do not replace a second opinion.
+
+| No. | Question | What was done | What is left for you |
+|---|---|---|---|
+| 1 | Can a wrong method still look verified? | Yes, it could: by examples that never use a step, by a wide tolerance, by an answer typed into a formula. `scrutiny.ts` now shows all three and counts how many deliberate mistakes the examples would catch. A wrong unit in an answer now fails instead of stopping the page | Look for a way around `scrutinise`. It tries single mistakes only, up to 400 |
+| 2 | Is the set of test values wide enough when two readings are compared? | No, it was not. Formulas that differ only beyond a limit, exactly at a limit, under a cap, below zero, or where one has no value were called equal. The values now follow the limits that stand in the formulas | Limits that depend on several inputs together |
+| 3 | Is the wording on trained models too strong? | The wording was fair, but the model was poor for a reason that could be found: a few floods ruled the fit. The scale is now chosen on the validation years. A second river was tested once, at the end | Read [PREDICTIVE_ANALYTICS.md](PREDICTIVE_ANALYTICS.md) for claims that go too far |
+| 4 | The printed pages of the two documents | HDS-4 was seen as pictures and compared. Eight page numbers were one too high; one misprint of the manual was found. The CWC handbook would not open | Pages 43 and 56–58 of the CWC handbook, above all the weight of a stone and the scour factors |
+| 5 | Is it clear that a what-if copy changes numbers, not physics? | The text on screen and in reports now says it in the first sentence | Read it as a stranger |
+| 6 | Can a second solution be missed? | It could. A jump or pole was even taken for a solution. One unknown is now looked for at 153 places, several from about 140 starts | Two solutions very close together can still be missed. This is written in the known limits |
+| 7 | Is it plain that the program judges nothing in decisions and risks? | Yes on the page. A value from a forecast now carries its warning into the decision | – |
+| 8 | The missing specification | It has not arrived | Compare it with the checklist before any percentage is raised |
+
+**Where a second opinion is worth most now:** question 4, the tolerance policy in [METHODOLOGY_SPECIFICATION.md](METHODOLOGY_SPECIFICATION.md), and `independent/recalculate.py`, which has the same author as the program.
 
 ## 11. Needed from outside
 
@@ -155,7 +160,7 @@ The full register: [MISSING_REQUIREMENTS.md](MISSING_REQUIREMENTS.md).
 | Needed | From |
 |---|---|
 | The methodology and its solved examples | Professor |
-| `RIVERSIGHT_2.0_Master_Specification_7.6-39.md`, and the completion drive after section 11 | Student |
+| `RIVERSIGHT_2.0_Master_Specification_7.6-39.md`, the completion drive after section 11, and the last directive after its section 12.4 | Student |
 | A record, two surveys and the limits of the study river | Professor |
 | Sources for status limits | Professor, or a standard |
 | Wording for attribution, and a licence | Student and professor |
@@ -165,9 +170,9 @@ The full register: [MISSING_REQUIREMENTS.md](MISSING_REQUIREMENTS.md).
 ## 12. Picking up the work
 
 ```bash
-git clone riversight-2.0.0-alpha.7.bundle riversight && cd riversight && git switch upgrade/riversight-2.0
+git clone riversight-2.0.0-alpha.8.bundle riversight && cd riversight && git switch upgrade/riversight-2.0
 npm ci && npm run check && npm run build && npm start
 ```
 
-`main` and the tag `baseline-phase0` are the original project, unchanged. Read `docs/ROADMAP.md` first. Commit after each wave, run
+`main` and the tag `baseline-phase0` are the original project, unchanged. Read `docs/ROADMAP.md` first, then [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md). Commit after each wave, run
 `npm run check` before each commit, and update the roadmap and checklist with evidence only.

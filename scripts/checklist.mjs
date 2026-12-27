@@ -19,7 +19,7 @@ const pct = (v) => `${Math.round(v)}%`;
 export function checklist(d) {
   const all = d.requirements, c = count(all), t = count(d.tasks);
   const line = (name, rows) => { const n = count(rows); return [name, pct(share(rows, 'was')), `**${pct(share(rows, 'now'))}**`, rows.length, ...ORDER.map((k) => n[k])]; };
-  const head = ['Area', 'Alpha.6', 'Now', 'Requirements', 'Completed', 'Awaiting verification', 'Partial', 'Blocked', 'Not started', 'Deferred'];
+  const head = ['Area', 'Alpha.7', 'Now', 'Requirements', 'Completed', 'Awaiting verification', 'Partial', 'Blocked', 'Not started', 'Deferred'];
   const areas = Object.entries(d.areas), rows = (a) => all.filter((r) => a.includes(r.area));
   return `# RIVERSIGHT master completion checklist
 
@@ -29,20 +29,20 @@ export function checklist(d) {
 
 ## 1. Where the project stands
 
-**The whole project is at ${pct(total(d))}** (${pct(total(d, 'was'))} in alpha.6), counted the same way as in the audit of 27 December 2026.
+**The whole project is at ${total(d).toFixed(1)}%** (${total(d, 'was').toFixed(1)}% in alpha.7), counted the same way as in the audit of 27 December 2026.
 **The assignment itself is at ${pct(part(d, 'R'))}**, because the professor's methodology and its solved examples have not been supplied.
 
-${table(['Part', 'Weight', 'Alpha.6', 'Now', 'Requirements', 'Completed'], PARTS.map(([name, a, w]) => [name, `${w}%`, pct(part(d, a, 'was')), `**${pct(part(d, a))}**`, rows(a).length, count(rows(a)).C]))}
+${table(['Part', 'Weight', 'Alpha.7', 'Now', 'Requirements', 'Completed'], PARTS.map(([name, a, w]) => [name, `${w}%`, pct(part(d, a, 'was')), `**${pct(part(d, a))}**`, rows(a).length, count(rows(a)).C]))}
 
-### Why it is not 85%
+### Why it is not 100%
 
-The target was 85% “if the available inputs and evidence genuinely support it”. They do not.
+The directives asked for 85%, then for 100%, and both forbid a figure that the evidence does not support.
 
 - A quarter of the weight is the assignment. Without the document it stays at 0, so nothing could bring the total above ${100 - 25}%.
 - ${rows('S').filter((r) => r.now === 'B').length} requirements are texts that were never received: specification sections 8 to 39, and the end of a directive. They hold the part “Documentation and specification” at ${pct(part(d, 'KS'))}.
 - The rest needs real data of the river, devices, other people or your decisions. [MISSING_REQUIREMENTS.md](MISSING_REQUIREMENTS.md) lists each with who can give it.
 
-If the assignment were completed and everything else stayed as it is, the total would be ${pct(total(d) + 25)}.
+If the assignment were completed and everything else stayed as it is, the total would be ${(total(d) + 25).toFixed(1)}%.
 
 ### How it is counted
 
@@ -64,7 +64,11 @@ ${table(head, areas.map(([a, name]) => line(name, rows(a))).concat([line('**All,
 
 ## 3. Every requirement
 
-${areas.map(([a, name]) => `### ${name}\n\n${table(['No.', 'Requirement', 'Status', 'Evidence', 'What is left'], rows(a).map((r) => [r.id, r.name, STATUS[r.now], r.evidence || '–', r.left || '–']))}`).join('\n\n')}
+The requirements were taken for the audit of 27 December 2026 from the owner's directives of December 2026, the parts of the master specification that arrived (sections 1 to 7.5) and the professor's assignment (area “River training
+assignment”). None has been taken away since. **Waits for** names the entry in [MISSING_REQUIREMENTS.md](MISSING_REQUIREMENTS.md) that has to arrive or be decided. “Closed” means that nothing is open.
+How much an area weighs is in the first table.
+
+${areas.map(([a, name]) => `### ${name}\n\n${table(['No.', 'Requirement', 'Status', 'Evidence and tests', 'What is left', 'Waits for'], rows(a).map((r) => [r.id, r.name, STATUS[r.now], r.evidence || '–', r.left || '–', r.needs?.join(', ') ?? 'Closed']))}`).join('\n\n')}
 
 ## 4. The ${d.tasks.length} tasks of the audit
 

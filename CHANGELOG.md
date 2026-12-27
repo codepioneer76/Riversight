@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.0.0-alpha.8 (27 December 2026)
+
+From the directive “The ultimate endgame”, which arrived cut off in its section 12.4. **The professor's method is still missing, so the assignment stays at 0%.** No figure of the program was raised by changing a
+weight or leaving out a requirement.
+
+### Corrected
+
+- **Solver.** A pole or a jump could be taken for a solution, and one of several solutions could be picked without a word. Both now stop the calculation with the reason
+- **Comparison of two readings.** Formulas that differ only beyond a limit, exactly at it, under a cap, below zero, or where one has no value were called equal
+- **Area under a sketched wall** was up to 0.09 m² too large where the ground rises through the crest. Found by the second program
+- **Areas on the map** took their sides as straight on another kind of map than GeoJSON does: up to 0.06% for shapes 50 km across. Found by the comparison with GeographicLib
+- **Page numbers** of eight HDS-4 citations and of three of the CWC handbook
+- An example with its answer in a wrong unit stopped the page; it now fails with the reason
+- Reading one day of a long series on the server counted every reading: 182 ms became 6 ms with a million readings
+- Names of limits in charts were crossed by the curves
+
+### River training works and calculations
+
+- “How much do these examples prove?”: what the examples never touch, tolerances wider than their last digit, answers typed into formulas, and how many deliberate mistakes they would catch
+- The record of a calculation keeps inputs as given and as used, the whole course of an iteration, and a mark; the same inputs give the same mark
+- Eight HDS-4 examples in place of four, with 20 printed values, compared with pictures of the printed pages
+- **An independent path:** `independent/recalculate.py` works out ten groups of quantities in Python with NumPy, SciPy, GEOS and PROJ
+
+### Forecasts
+
+- Trained models can work on logarithms, chosen on the validation years. On the Choptank River the error is 21% below “no change” a day ahead and 30% a week ahead, where it was 0 and 7%
+- A test of the days before the greatest rises shows that the model hardly helps there. **It is no flood warning**
+
+### Data and server
+
+- A key of its own for each sender, which can only add readings; the log says whether a name was proven
+- Devices can report battery, signal, temperature and clock; a wrong clock is pointed out
+- Faults of all browsers in one place on the own server, if the user switches that on
+- A load test with a million readings, and a test of memory over a long run
+
+### Documents
+
+- Eighteen new ones, among them an equation registry with twelve fields for each equation, a specification form for the methodology, a data provenance register, a device integration specification and one completion report
+- A test that compares the documents with the program: links, files, commands, settings, routes, workspaces, versions
+
 ## 2.0.0-alpha.7 (27 December 2026)
 
 Everything still open that needed nothing from outside, from the directive “Final major implementation and project completion mission”. **The professor's

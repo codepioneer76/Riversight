@@ -64,3 +64,25 @@ test('a file of 50,000 rows is read, checked and kept in time', async ({ page })
   console.table([{ 'read and checked, ms': read, 'until kept and shown, ms': Date.now() - t }]);
   expect(Date.now() - t).toBeLessThan(MOST_IMPORT);
 });
+
+test('a map layer of 62,000 points is kept and drawn in time, and the map still moves', async ({ page }) => {
+  // Made up: 2,000 round areas of 30 corners each in a grid.
+  const ring = (k: number) => { const p = Array.from({ length: 30 }, (_, i) => [82.8 + (k % 50) * 0.008 + 0.003 * Math.cos((2 * Math.PI * i) / 30), 25.1 + Math.floor(k / 50) * 0.008 + 0.003 * Math.sin((2 * Math.PI * i) / 30)]); return [...p, p[0]]; };
+  const layer = JSON.stringify({ type: 'FeatureCollection', features: Array.from({ length: 2000 }, (_, k) => ({ type: 'Feature', properties: { k }, geometry: { type: 'Polygon', coordinates: [ring(k)] } })) });
+  const s = await page.context().newCDPSession(page);
+  await page.addInitScript(() => localStorage.setItem('riversight.map.v1', JSON.stringify({ basemap: 'grid' })));
+  await page.goto('/gis'); await expect(page.getByLabel('Map file')).toBeAttached(); await page.waitForTimeout(1500);
+  await s.send('Emulation.setCPUThrottlingRate', { rate: SLOWER });
+  const t = Date.now();
+  await page.getByLabel('Map file').setInputFiles({ name: 'many.geojson', mimeType: 'application/json', buffer: Buffer.from(layer) });
+  await expect(page.getByText('many: 2000 features added')).toBeVisible({ timeout: 60_000 });
+  const added = Date.now() - t;
+  const box = (await page.locator('.leaflet-container').boundingBox())!, [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const frames = page.evaluate(() => new Promise<number>((done) => { let n = 0; const from = performance.now(), tick = (now: number) => { n++; if (now - from < 3000) requestAnimationFrame(tick); else done((1000 * n) / (now - from)); }; requestAnimationFrame(tick); }));
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let i = 1; i <= 40; i++) { await page.mouse.move(x + 100 * Math.sin(i / 6), y + 60 * Math.sin(i / 4)); await page.waitForTimeout(40); }
+  await page.mouse.up();
+  const fps = await frames;
+  console.table([{ 'until kept and drawn, ms': added, 'frames per second while the map is dragged': Math.round(fps) }]);
+  expect(added).toBeLessThan(MOST_IMPORT); expect(fps).toBeGreaterThan(10);
+});

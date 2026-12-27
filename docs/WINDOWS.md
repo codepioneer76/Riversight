@@ -40,12 +40,12 @@ If `git status` lists files that you changed, keep them before anything else: `g
 **With the bundle** (one file that holds the whole history). Replace the path with where you saved it:
 
 ```powershell
-git fetch "C:\Users\you\Downloads\riversight-2.0.0-alpha.7.bundle" upgrade/riversight-2.0:upgrade/riversight-2.0
+git fetch "C:\Users\you\Downloads\riversight-2.0.0-alpha.8.bundle" upgrade/riversight-2.0:upgrade/riversight-2.0
 git switch upgrade/riversight-2.0
 ```
 
 Your `main` branch stays as it was. If Git says that the branch exists already and cannot be moved forward, fetch it under another name:
-write `upgrade/riversight-2.0:riversight-alpha7` and switch to `riversight-alpha7`.
+write `upgrade/riversight-2.0:riversight-alpha8` and switch to `riversight-alpha8`.
 
 **With the ZIP.** Right-click it, **Extract All**, into a new folder such as `C:\Projects\riversight`. Do not extract over the old folder.
 A short path without OneDrive avoids most trouble with long file names.
@@ -71,13 +71,26 @@ npm start
 Windows Firewall may ask about Node.js. **Private networks** is needed only to open RIVERSIGHT from another device, for example a phone on
 the same Wi-Fi at `http://<address of your computer>:3000`. `ipconfig` shows the address.
 
+### What you should see
+
+| Command | At the end |
+|---|---|
+| `npm ci` | `added … packages`, about 600, then `found 0 vulnerabilities`. Warnings about old packages do no harm |
+| `npm run dev` | `Ready in …` and `Local: http://localhost:3000` |
+| `npm run build` | A list of routes with ○ and ƒ, and no red line |
+| `npm start` | `Ready in …` |
+
+In the browser: the Command center, with a map or a grid, the word **Simulated** under the title, and `2.0.0-alpha.8` at the bottom right.
+
 ## 4. Check that everything works
 
 ```powershell
-npm run check                      # types, lint and all calculation tests
+npm run check                      # types, lint and all tests without a browser
 npx playwright install chromium    # once
 npm run test:e2e                   # browser tests, about 10 minutes
 ```
+
+`npm run check` ends with a line `Tests … passed` and no `failed`. The figures of the last run on Linux are in [TESTING.md](TESTING.md); yours should be the same.
 
 The browser tests start their own copy on port 3111.
 
@@ -96,6 +109,23 @@ the examples for Linux:
 $env:RIVERSIGHT_NOTIFY_URL = "https://example.org/hook"
 npm start
 ```
+
+## 6. Tell what happened
+
+**This list is waiting for you.** Nobody has run this version on Windows, so requirement O11 stays open until these boxes are filled.
+
+| No. | Step | Result | Message, if it failed |
+|---|---|---|---|
+| 1 | `node --version` | | |
+| 2 | `npm ci` | | |
+| 3 | `npm run check` | | |
+| 4 | `npm run build`, then `npm start` | | |
+| 5 | Command center opens, and the map shows real streets | | |
+| 6 | 3D reach turns smoothly | | |
+| 7 | Data studio, “load a real record”, then Your data | | |
+| 8 | Design studio, “Published method…”, boulder spur, Verify, “Check the examples” | | |
+| 9 | Settings, Download backup, then restore it | | |
+| 10 | `npm run test:e2e` | | |
 
 ## When something goes wrong
 

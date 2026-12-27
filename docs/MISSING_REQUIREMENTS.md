@@ -21,13 +21,15 @@ Kept up to date with each version. This is the state of 27 December 2026.
 | M10 | Warning and danger levels, and the depth that vessels need, each with its source | Professor, or the river authority | Alert rules that mean something | – |
 | M11 | What counts as a sediment hotspot, and which decisions the program should support | Professor | Checking zones, decisions and risks against a definition | – |
 | M12 | A sensor, logger or MQTT broker, with one real message | Professor | Live readings. The bridge is built and was tested without a device | – |
-| M13 | Pages 52, 54, 55, 77, 92 and 93 of FHWA HDS-4 (2001), and pages 43–44 and 58–59 of the CWC handbook, looked at by a person | Anyone with the documents | Moving those methods from “under review”. Both were read as text only | Opening the page itself was tried and failed |
+| M13 | Pages 47–56, 75–77 and 91–93 of FHWA HDS-4 (2001), and pages 43 and 56–58 of the CWC handbook, compared with the program by a person | Anyone with the documents | Moving those methods from “under review” | HDS-4: the author compared the pictures of the pages on 27 December 2026. The CWC handbook opened only as text, at three addresses |
 | M14 | Names, roles and wording for the professor, the college and IIT Kharagpur | Student and professor | A title page, a report, publication | The old report and the project description name different ones |
 | M15 | A licence for the code, and a decision on `react-leaflet`, whose Hippocratic licence is not an open-source licence | Student and professor | Letting anyone else use it | – |
 | M16 | Approval to push the branch to GitHub, and to publish | Student | Automatic checks on GitHub, a public address | – |
-| M17 | The program started once on the student's Windows computer | Student | Proof that [WINDOWS.md](WINDOWS.md) is right. It was written without a Windows computer | The computer was not connected |
+| M17 | This version started once on the student's Windows computer | Student | Proof that [WINDOWS.md](WINDOWS.md) is right. It was written without a Windows computer | The computer was not connected |
 | M18 | Safari on a Mac or iPhone, an Android phone, and a person who uses a screen reader | Anyone who has them | The last browser checks | None available here |
 | M19 | Trial with the people who should use it, and a security review by another person | Student and professor | Changes that only use can show | – |
+| M20 | Decisions about use: public or private, several users or one, which host, which map provider, who gets messages of events, whether a motion library is wanted | Student and professor | Accounts, monitoring on a host, a map service, messages by email | – |
+| M21 | The end of the directive “The ultimate endgame”. It stops in section 12.4 after “Final completion report” | Student | Unknown. Everything before that point was worked on | The file received has 1,387 lines and ends there |
 
 ## Built without a specification
 

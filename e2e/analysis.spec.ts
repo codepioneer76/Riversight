@@ -69,7 +69,9 @@ test('the professor’s method stays blocked; published hydraulic examples repro
   await expect(main(page).getByText('Nothing has been calculated')).toBeVisible();
   await nav(page, 'Verification');
   await page.getByRole('button', { name: 'Run every example' }).click();
-  await expect(main(page).getByText('4 of 4 reproduced')).toBeVisible();
+  // Eight examples of the hydraulics manual and two of the handbook. Neither is the assignment.
+  await expect(main(page).getByText('8 of 8 reproduced')).toBeVisible();
+  await expect(main(page).getByText('2 of 2 reproduced')).toBeVisible();
   await expect(main(page).getByText('Not verified: no examples supplied')).toHaveCount(1);
 });
 

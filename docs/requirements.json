@@ -1,5 +1,5 @@
 {
- "version": "2.0.0-alpha.7",
+ "version": "2.0.0-alpha.8",
  "counted": "27 December 2026",
  "areas": {
   "A": "Core application",
@@ -63,7 +63,10 @@
    "was": "P",
    "now": "P",
    "evidence": "Interaction design is in every workspace; transitions are CSS and follow the wish for less motion (`e2e/quality.spec.ts`). **No motion library**, on purpose: nothing needs one",
-   "left": "Say so if you want Framer Motion all the same"
+   "left": "Say so if you want Framer Motion all the same",
+   "needs": [
+    "M20"
+   ]
   },
   {
    "id": "A5",
@@ -168,16 +171,19 @@
    "id": "B1",
    "area": "B",
    "name": "Water-level monitoring",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "Telemetry, map and history work on imported or received series: `e2e/data.spec.ts`, `e2e/server.spec.ts`",
-   "left": "A real water-level record. The real record tried so far holds discharge"
+   "left": "A real water-level record. The real record tried so far holds discharge",
+   "needs": [
+    "M7"
+   ]
   },
   {
    "id": "B2",
    "area": "B",
    "name": "Discharge monitoring",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "A real record of 4,383 days goes from the file through history, forecast and report: `e2e/data.spec.ts`, `src/lib/datasets/real.test.ts`. It is a river in the USA, not the study river",
    "left": ""
@@ -186,37 +192,50 @@
    "id": "B3",
    "area": "B",
    "name": "Least Available Depth",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`src/lib/reach/navigation.ts`, checked against a brute-force search; run on the 61 sections of the White River, with a sloping water surface (`real.test.ts`)",
-   "left": "A hydrographic survey. The White River sections come from an example model"
+   "left": "A hydrographic survey. The White River sections come from an example model",
+   "needs": [
+    "M8"
+   ]
   },
   {
    "id": "B4",
    "area": "B",
    "name": "Bathymetry",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`src/features/section/`; area, perimeter and width agree with HEC-RAS 6.5 at 450 water levels (`hecras.test.ts`)",
-   "left": "A hydrographic survey"
+   "left": "A hydrographic survey",
+   "needs": [
+    "M8"
+   ]
   },
   {
    "id": "B5",
    "area": "B",
    "name": "Sediment deposition monitoring",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`src/lib/reach/change.ts` and `zones.ts`: gain, loss and zones between two surveys; `e2e/gis.spec.ts`",
-   "left": "Two real surveys of one reach"
+   "left": "Two real surveys of one reach",
+   "needs": [
+    "M8"
+   ]
   },
   {
    "id": "B6",
    "area": "B",
    "name": "Sediment hotspot identification",
-   "was": "N",
+   "was": "A",
    "now": "A",
    "evidence": "Zones are found from two surveys by the limit that **you** set, with volume and place: `src/lib/reach/zones.ts`, `ChangeZones.tsx`",
-   "left": "An agreed definition, and two real surveys"
+   "left": "An agreed definition, and two real surveys",
+   "needs": [
+    "M8",
+    "M11"
+   ]
   },
   {
    "id": "B7",
@@ -231,34 +250,44 @@
    "id": "B8",
    "area": "B",
    "name": "Hydraulic parameters",
-   "was": "P",
+   "was": "A",
    "now": "A",
-   "evidence": "Four printed HDS-4 examples reproduced; conveyance agrees with HEC-RAS within 0.1%",
-   "left": "Someone to look at the printed pages. The methods stay “under review” until then"
+   "evidence": "Eight printed HDS-4 examples with 20 values reproduced; the pages were compared with their pictures by the author on 27 December 2026; worked out again by another program; conveyance agrees with HEC-RAS within 0.004%",
+   "left": "A person other than the author to look at the pages. The methods stay “under review” until then",
+   "needs": [
+    "M13"
+   ]
   },
   {
    "id": "B9",
    "area": "B",
    "name": "River-condition monitoring",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "States from rules, in Command center; built-in stations are inventions (`mockStations.ts`)",
-   "left": "Real readings and limits"
+   "left": "Real readings and limits",
+   "needs": [
+    "M7",
+    "M10"
+   ]
   },
   {
    "id": "B10",
    "area": "B",
    "name": "Threshold-based analysis",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`src/lib/rules/rules.ts` works with your own limits; built-in limits have **no source** (`docs/thresholds.md`)",
-   "left": "Sourced limits"
+   "left": "Sourced limits",
+   "needs": [
+    "M10"
+   ]
   },
   {
    "id": "B11",
    "area": "B",
    "name": "Historical monitoring",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Twelve years of real daily discharge: statistics equal NumPy’s, `real.test.ts`, `e2e/data.spec.ts`",
    "left": ""
@@ -276,10 +305,13 @@
    "id": "B13",
    "area": "B",
    "name": "Rating curve against gaugings",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`src/lib/hydraulics/gaugings.ts`; Manning’s equation with one roughness",
-   "left": "Real gaugings with a gauge zero"
+   "left": "Real gaugings with a gauge zero",
+   "needs": [
+    "M9"
+   ]
   },
   {
    "id": "B14",
@@ -306,7 +338,12 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "Field data and a qualified engineer"
+   "left": "Field data and a qualified engineer",
+   "needs": [
+    "M4",
+    "M7",
+    "M8"
+   ]
   },
   {
    "id": "C1",
@@ -339,7 +376,7 @@
    "id": "C4",
    "area": "C",
    "name": "Spatial analysis",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Buffer, overlay, surface between points, distance and area: `src/lib/geo/analyse.ts`. Buffers agree with GEOS within 0.2%: `geo.test.ts`",
    "left": ""
@@ -348,7 +385,7 @@
    "id": "C5",
    "area": "C",
    "name": "Survey data integration",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Surveys with UTM or longitude and latitude are placed on the map: `src/lib/reach/onMap.ts`; tried on the real positions of 61 sections, `real.test.ts`",
    "left": ""
@@ -357,7 +394,7 @@
    "id": "C6",
    "area": "C",
    "name": "Bathymetric mapping",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Depth of a survey as areas on the map: `depthShapes`, `e2e/gis.spec.ts`",
    "left": ""
@@ -375,16 +412,19 @@
    "id": "C8",
    "area": "C",
    "name": "Map tile integration",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`BASEMAPS` in `src/config/siteConfig.ts`; tests use stand-in tiles",
-   "left": "Look at real tiles on a normal connection"
+   "left": "Look at real tiles on a normal connection",
+   "needs": [
+    "M17"
+   ]
   },
   {
    "id": "C9",
    "area": "C",
    "name": "Coordinate handling",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "UTM on WGS 84, both ways, within 0.06 mm of PROJ at 13 places; other systems are refused by name: `src/lib/geo/project.ts`, `geo.test.ts`",
    "left": ""
@@ -411,10 +451,13 @@
    "id": "D1",
    "area": "D",
    "name": "Sensor and device integration",
-   "was": "B",
+   "was": "A",
    "now": "A",
-   "evidence": "A bridge from an MQTT broker, `scripts/mqtt-bridge.mjs`, tested with a broker inside the test: `mqttBridge.test.ts`",
-   "left": "A device or a real broker. **Nothing real has ever been connected**"
+   "evidence": "A bridge from an MQTT broker, `scripts/mqtt-bridge.mjs`, tested with a broker inside the test: `mqttBridge.test.ts`. What a device must send, and the tests it must pass: `docs/DEVICE_INTEGRATION.md`",
+   "left": "A device or a real broker. **Nothing real has ever been connected**",
+   "needs": [
+    "M12"
+   ]
   },
   {
    "id": "D2",
@@ -429,10 +472,13 @@
    "id": "D3",
    "area": "D",
    "name": "Live readings",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "Simulated live mode; stored readings are followed every 10 s (`src/data/serverStore.ts`)",
-   "left": "No real live reading has ever arrived"
+   "left": "No real live reading has ever arrived",
+   "needs": [
+    "M12"
+   ]
   },
   {
    "id": "D4",
@@ -457,9 +503,12 @@
    "area": "D",
    "name": "Device management",
    "was": "P",
-   "now": "P",
-   "evidence": "Stations and sensors are managed, and a silent station is noticed",
-   "left": "No battery, health or clock check. A device decides what it can report"
+   "now": "A",
+   "evidence": "Stations and sensors are managed; a silent station is noticed; a device can report battery, signal, temperature and its clock, and gets a key that can be ended: `src/server/senders.test.ts`, `e2e/server.spec.ts`",
+   "left": "No device has ever reported anything. It decides what it can report",
+   "needs": [
+    "M12"
+   ]
   },
   {
    "id": "D7",
@@ -474,7 +523,7 @@
    "id": "D8",
    "area": "D",
    "name": "Connection monitoring",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "A lost server is said on screen; the server lists a station that falls silent, after the interval you set: `src/server/watch.ts`, `watch.test.ts`, `e2e/server.spec.ts`",
    "left": ""
@@ -483,7 +532,7 @@
    "id": "D9",
    "area": "D",
    "name": "Offline behaviour",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "On request the program is kept in the browser and opens without its server: `public/sw.js`, `e2e/server.spec.ts`, `collections.test.tsx`",
    "left": ""
@@ -501,7 +550,7 @@
    "id": "D11",
    "area": "D",
    "name": "Alert generation",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "The server judges stored readings by your rules while no page is open: `src/server/watch.ts`, `e2e/server.spec.ts`",
    "left": ""
@@ -573,7 +622,7 @@
    "id": "E8",
    "area": "E",
    "name": "Data cleaning",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "One reading is left out or replaced, with a reason that stays: `src/lib/datasets/correct.ts`, `versions.test.tsx`",
    "left": ""
@@ -618,7 +667,7 @@
    "id": "E13",
    "area": "E",
    "name": "Data versioning",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "The last ten versions are kept, and any of them can come back: `src/data/versionStore.ts`, `versions.test.tsx`",
    "left": ""
@@ -636,7 +685,7 @@
    "id": "E15",
    "area": "E",
    "name": "Database migrations",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "The storage file upgrades itself step by step and first keeps a copy: `src/server/storage.ts`, `server.test.ts`",
    "left": ""
@@ -654,19 +703,25 @@
    "id": "E17",
    "area": "E",
    "name": "Real gauge record in use",
-   "was": "B",
+   "was": "A",
    "now": "A",
    "evidence": "Choptank River, USGS 01491000, 4,383 days, in use from import to report",
-   "left": "A record of the study river"
+   "left": "A record of the study river",
+   "needs": [
+    "M7"
+   ]
   },
   {
    "id": "E18",
    "area": "E",
    "name": "Real survey and map layer in use",
-   "was": "B",
+   "was": "A",
    "now": "A",
    "evidence": "Natural Earth layers as shapefiles; 61 sections of the White River with positions",
-   "left": "A survey and layers of the study river"
+   "left": "A survey and layers of the study river",
+   "needs": [
+    "M8"
+   ]
   },
   {
    "id": "F1",
@@ -771,7 +826,7 @@
    "id": "F12",
    "area": "F",
    "name": "Real-world data compatibility",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "A real file in two forms, one of them the USGS’s own, is read without a fault. Trying it showed four faults, now corrected: `real.test.ts`",
    "left": ""
@@ -780,7 +835,7 @@
    "id": "F13",
    "area": "F",
    "name": "Model trained and tested on real observations",
-   "was": "B",
+   "was": "C",
    "now": "C",
    "evidence": "Trained on 70% and tested on 30% of 12 years of real daily discharge; errors equal an independent repeat in NumPy to 10 decimals. **Honest result: no gain a day ahead, 7% a week ahead**",
    "left": ""
@@ -792,7 +847,12 @@
    "was": "N",
    "now": "N",
    "evidence": "Five invented samples, returned by `/api/predictions` only (`mockPredictions.ts`)",
-   "left": "Real records of those quantities"
+   "left": "Real records of those quantities",
+   "needs": [
+    "M7",
+    "M8",
+    "M11"
+   ]
   },
   {
    "id": "G1",
@@ -819,7 +879,10 @@
    "was": "P",
    "now": "P",
    "evidence": "The pages of the reference are shown beside the entry form, with the cited page one click away: `ReferencePane.tsx`, `e2e/design.spec.ts`",
-   "left": "A person or an AI outside the program still has to read them. That is on purpose"
+   "left": "A person or an AI outside the program still has to read them. That is on purpose",
+   "needs": [
+    "M1"
+   ]
   },
   {
    "id": "G4",
@@ -872,8 +935,11 @@
    "name": "Equation registry",
    "was": "P",
    "now": "P",
-   "evidence": "31 or more entries, each with source and use; the wrong one is corrected",
-   "left": "No river training entry, because the method has not arrived"
+   "evidence": "`docs/EQUATION_REGISTRY.md`: 50 equations, those from a document with twelve fields each, written from the program and checked by `src/test/equation-registry.test.ts`",
+   "left": "No river training entry, because the method has not arrived",
+   "needs": [
+    "M1"
+   ]
   },
   {
    "id": "G10",
@@ -906,7 +972,7 @@
    "id": "G13",
    "area": "G",
    "name": "Calculation engine",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Up to six unknowns together, lists of results, tables and charts, doubts carried through: `together.test.ts`, `hostile.test.ts`. 26 printed values of a published method reproduced",
    "left": ""
@@ -981,7 +1047,11 @@
    "was": "B",
    "now": "B",
    "evidence": "Not received",
-   "left": "The document"
+   "left": "The document",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R2",
@@ -990,7 +1060,11 @@
    "was": "B",
    "now": "B",
    "evidence": "Not received",
-   "left": "The examples"
+   "left": "The examples",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R3",
@@ -999,7 +1073,10 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "Document"
+   "left": "Document",
+   "needs": [
+    "M1"
+   ]
   },
   {
    "id": "R4",
@@ -1008,7 +1085,11 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "Two readings"
+   "left": "Two readings",
+   "needs": [
+    "M1",
+    "M3"
+   ]
   },
   {
    "id": "R5",
@@ -1017,7 +1098,11 @@
    "was": "B",
    "now": "B",
    "evidence": "`registry.ts`: `parameters: []`, `steps: []`, status `awaiting-reference`",
-   "left": "Agreed method"
+   "left": "Agreed method",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R6",
@@ -1026,7 +1111,11 @@
    "was": "B",
    "now": "B",
    "evidence": "None. `engine.test.ts` asserts that the method is empty",
-   "left": "Program"
+   "left": "Program",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R7",
@@ -1035,7 +1124,11 @@
    "was": "B",
    "now": "B",
    "evidence": "General screens only",
-   "left": "Program"
+   "left": "Program",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R8",
@@ -1044,7 +1137,11 @@
    "was": "B",
    "now": "B",
    "evidence": "`REFERENCE_CASES = []`",
-   "left": "Program and examples"
+   "left": "Program and examples",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R9",
@@ -1053,7 +1150,11 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "Examples"
+   "left": "Examples",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "R10",
@@ -1062,7 +1163,12 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "Results"
+   "left": "Results",
+   "needs": [
+    "M1",
+    "M2",
+    "M3"
+   ]
   },
   {
    "id": "R11",
@@ -1071,7 +1177,12 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "Results"
+   "left": "Results",
+   "needs": [
+    "M1",
+    "M2",
+    "M4"
+   ]
   },
   {
    "id": "R12",
@@ -1080,7 +1191,11 @@
    "was": "B",
    "now": "B",
    "evidence": "None",
-   "left": "All above"
+   "left": "All above",
+   "needs": [
+    "M1",
+    "M2"
+   ]
   },
   {
    "id": "H1",
@@ -1158,7 +1273,7 @@
    "id": "H9",
    "area": "H",
    "name": "Exportable visualizations",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Every chart as SVG or PNG, with its source line: `src/lib/picture.ts`, `e2e/data.spec.ts`",
    "left": ""
@@ -1278,7 +1393,11 @@
    "was": "P",
    "now": "P",
    "evidence": "The server passes events of observed readings to one address that you name: `watch.test.ts`",
-   "left": "No email or SMS service is set up. That needs an account and official limits"
+   "left": "No email or SMS service is set up. That needs an account and official limits",
+   "needs": [
+    "M10",
+    "M20"
+   ]
   },
   {
    "id": "J1",
@@ -1320,19 +1439,25 @@
    "id": "J5",
    "area": "J",
    "name": "Decision-support outputs",
-   "was": "N",
+   "was": "A",
    "now": "A",
    "evidence": "Decisions with your own criteria, judged on the readings, with a record: `src/lib/decisions.ts`, `decisions.test.ts`, `e2e/operations.spec.ts`",
-   "left": "Implemented without a specification. Which decisions matter is for the professor"
+   "left": "Implemented without a specification. Which decisions matter is for the professor",
+   "needs": [
+    "M11"
+   ]
   },
   {
    "id": "J6",
    "area": "J",
    "name": "Risk assessment",
-   "was": "N",
+   "was": "A",
    "now": "A",
    "evidence": "Risks on your own scale, with grounds and an owner. The program offers no scale",
-   "left": "Implemented without a specification, and without a sourced method"
+   "left": "Implemented without a specification, and without a sourced method",
+   "needs": [
+    "M11"
+   ]
   },
   {
    "id": "J7",
@@ -1341,7 +1466,10 @@
    "was": "N",
    "now": "N",
    "evidence": "None: results are given without a judgement, on purpose",
-   "left": "Criteria from the methodology"
+   "left": "Criteria from the methodology",
+   "needs": [
+    "M1"
+   ]
   },
   {
    "id": "J8",
@@ -1368,7 +1496,11 @@
    "was": "D",
    "now": "D",
    "evidence": "`RIVERSIGHT_Project_Report.pdf` describes version 1",
-   "left": "Results to report"
+   "left": "Results to report",
+   "needs": [
+    "M1",
+    "M14"
+   ]
   },
   {
    "id": "K3",
@@ -1394,8 +1526,11 @@
    "name": "Methodology documentation",
    "was": "P",
    "now": "P",
-   "evidence": "`methods.md` covers every method in the program; the wrong entry is corrected",
-   "left": "The professor’s method"
+   "evidence": "`methods.md` covers every method in the program. `METHODOLOGY_SPECIFICATION.md` holds the form, the scope matrix and the tolerance policy for the professor’s method, with its cells empty",
+   "left": "The professor’s method",
+   "needs": [
+    "M1"
+   ]
   },
   {
    "id": "K6",
@@ -1410,7 +1545,7 @@
    "id": "K7",
    "area": "K",
    "name": "User guidance",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "`USER_GUIDE.md` for users, `WINDOWS.md` for starting it",
    "left": ""
@@ -1431,7 +1566,10 @@
    "was": "P",
    "now": "P",
    "evidence": "Neutral line in `siteConfig.ts`",
-   "left": "Exact names and wording"
+   "left": "Exact names and wording",
+   "needs": [
+    "M14"
+   ]
   },
   {
    "id": "L1",
@@ -1449,7 +1587,10 @@
    "was": "P",
    "now": "P",
    "evidence": "No automated WCAG 2.2 A or AA fault: `e2e/quality.spec.ts`",
-   "left": "A person’s review"
+   "left": "A person’s review",
+   "needs": [
+    "M18"
+   ]
   },
   {
    "id": "L3",
@@ -1464,7 +1605,7 @@
    "id": "L4",
    "area": "L",
    "name": "Screen-reader support",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "Names, roles, table headers, units and faults are spoken: read out by Orca 46 in Firefox on 27 December 2026, words in `TESTING.md`",
    "left": ""
@@ -1500,10 +1641,13 @@
    "id": "L8",
    "area": "L",
    "name": "Performance",
-   "was": "P",
+   "was": "A",
    "now": "A",
-   "evidence": "`perf/speed.spec.ts`: 36 to 59 frames a second with the processor slowed four times",
-   "left": "A real phone or old laptop"
+   "evidence": "`perf/speed.spec.ts`, `perf/endurance.spec.ts`, `scripts/load-test.mjs`; figures in `docs/PERFORMANCE.md`",
+   "left": "A real phone or old laptop",
+   "needs": [
+    "M18"
+   ]
   },
   {
    "id": "M1",
@@ -1548,7 +1692,10 @@
    "was": "D",
    "now": "D",
    "evidence": "None. The pages have no login",
-   "left": "Decide whether several people will use it"
+   "left": "Decide whether several people will use it",
+   "needs": [
+    "M20"
+   ]
   },
   {
    "id": "M6",
@@ -1573,18 +1720,18 @@
    "area": "M",
    "name": "Error logging",
    "was": "P",
-   "now": "P",
-   "evidence": "List in Diagnostics (`errorLogStore.ts`) and the server’s console",
-   "left": "Not collected in one place"
+   "now": "C",
+   "evidence": "Faults are listed in Diagnostics with page, version and count (`errorLogStore.ts`). If the user switches it on, every browser sends its faults to the own server, which lists them in one place: `/api/v1/faults`, `ServerFaults.tsx`, `e2e/server.spec.ts`",
+   "left": ""
   },
   {
    "id": "M9",
    "area": "M",
    "name": "Audit logging",
    "was": "P",
-   "now": "P",
-   "evidence": "Every write and every refused write is listed with time, sender and result: `e2e/server.spec.ts`",
-   "left": "Names are as stated, not proven, because there are no accounts"
+   "now": "C",
+   "evidence": "Every write and every refused write is listed with time, sender and result. A sender with a key of its own is marked as proven; others as stated: `src/server/senders.test.ts`, `e2e/server.spec.ts`. Reading is not logged",
+   "left": ""
   },
   {
    "id": "M10",
@@ -1602,7 +1749,10 @@
    "was": "N",
    "now": "N",
    "evidence": "None",
-   "left": "A person other than the author"
+   "left": "A person other than the author",
+   "needs": [
+    "M19"
+   ]
   },
   {
    "id": "O1",
@@ -1647,7 +1797,10 @@
    "was": "P",
    "now": "P",
    "evidence": "`npm run health` for a scheduled task; the server watches stations by itself",
-   "left": "Somebody has to schedule it, on a host"
+   "left": "Somebody has to schedule it, on a host",
+   "needs": [
+    "M20"
+   ]
   },
   {
    "id": "O6",
@@ -1656,25 +1809,34 @@
    "was": "B",
    "now": "B",
    "evidence": "No LICENSE file; `react-leaflet` is Hippocratic-2.1",
-   "left": "Your and the professor’s decision"
+   "left": "Your and the professor’s decision",
+   "needs": [
+    "M15"
+   ]
   },
   {
    "id": "O7",
    "area": "O",
    "name": "Third-party map service",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "OpenStreetMap by default, or your own through `NEXT_PUBLIC_TILE_URL`",
-   "left": "A provider for public use"
+   "left": "A provider for public use",
+   "needs": [
+    "M20"
+   ]
   },
   {
    "id": "O8",
    "area": "O",
    "name": "Automatic checks on GitHub",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "`.github/workflows/check.yml`, **never run**",
-   "left": "Runs after the first push"
+   "left": "Runs after the first push",
+   "needs": [
+    "M16"
+   ]
   },
   {
    "id": "O9",
@@ -1683,7 +1845,10 @@
    "was": "B",
    "now": "B",
    "evidence": "`origin/main` is still the baseline",
-   "left": "Your approval"
+   "left": "Your approval",
+   "needs": [
+    "M16"
+   ]
   },
   {
    "id": "O10",
@@ -1692,16 +1857,23 @@
    "was": "B",
    "now": "B",
    "evidence": "Not authorised",
-   "left": "Your approval and a host"
+   "left": "Your approval and a host",
+   "needs": [
+    "M16",
+    "M20"
+   ]
   },
   {
    "id": "O11",
    "area": "O",
    "name": "Launched on your computer",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "You reported alpha.5 running. Later versions have not been reported",
-   "left": "Start alpha.7 once, following `WINDOWS.md`"
+   "left": "Start alpha.8 once, following `WINDOWS.md`",
+   "needs": [
+    "M17"
+   ]
   },
   {
    "id": "T1",
@@ -1725,7 +1897,7 @@
    "id": "T3",
    "area": "T",
    "name": "Component tests",
-   "was": "P",
+   "was": "C",
    "now": "C",
    "evidence": "All 21 workspaces drawn on live, recorded and imported data, besides the tests of parts: `workspaces.test.tsx`",
    "left": ""
@@ -1788,7 +1960,7 @@
    "id": "T10",
    "area": "T",
    "name": "Firefox",
-   "was": "B",
+   "was": "C",
    "now": "C",
    "evidence": "Firefox 153: every page, 3D, import, calculation and map, `npm run test:firefox`",
    "left": ""
@@ -1797,10 +1969,13 @@
    "id": "T11",
    "area": "T",
    "name": "Safari",
-   "was": "P",
+   "was": "A",
    "now": "A",
    "evidence": "WebKitGTK, whose engine is Safari’s: 26 of 26 main paths, `npm run test:webkit`",
-   "left": "Safari itself, on a Mac or iPhone"
+   "left": "Safari itself, on a Mac or iPhone",
+   "needs": [
+    "M18"
+   ]
   },
   {
    "id": "T12",
@@ -1809,22 +1984,28 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The devices"
+   "left": "The devices",
+   "needs": [
+    "M18"
+   ]
   },
   {
    "id": "T13",
    "area": "T",
    "name": "Screen reader",
-   "was": "B",
+   "was": "A",
    "now": "A",
    "evidence": "Orca 46, driven by a script through navigation, search, tables and a form with a fault: `TESTING.md`",
-   "left": "A person who uses a screen reader every day"
+   "left": "A person who uses a screen reader every day",
+   "needs": [
+    "M18"
+   ]
   },
   {
    "id": "T14",
    "area": "T",
    "name": "Performance tests in the repository",
-   "was": "N",
+   "was": "C",
    "now": "C",
    "evidence": "`npm run test:performance`: `perf/speed.spec.ts`",
    "left": ""
@@ -1836,7 +2017,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "Two or three people"
+   "left": "Two or three people",
+   "needs": [
+    "M19"
+   ]
   },
   {
    "id": "T16",
@@ -1845,7 +2029,11 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "A reviewer other than the author. `HANDOVER.md` lists the questions"
+   "left": "A reviewer other than the author. `HANDOVER.md` lists the questions",
+   "needs": [
+    "M4",
+    "M19"
+   ]
   },
   {
    "id": "S1",
@@ -1854,7 +2042,10 @@
    "was": "P",
    "now": "P",
    "evidence": "",
-   "left": "A comparison with the copy on the student’s computer"
+   "left": "A comparison with the copy on the student’s computer",
+   "needs": [
+    "M17"
+   ]
   },
   {
    "id": "S2",
@@ -1872,7 +2063,10 @@
    "was": "P",
    "now": "P",
    "evidence": "",
-   "left": "The text of 7.6 to 7.13"
+   "left": "The text of 7.6 to 7.13",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S4",
@@ -1881,7 +2075,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S5",
@@ -1890,7 +2087,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S6",
@@ -1899,7 +2099,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S7",
@@ -1908,7 +2111,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S8",
@@ -1917,7 +2123,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S9",
@@ -1926,7 +2135,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S10",
@@ -1935,7 +2147,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S11",
@@ -1944,7 +2159,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S12",
@@ -1953,7 +2171,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S13",
@@ -1962,7 +2183,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S14",
@@ -1971,7 +2195,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S15",
@@ -1980,7 +2207,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S16",
@@ -1989,7 +2219,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S17",
@@ -1998,7 +2231,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S18",
@@ -2007,7 +2243,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S19",
@@ -2016,7 +2255,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S20",
@@ -2025,7 +2267,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S21",
@@ -2034,7 +2279,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S22",
@@ -2043,7 +2291,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S23",
@@ -2052,7 +2303,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S24",
@@ -2061,7 +2315,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S25",
@@ -2070,7 +2327,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S26",
@@ -2079,7 +2339,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S27",
@@ -2088,7 +2351,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S28",
@@ -2097,7 +2363,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S29",
@@ -2106,7 +2375,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S30",
@@ -2115,7 +2387,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S31",
@@ -2124,7 +2399,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S32",
@@ -2133,7 +2411,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S33",
@@ -2142,7 +2423,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S34",
@@ -2151,7 +2435,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S35",
@@ -2160,7 +2447,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The text of the section"
+   "left": "The text of the section",
+   "needs": [
+    "M5"
+   ]
   },
   {
    "id": "S36",
@@ -2169,7 +2459,10 @@
    "was": "B",
    "now": "B",
    "evidence": "",
-   "left": "The rest of the text"
+   "left": "The rest of the text",
+   "needs": [
+    "M6"
+   ]
   }
  ],
  "tasks": [
@@ -2224,8 +2517,8 @@
   {
    "id": "1.9",
    "name": "Say when a station falls silent, against an interval you set, and note a clock that is wrong",
-   "now": "P",
-   "note": "Silent stations are noticed. A wrong clock is only refused when it runs ahead"
+   "now": "C",
+   "note": "Silent stations are noticed. A device can send its own time, and one that is more than 5 minutes off, fast or slow, is pointed out"
   },
   {
    "id": "1.10",
@@ -2326,8 +2619,8 @@
   {
    "id": "2.11",
    "name": "Look at HDS-4 pages 52, 54, 55, 77, 92 and 93",
-   "now": "B",
-   "note": "Tried again; only the text can be read here, not the page"
+   "now": "A",
+   "note": "The printed pages were compared with their pictures by the AI system that wrote the program. Eight page numbers were corrected. A person should still do it"
   },
   {
    "id": "3.1",
@@ -2387,7 +2680,7 @@
    "id": "3.10",
    "name": "Train and test a model on a real record",
    "now": "C",
-   "note": "Trained and tested on real data; it gains little, and says so"
+   "note": "Trained and tested on real data: errors 21 to 30% smaller than “no change”, but hardly better before a flood rises"
   },
   {
    "id": "4.1",
@@ -2471,7 +2764,7 @@
    "id": "5.5",
    "name": "Log who wrote what through the API",
    "now": "C",
-   "note": "Every write and refusal"
+   "note": "Every write and refusal, and whether a key proved the name"
   },
   {
    "id": "5.6",
@@ -2501,7 +2794,7 @@
    "id": "5.10",
    "name": "Start the newest version on your computer, and compare your copy",
    "now": "B",
-   "note": "Your computer was not connected"
+   "note": "Your computer was not connected. Alpha.8 waits for one start"
   },
   {
    "id": "6.1",
@@ -2537,7 +2830,7 @@
    "id": "6.6",
    "name": "Write the version 2 research report",
    "now": "B",
-   "note": "It would have no results of the assignment. `VERIFICATION.md` holds what there is"
+   "note": "It would have no results of the assignment. `COMPLETION_REPORT.md` and `VERIFICATION.md` hold what there is"
   },
   {
    "id": "6.7",

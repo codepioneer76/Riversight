@@ -47,16 +47,21 @@ Put them in `.env.local` beside `package.json`, or in the environment. Those tha
 - The security headers are sent by the application (`next.config.ts`). Do not remove them in the proxy.
 - If only some people may open the site, let the proxy ask for a password. The application has no accounts.
 
+## How much it can carry
+
+With a million readings in the file, 5,000 more are stored in 0.03 s and a day is read in 0.006 s, on two processor cores; see [PERFORMANCE.md](PERFORMANCE.md). `scripts/load-test.mjs` repeats this. It needs a server of its own
+with an empty data folder; the top of the file says how.
+
 ## Look after it
 
 | Task | How |
 |---|---|
 | Copy the storage while the site runs | `npm run storage:backup`. The copy is checked before the command says that it is sound |
-| Restore | Stop the site, delete `riversight.db` and the files beside it that start with the same name, put the copy there as `riversight.db`, start again |
+| Restore | As in [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md): stop the site, delete `riversight.db` and the files beside it that start with the same name, put the copy there as `riversight.db`, start again |
 | Change the token | Replace it in `.env.local` and restart. Every browser and logger must then use the new one |
 | See whether it answers | `npm run health -- https://your-site`, or `GET /api/v1/status` |
-| See who wrote what | Alerts and incidents, On the server, Log of writes. Names are as the senders state them |
-| Look for faults | Server faults are printed by the process. Faults in a browser are listed in that browser, under Diagnostics, and are sent to nobody |
+| See who wrote what | Alerts and incidents, On the server, Log of writes. Names with a key of their own are proven; others are as the senders state them |
+| Look for faults | Server faults are printed by the process. Faults in a browser are listed in that browser, under Diagnostics. Each user can choose there to send them to this server, which then lists the faults of all browsers in one place |
 | Update | Copy the storage, get the new version, `npm ci`, `npm run check`, `npm run build`, restart |
 
 ## Not provided
@@ -64,5 +69,5 @@ Put them in `.env.local` beside `package.json`, or in the environment. Those tha
 - Accounts, roles, or a record of who read what. Writes are recorded, reads are not.
 - More than one server process. The storage file and the request limit belong to one process on one computer.
 - Hosts without a disk that lasts, such as serverless platforms. The site runs there, but storage must stay off.
-- Collected error reports or usage statistics. Adding them means sending data somewhere, which needs a decision.
+- Usage statistics, or error reports to any outside service.
 - A service that warns people. The server can pass events on to one address that you name; what happens there is up to that service.

@@ -12,6 +12,8 @@ project's own river, and none was measured by the project.**
 | File | `public/examples/choptank-river-daily-discharge.csv` |
 | Source | US Geological Survey, station 01491000, Choptank River near Greensboro, Maryland, USA |
 | Taken from | `inst/extdata/ChoptankRiverFlow.txt` of https://github.com/DOI-USGS/EGRET, 27 December 2026. The agency's own service could not be reached from here |
+| Owner, kind | US Geological Survey. **Observed**, by the agency |
+| Resolution | One value a day, at one gauge |
 | Period | 1 October 1999 to 30 September 2011, 4,383 days, none missing |
 | Values | Daily mean discharge, m³/s |
 | Format and fields | CSV: `date`, as month/day/year, and `discharge_m3s`. The day is that of the station, Eastern Time |
@@ -27,6 +29,8 @@ project's own river, and none was measured by the project.**
 | Files | `public/examples/white-river-muncie-sections.csv`, `src/test/data/hec-ras-muncie/sections.json` |
 | Source | Example model of HEC-RAS, US Army Corps of Engineers |
 | Taken from | `tests/data/ras/Muncie.g05.hdf` of https://github.com/fema-ffrd/rashdf, 27 December 2026 |
+| Owner, kind | US Army Corps of Engineers. **Input of a model**, not observed by RIVERSIGHT or by a survey vessel |
+| Resolution | One date. About 80 m between sections, a few metres between points |
 | Contents | 61 sections of a reach of 4.8 km in Indiana, USA |
 | Format and fields | CSV: chainage, distance, elevation, easting, northing; metres; WGS 84 / UTM zone 16 N |
 | Changed here | Feet to metres; State Plane to UTM with PROJ 9.8.1, stated accuracy 4 m. Details in the README beside the JSON file |

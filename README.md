@@ -1,6 +1,6 @@
 # RIVERSIGHT
 
-River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.7.
+River monitoring, GIS and river-engineering research platform, version 2.0.0-alpha.8.
 
 **Built-in readings are simulated.** You can import your own, and the two are never mixed. No instrument is connected. Two real public records come as examples,
 both from rivers in the USA; nothing real about the project's own river has been supplied.
@@ -27,7 +27,7 @@ npm run dev        # http://localhost:3000
 | `npm test` | Tests of calculations, data rules, stores, the server and components |
 | `npm run coverage` | The same tests, with a report of how much code they reach |
 | `npm run test:e2e` | Tests in a real browser, on the production build. First run `npx playwright install chromium` once |
-| `npm run test:performance` | Speed of every page with the processor slowed four times. On a quiet computer |
+| `npm run test:performance` | Speed of every page with the processor slowed four times, and memory over a long run. On a quiet computer |
 | `npm run test:firefox`, `test:webkit` | The main paths in other browsers; see [TESTING.md](docs/TESTING.md) |
 | `npm run storage:on` | Switches on storage on this computer; see [storage-and-api.md](docs/storage-and-api.md) |
 | `npm run storage:backup` | Copies that storage into one checked file |
@@ -72,29 +72,21 @@ backup file and restore it elsewhere.
 | `src/theme/`, `src/app/globals.css` | Themes and design tokens |
 | `src/config/demoThresholds.ts` | Demonstration limits, for simulated readings only |
 | `public/examples/` | Two real public records, with where they come from |
-| `e2e/`, `perf/` | Browser tests, speed tests |
+| `e2e/`, `perf/` | Browser tests, tests of speed and memory |
+| `independent/` | A second program in Python that works out the same quantities by other routes |
 | `.github/workflows/check.yml` | Runs all checks when code reaches GitHub. It deploys nothing |
 
 ## Documents
 
-- [WINDOWS.md](docs/WINDOWS.md): from nothing to a running program on Windows
-- [USER_GUIDE.md](docs/USER_GUIDE.md): how to use it, without programming
-- [PROFESSOR_REQUEST.md](docs/PROFESSOR_REQUEST.md): what is needed from the professor, with a message to send
-- [MISSING_REQUIREMENTS.md](docs/MISSING_REQUIREMENTS.md): everything that is missing, from whom, and what waits for it
-- [VERIFICATION.md](docs/VERIFICATION.md): every calculated value beside its reference value
-- [TESTING.md](docs/TESTING.md): what is tested, how, the last results, and what is not tested
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md): how the program is built
-- [ROADMAP.md](docs/ROADMAP.md): status, next steps and session log. **Start here when resuming work**
-- [MASTER_COMPLETION_CHECKLIST.md](docs/MASTER_COMPLETION_CHECKLIST.md): what is done, partial and blocked, with evidence
-- [CHANGELOG.md](CHANGELOG.md): what changed since the original project
-- [design-system.md](docs/design-system.md): colours, type, themes and brand
-- [methods.md](docs/methods.md): how every quantity is calculated, with sources and limits
-- [thresholds.md](docs/thresholds.md): demonstration limits and unresolved conflicts
-- [river-training-module.md](docs/river-training-module.md): how to add the methodology
-- [storage-and-api.md](docs/storage-and-api.md): storage on the server, and how to send readings
-- [deployment.md](docs/deployment.md): running it on a server. Nothing has been deployed
-- [DEPENDENCIES_AND_SECURITY.md](docs/DEPENDENCIES_AND_SECURITY.md): packages, licences, protections and limits
-- [HANDOVER.md](docs/HANDOVER.md): technical handover for a reviewer, such as ChatGPT
+All of them, with what each is for: [docs/README.md](docs/README.md). The first ones to read:
+
+| You are | Read |
+|---|---|
+| New to the program | [WINDOWS.md](docs/WINDOWS.md), then [USER_GUIDE.md](docs/USER_GUIDE.md) |
+| The professor | [PROFESSOR_REQUEST.md](docs/PROFESSOR_REQUEST.md), then [VERIFICATION.md](docs/VERIFICATION.md) |
+| A developer | [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md), then [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| A reviewer | [HANDOVER.md](docs/HANDOVER.md) |
+| Asking how far it is | [COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) |
 
 `RIVERSIGHT_Project_Report.pdf` and `generate_report.mjs` describe the original version and are out of date. The script needs
 Node.js 22.12 or later.

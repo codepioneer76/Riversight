@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before every session ends.
 
-**Last updated:** 27 December 2026, 2.0.0-alpha.7 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
+**Last updated:** 27 December 2026, 2.0.0-alpha.8 · **Branch:** `upgrade/riversight-2.0` · **Baseline:** tag `baseline-phase0` (`6869e9e`)
 
 ## Standing rules
 
@@ -114,6 +114,22 @@ neither the software nor the research until it and the professor's methodology a
 The directive set a target of 85%. The count gives 51%, because the assignment and 32 sections of the specification have never been received. See
 [MASTER_COMPLETION_CHECKLIST.md](MASTER_COMPLETION_CHECKLIST.md).
 
+## The ultimate endgame (27 December 2026, evening)
+
+The directive arrived cut off in section 12.4, after “Final completion report”. Everything before that point was worked on.
+
+| Step | Built | Commit |
+|---|---|---|
+| 1 | Printed pages of HDS-4, scrutiny of examples, independent recalculation, faults of the solver and of the comparison | `c3c062a` |
+| 2 | Forecasts: why the first model was weak, logarithms, a second river | `2a6894d` |
+| 3 | The record of a calculation: inputs as given and used, course of an iteration, mark | `c2bba22` |
+| 4 | Keys for senders, reports of devices, faults of all browsers in one place | `8fbbe19` |
+| 5 | Storage with a million readings, load and endurance tests | `52bcc33` |
+| 6 | Equation registry, GeographicLib, backup test, documents, review of the interface | `f855ad4`, `72f36d5`, `f043275` |
+| 7 | Full run in a clean copy, count, release files | the last commits |
+
+It asks for 100%. The count gives 51.7%, for the same reason as before: the assignment, 25% of the whole, and 33 texts have never been received. See [COMPLETION_REPORT.md](COMPLETION_REPORT.md).
+
 ## Open items
 
 | Item | Waiting for |
@@ -122,12 +138,12 @@ The directive set a target of 85%. The count gives 51%, because the assignment a
 | Exact attribution wording (names, college, IIT Kharagpur internship) | Student and professor |
 | Authoritative status limits ([thresholds.md](thresholds.md)) | Professor or a cited source |
 | Station elevations, and a surveyed centreline and bed | Real data. The centreline is traced to 50 to 100 m only |
-| HDS-4 example values against the printed manual | Someone to look at pages 52, 54, 55, 77, 92 and 93. The text was read twice and agrees; the library's page viewer refused access |
+| HDS-4 example values against the printed manual | A second person. The author has compared the pictures of the pages |
 | Uncommitted changes on the student's computer | Student to compare or upload |
 | The outdated PDF report and its script | Decision on whether to replace them |
-| Rest of the completion drive, from section 11 on | Student to send it again |
+| Rest of the completion drive, from section 11 on, and of the last directive, from section 12.4 on | Student to send them again |
 | Safari itself, a phone, Windows | The devices. Firefox and WebKitGTK pass the main paths: `npm run test:firefox`, `test:webkit` |
-| CWC handbook values against the printed page | Someone to look at pages 43–44 and 58–59 |
+| CWC handbook values against the printed page | Someone to look at pages 43 and 56–58 |
 | Replacing `react-leaflet` | Decision on its Hippocratic licence; see [DEPENDENCIES_AND_SECURITY.md](DEPENDENCIES_AND_SECURITY.md) |
 
 ## Next steps
@@ -136,13 +152,19 @@ The directive set a target of 85%. The count gives 51%, because the assignment a
    everything else.
 2. Receive specification sections 7.6 to 39 as an attached file, and compare them with what now exists.
 3. Import a record and two surveys of the study river. The program has so far met only two real records, both from the USA.
-4. Receive the rest of the completion drive.
+4. Receive the rest of the completion drive and of the last directive. Start this version once on Windows and fill in the list in [WINDOWS.md](WINDOWS.md).
 5. Give [HANDOVER.md](HANDOVER.md) to the reviewer and settle what comes back.
 
 ## Decisions
 
 | Decision | Reason |
 |---|---|
+| Scale of a trained model chosen on the validation years, never on the test years | The test part must stay unseen. A second river was tried once, at the end |
+| Areas on the map take their sides as GeoJSON does | Overlays already did; the parts must add up to the whole |
+| The program says how much examples prove, and refuses nothing for it | A weak example is the document's, not the user's fault. But nobody should take it for a proof |
+| A key for a sender can only add readings | A lost device must not open the storage |
+| No battery or signal limit is offered | What is low depends on the device |
+| Faults go to the own server only when the user says so | Nothing leaves the browser unasked |
 | No motion library | Nothing needs one. The transitions are CSS and follow the wish for less motion. The student can overrule this |
 | Documents are not read inside the program | Two readers outside it check each other. The pages are shown beside the entry form |
 | A published method is entered as a rehearsal, never as the assignment | It proves the way from page to verified result. The professor's method may be another |
@@ -178,6 +200,12 @@ The directive set a target of 85%. The count gives 51%, because the assignment a
 | Neutral attribution, naming no institution | Section 7.3; the PDF report and the project description name different ones |
 
 ## Session log
+
+### 27 December 2026, the ultimate endgame
+
+See the table above and [CHANGELOG.md](../CHANGELOG.md) for alpha.8. @@SHORT@@
+
+The methodology was looked for again and is still missing. The CWC handbook could not be opened as pages. Nothing was pushed, published or deployed.
 
 ### 27 December 2026, final major implementation
 

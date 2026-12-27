@@ -28,9 +28,19 @@ server", and enter the token once.
 When a newer version needs another form of the file, it changes the file by itself at the first start, and first keeps a copy as
 `riversight.db.before-step-N` beside it. An older version refuses a file from a newer one instead of damaging it.
 
+## Who may send
+
+The token opens everything, so it should stay with the owner. For each logger or script make a **key of its own** under Alerts and incidents, On the server. A key
+
+- can only add readings and device reports, and only for one station if you choose one;
+- is shown once. The server keeps a mark of it (SHA-256), not the key;
+- can be ended at any time. What it sent before stays, with its name in the log.
+
+A key is sent like the token: `Authorization: Bearer rsk_…`.
+
 ## Send readings
 
-`POST /api/v1/observations`, with `Authorization: Bearer <token>` and `Content-Type: application/json`:
+`POST /api/v1/observations`, with `Authorization: Bearer <key or token>` and `Content-Type: application/json`:
 
 ```json
 {
@@ -52,6 +62,17 @@ When a newer version needs another form of the file, it changes the file by itse
 | A stored value is never replaced. Another value for the same time comes back under `conflicts` | Nothing changes silently |
 | A series keeps its first unit and nature | One series, one meaning |
 | Up to 5,000 readings each time | Send more in parts |
+
+The answer is 201 with the counts of readings that were added, repeated and in conflict.
+
+**A device may also report about itself**, with readings or with an empty list:
+
+```json
+"health": { "clock": "2026-07-01T06:00:04+05:30", "batteryVolts": 12.4, "batteryPercent": 80, "signalDbm": -87, "temperatureC": 31, "note": "after service" }
+```
+
+Each field is optional. The newest report of every station is listed on the same page. The program points out a clock that is more than 5 minutes off, fast or slow. It judges no battery or signal,
+because what is low depends on the device. The whole interface for a device is in [DEVICE_INTEGRATION.md](DEVICE_INTEGRATION.md).
 
 Measures and units: `waterLevel`, `lad` (m, cm, mm, ft, in), `discharge` (m³/s, L/s, ft³/s, ML/day), `turbidity` (NTU),
 `sedimentConcentration` (mg/L, g/L, kg/m³), `rainfall` (mm/hr, in/hr), `flowVelocity` (m/s, cm/s, ft/s, km/h).
@@ -82,8 +103,8 @@ Rules and expected stations are sent to the server under **Alerts and incidents,
 
 - Each new reading is judged by your rules, with the same calculation as in the browser. Demonstration rules never reach the server.
 - A station that sends nothing for longer than the interval you set is listed as silent, and again when it returns. Looked at once a minute.
-- Every write and every refused write is listed with its time and the name the sender gives in the header `X-Riversight-Sender`. That
-  name is stated, not proven.
+- Every write and every refused write is listed with its time and its sender. The name of a sender with a key of its own is **proven**. With the token, it is what the header `X-Riversight-Sender`
+  says, and is marked as stated.
 
 With `RIVERSIGHT_NOTIFY_URL` set, the server sends each event of **observed** readings there as JSON (`text`, `notice` and `event`), up to five times until it is accepted.
 Events of simulated, model or unstated values are never sent. An address of a messaging service can turn that into an email or a message;
@@ -106,6 +127,9 @@ scheduled task or a monitoring service.
 | `/api/v1/rules` | GET, PUT | The rules and expected stations that the server uses |
 | `/api/v1/events?limit=200` | GET | What the server noticed, and which stations are silent now |
 | `/api/v1/log?limit=200` | GET | Every write and every refused write |
+| `/api/v1/senders`, `/api/v1/senders/<id>` | GET, POST, DELETE | Senders with a key: list, make, end |
+| `/api/v1/health` | GET | The newest report of each device about itself; with `?station=OWN-1&limit=200`, the reports of one |
+| `/api/v1/faults` | GET, POST, DELETE | Faults of browsers that chose to send them: list, add, empty the list |
 | `/api/v1/offline` | GET | Which files a browser must keep to open the program without the server. Needs no token and names nothing private |
 
 Errors have one form: `{ "success": false, "error": { "code", "message", "problems" } }`. The older routes under `/api/` still
@@ -118,4 +142,5 @@ return the demonstration data and are marked `simulated: true`.
 - A browser keeps a cookie that scripts cannot read, only for this site. It does not contain the token.
 - Requests started by a page on another site are refused.
 - All statements use parameters, never text joined into SQL.
+- A key of a sender opens nothing but adding readings.
 - There is one token and no user accounts. **Do not switch storage on for a public site** without HTTPS and a decision about who may use it.

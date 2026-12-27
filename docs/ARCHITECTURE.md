@@ -8,7 +8,7 @@ default.
           |                                  |
           v                                  v
  src/lib/datasets, geo            /api/v1  ->  src/server  ->  SQLite file
- checks, units, coordinates                  (token, log, rules, silent stations)
+ checks, units, coordinates                  (token, keys, log, rules, silent stations, faults)
           |                                  |
           v                                  |
  src/data  stores  <-------------------------+   asked for every 10 seconds
@@ -47,6 +47,24 @@ default.
 | Server | `src/server/`, `src/app/api/` | Calculations, Node.js |
 | Programs beside it | `scripts/` | The API |
 
+## Modules of calculation
+
+| Folder in `src/lib/` | Holds | Used by |
+|---|---|---|
+| `river-training/` | Engine, units, typed-in methods, comparison of readings, verification, scrutiny, reports | Design studio, Verification |
+| `hydraulics/` | HDS-4 methods, sections, gaugings | Hydraulic lab, Verification |
+| `section/`, `reach/` | Geometry of sections, reaches, change, zones, navigable depth, sketched walls | Bathymetric lab, 3D reach, Navigable depth |
+| `sediment/`, `pressure/` | Load, grain sizes; pulses | Sediment, Pressure analysis |
+| `geo/` | Distances, areas, UTM, file readers, buffer, overlay, surface | GIS studio |
+| `datasets/`, `series/` | Reading, checking, versions; joining series, units | Data studio, and every page that shows readings |
+| `analysis/` | History, simple forecasts, trained models, data checks | Historical analytics, Forecast lab, Stations and sensors |
+| `rules/`, `events/`, `thresholds/` | Alert rules, events, shelving | Alerts and incidents, and the server |
+| `simulation/` | The invented feed and record | Live, Record |
+| `report/`, `research/`, `api/` | Report documents, register of equations, form of the API | Reports, Research library, server |
+
+`src/lib/river-training/` can be taken out and used alone: apart from itself it imports only the form of a
+report, `src/lib/report/document.ts`.
+
 ## Data
 
 | Kept | Where | Limit | Earlier contents |
@@ -64,7 +82,7 @@ Dataset fields: `src/lib/datasets/dataset.ts`. Map layer fields: `src/lib/geo/la
 survey may have five columns; the last two are longitude and latitude in WGS 84.
 
 The server's file has numbered steps of structure in `src/server/storage.ts`. A newer program upgrades an older file in one transaction, after
-putting a copy beside it (`riversight.db.before-step-2`).
+putting a copy beside it (`riversight.db.before-step-3`). More: [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md).
 
 ## Adding something
 
@@ -73,3 +91,5 @@ putting a copy beside it (`riversight.db.before-step-2`).
 - **Something kept in the browser**: a store with a `read` function, then a label in `src/lib/backup.ts`, and for IndexedDB an entry in
   `src/data/collections.ts`. The backup then includes it.
 - **The professor's method**: [river-training-module.md](river-training-module.md).
+
+Step by step, with the commands: [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md).
