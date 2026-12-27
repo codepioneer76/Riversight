@@ -16,6 +16,8 @@ import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { downloadText } from '@/lib/download';
 import type { ThemePreference } from '@/theme/theme';
 import { useTheme } from '@/theme/useTheme';
+import { stopOffline } from '@/data/offlineStore';
+import OfflineCopy from './OfflineCopy';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import { LAYOUT_PRESETS } from '@/workspace/layoutPresets';
@@ -87,9 +89,10 @@ function Settings() {
             <Button variant="danger" onClick={() => setResetting(true)}><Trash2 size={15} aria-hidden />Delete everything</Button>
           </div>
           {pending && <div id="restore" role="alert" className="space-y-2 border-l-2 border-warn pl-3"><p className="type-body text-ink">Replace everything in this browser with the backup of {pending.createdAt}? It holds {Object.entries(pending.collections).filter(([, l]) => l.length).map(([k, l]) => `${COLLECTIONS[k]?.label.toLowerCase() ?? k}: ${l.length}`).join(', ') || 'no datasets'}, and {pending.items.length} other items. What is here now will be lost.</p><div className="flex gap-2"><Button variant="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Replacing' : 'Replace my data'}</Button><Button onClick={() => setPending(null)}>Cancel</Button></div></div>}
-          {resetting && <div role="alert" className="space-y-2 border-l-2 border-crit pl-3"><p className="type-body text-ink">Delete all datasets, map layers, stations, rules, runs, notes, cases, incidents and settings from this browser? This cannot be undone. Download a backup first if you may need them.</p><div className="flex gap-2"><Button variant="danger" onClick={async () => { await deleteEverything(localStorage, COLLECTIONS); location.reload(); }}>Delete everything</Button><Button onClick={() => setResetting(false)}>Keep my data</Button></div></div>}
+          {resetting && <div role="alert" className="space-y-2 border-l-2 border-crit pl-3"><p className="type-body text-ink">Delete all datasets, map layers, stations, rules, runs, notes, cases, incidents and settings from this browser? This cannot be undone. Download a backup first if you may need them.</p><div className="flex gap-2"><Button variant="danger" onClick={async () => { await deleteEverything(localStorage, COLLECTIONS); await stopOffline(); location.reload(); }}>Delete everything</Button><Button onClick={() => setResetting(false)}>Keep my data</Button></div></div>}
           {message && <p role="status" className={`type-body ${message.ok ? 'text-ink' : 'text-crit'}`}>{message.text}</p>}
         </Group>
+        <Group title="Without a connection" note="For work where the server cannot be reached."><OfflineCopy size={size} /></Group>
         <Group title="Copies on this server" note="On the computer that runs RIVERSIGHT, if its owner has switched storage on. Clearing the browser does not delete them.">
           <ServerCopies size={size} onRestore={(text) => { const r = readBackup(text); if (r.ok) { setPending(r); setMessage(null); document.getElementById('restore')?.scrollIntoView({ block: 'center' }); } else setMessage({ ok: false, text: r.error }); }} />
         </Group>

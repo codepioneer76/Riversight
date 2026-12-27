@@ -74,3 +74,25 @@ test('an incident records its cause, its outcome and who changed it', async ({ p
   expect(out.text).toContain('Cause: Drawn flood wave');
   expect((await stored(page, 'riversight.incidents.v1'))[0]).toMatchObject({ status: 'resolved', owner: 'Duty engineer', reviewOn: '2020-01-01' });
 });
+
+test('the program can be kept in the browser, and opens without its server', async ({ page, context, errors }) => {
+  test.setTimeout(120_000);
+  await open(page, '/settings', 'Settings');
+  await main(page).getByRole('button', { name: 'Keep the program in this browser' }).click();
+  await expect(main(page).getByText(/^Kept on .*Every workspace opens at this address without the server\.$/)).toBeVisible({ timeout: 60_000 });
+  // The worker looks after pages opened from now on.
+  await page.reload();
+  await context.setOffline(true);
+  for (const [path, title] of [['/hydraulics', 'Hydraulics'], ['/river-training', /design studio/i], ['/reach', '3D reach'], ['/gis', 'GIS studio']] as const) await open(page, path, title);
+  // The readings of a server are never kept, so nothing old can pass for new.
+  expect(await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all.filter((u) => u.startsWith('/api/')); })).toEqual([]);
+  await context.setOffline(false);
+  await open(page, '/settings', 'Settings');
+  await main(page).getByRole('button', { name: 'Stop keeping it' }).click();
+  await expect(main(page).getByText('Off. Without its server the program does not open.')).toBeVisible();
+  await page.reload();
+  await context.setOffline(true);
+  await expect(page.goto('/hydraulics')).rejects.toThrow();
+  await context.setOffline(false);
+  errors.length = 0;
+});
