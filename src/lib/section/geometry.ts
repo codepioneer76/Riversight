@@ -57,15 +57,16 @@ export function elevationAt(points: GroundPoint[], x: number): number | null {
 }
 
 /** Areas of rise and fall between two surveys, over the distance both cover. */
-export function sectionChange(before: GroundPoint[], after: GroundPoint[]): { deposition: number; erosion: number; from: number; to: number } | null {
+export function sectionChange(before: GroundPoint[], after: GroundPoint[]): { deposition: number; erosion: number; from: number; to: number; /** Greatest rise and greatest fall of the bed at one place, m. */ rise: number; fall: number } | null {
   const from = Math.max(before[0].distance, after[0].distance);
   const to = Math.min(before[before.length - 1].distance, after[after.length - 1].distance);
   if (to <= from) return null;
   const xs = [...new Set([from, to, ...before, ...after].map((p) => (typeof p === 'number' ? p : p.distance)))].filter((x) => x >= from && x <= to).sort((a, b) => a - b);
-  let deposition = 0, erosion = 0;
+  let deposition = 0, erosion = 0, rise = 0, fall = 0;
   for (let i = 1; i < xs.length; i++) {
     const d = [xs[i - 1], xs[i]].map((x) => elevationAt(after, x)! - elevationAt(before, x)!);
     const dx = xs[i] - xs[i - 1];
+    rise = Math.max(rise, ...d); fall = Math.max(fall, -d[0], -d[1]);
     if (d[0] * d[1] >= 0) {
       const s = ((d[0] + d[1]) / 2) * dx;
       if (s > 0) deposition += s; else erosion -= s;
@@ -76,5 +77,5 @@ export function sectionChange(before: GroundPoint[], after: GroundPoint[]): { de
       erosion += Math.max(0, -s0) + Math.max(0, -s1);
     }
   }
-  return { deposition, erosion, from, to };
+  return { deposition, erosion, from, to, rise, fall };
 }

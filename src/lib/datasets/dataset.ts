@@ -2,6 +2,8 @@ import { checkSection } from '@/lib/section/geometry';
 import { checkGradation } from '@/lib/sediment/gradation';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import { SENSOR_METRICS } from '@/lib/constants';
+import { placeIn, type Crs } from '@/lib/geo/project';
+import { guessPosition } from '@/lib/geo/points';
 import { readCorrections, type Correction } from './correct';
 import { CSV_LIMITS, parseCsv, type CsvTable } from './csv';
 import { buildSeries, guessOptions } from './timeSeries';
@@ -11,7 +13,7 @@ export type DatasetKind = 'time-series' | 'cross-section' | 'gradation' | 'reach
 export const KINDS: Record<DatasetKind, { label: string; first: string; needs: string; example: string }> = {
   'time-series': { label: 'Time series', first: 'time', needs: 'A time column and one or more number columns. Blank cells are kept as gaps', example: 'time,water_level_m,discharge_m3s\n2026-07-01T06:00,5.21,1840\n2026-07-01T07:00,5.34,1905\n' },
   'cross-section': { label: 'Cross-section', first: 'distance', needs: 'Columns distance and elevation, in order across the channel', example: 'distance,elevation\n0,3.2\n20,-1.5\n60,-4.1\n110,2.8\n' },
-  'reach-survey': { label: 'Reach survey', first: 'chainage', needs: 'Columns chainage, distance and elevation, for at least two cross-sections, each with its points in order across the channel', example: 'chainage,distance,elevation\n0,0,62.4\n0,40,55.1\n0,90,53.8\n0,140,61.9\n250,0,62.1\n250,35,56.0\n250,85,54.6\n250,150,62.0\n600,0,61.8\n600,50,54.2\n600,110,56.3\n600,160,61.5\n' },
+  'reach-survey': { label: 'Reach survey', first: 'chainage', needs: 'Columns chainage, distance and elevation, for at least two cross-sections, each with its points in order across the channel. With two more columns for the position of each point, such as easting and northing, the survey can also be shown on the map', example: 'chainage,distance,elevation\n0,0,62.4\n0,40,55.1\n0,90,53.8\n0,140,61.9\n250,0,62.1\n250,35,56.0\n250,85,54.6\n250,150,62.0\n600,0,61.8\n600,50,54.2\n600,110,56.3\n600,160,61.5\n' },
   gradation: { label: 'Grain size', first: 'size', needs: 'Columns size (mm) and finer (percent by mass)', example: 'size,finer\n0.075,2\n0.15,14\n0.3,61\n0.6,96\n1.18,100\n' },
 };
 
@@ -88,10 +90,10 @@ export const IN_METRES: SurveyUnits = { chainage: 'm', distance: 'm', elevation:
 export const describeUnits = (kind: DatasetKind, u: SurveyUnits) => (kind === 'reach-survey' ? (['chainage', 'distance', 'elevation'] as const) : (['distance', 'elevation'] as const)).filter((k) => u[k] !== 'm').map((k) => `${k} from ${u[k]} (× ${SURVEY_UNITS[u[k]]})`).join(', ');
 
 /** Accepts a file only when every row is valid. Bad rows are reported, never dropped or repaired. */
-export function importTable(text: string, kind: DatasetKind, units?: SurveyUnits): ImportResult {
+export function importTable(text: string, kind: DatasetKind, units?: SurveyUnits, positions?: Crs | null): ImportResult {
   const parsed = parseCsv(text);
   if (!parsed.ok) return { ok: false, problems: [{ row: null, message: parsed.error }] };
-  return kind === 'time-series' ? importSeries(parsed.table) : importNumbers(parsed.table, kind, units);
+  return kind === 'time-series' ? importSeries(parsed.table) : importNumbers(parsed.table, kind, units, positions);
 }
 
 /** A time series with the settings its own form suggests, and no tolerance for faults. */
@@ -103,27 +105,32 @@ function importSeries(table: CsvTable): ImportResult {
   return r.problems.length ? { ok: false, problems: r.problems } : { ok: true, columns: r.columns, rows: r.rows };
 }
 
-function importNumbers({ header, rows }: CsvTable, kind: Exclude<DatasetKind, 'time-series'>, units: SurveyUnits = IN_METRES): ImportResult {
+function importNumbers({ header, rows }: CsvTable, kind: Exclude<DatasetKind, 'time-series'>, units: SurveyUnits = IN_METRES, positions: Crs | null = null): ImportResult {
   const lower = header.map((h) => h.toLowerCase());
   const want = kind === 'cross-section' ? ['distance', 'elevation'] : kind === 'reach-survey' ? ['chainage', 'distance', 'elevation'] : ['size', 'finer'];
   const pick = want.map((w) => lower.indexOf(w)), missing = want.filter((_, i) => pick[i] < 0);
   if (missing.length) return { ok: false, problems: [{ row: null, message: `Missing column: ${missing.join(' and ')}.` }] };
-  const problems: ImportProblem[] = [], out: number[][] = [];
+  const problems: ImportProblem[] = [], out: number[][] = [], place = guessPosition(header), placed = kind === 'reach-survey' && positions !== null;
+  if (placed && (place.x < 0 || place.y < 0)) return { ok: false, problems: [{ row: null, message: 'No columns for the position were found. Name them easting and northing, or longitude and latitude.' }] };
   rows.forEach((r, i) => {
     const line = i + 2; // as numbered in a spreadsheet, counting the header
     if (r.length !== header.length) return void problems.push({ row: line, message: `Has ${r.length} values; the header has ${header.length}.` });
-    out.push(pick.map((c, k) => {
+    const [x, y] = [r[place.x], r[place.y]].map((c) => (c !== undefined && NUMBER.test(c) ? Number(c) : NaN)), at = !placed ? [] : Number.isFinite(x) && Number.isFinite(y) ? placeIn(positions, x, y) : 'The position is not two numbers.';
+    if (typeof at === 'string') problems.push({ row: line, message: at });
+    out.push([...pick.map((c, k) => {
       const v = NUMBER.test(r[c]) ? Number(r[c]) : NaN;
       if (!Number.isFinite(v)) problems.push({ row: line, message: `${header[c]}: "${r[c].slice(0, 40)}" is not a number.` });
       // Twelve digits, so that 10 ft becomes 3.048 m and not 3.0480000000000005 m.
       return kind === 'gradation' ? v : Number((v * SURVEY_UNITS[units[want[k] as keyof SurveyUnits]]).toPrecision(12));
-    }));
+    }), ...(typeof at === 'string' ? [NaN, NaN] : at)]);
   });
   if (problems.length === 0) { const whole = checkRows(kind, out); if (whole) problems.push({ row: null, message: whole }); }
   if (problems.length > MAX_PROBLEMS) problems.splice(MAX_PROBLEMS, Infinity, { row: null, message: 'There are more problems after these.' });
-  return problems.length ? { ok: false, problems } : { ok: true, columns: pick.map((c) => header[c]), rows: out };
+  return problems.length ? { ok: false, problems } : { ok: true, columns: [...pick.map((c) => header[c]), ...(placed ? POSITION : [])], rows: out };
 }
 
+/** Names of the two columns that hold positions after import, always WGS 84. */
+export const POSITION = ['longitude', 'latitude'];
 const obj = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
 /** Rebuilds a stored dataset, or returns null if anything is wrong with it. Data saved by earlier versions gets the newer fields. */
 export function readDataset(x: unknown): Dataset | null {
@@ -140,6 +147,7 @@ export function readDataset(x: unknown): Dataset | null {
     if (!row.every((v, i) => typeof v === 'number' && (Number.isFinite(v) || (series && i > 0 && Number.isNaN(v))))) return null;
     rows.push(row);
   }
+  if (kind === 'reach-survey' && columns.length > 3 && (columns.length !== 5 || rows.some((r) => Math.abs(r[3]) > 180 || Math.abs(r[4]) > 90))) return null;
   // Tools rely on these rules, so stored data must still meet them.
   if (checkRows(kind, rows)) return null;
   const given = Array.isArray(d.fields) ? d.fields.map(obj) : [];

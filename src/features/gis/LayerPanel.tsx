@@ -9,14 +9,15 @@ import type { MapSelection } from '@/features/map/MapView';
 import { cn } from '@/lib/cn';
 import { downloadText, fileName } from '@/lib/download';
 import { formatArea, formatDistance } from '@/lib/geo/geodesy';
-import { CANVAS_POINTS, LAYER_COLORS, NO_QUERY, featureName, findFeatures, propertyNames, sizeOf, type FeatureQuery, type LayerColor, type MapLayer } from '@/lib/geo/layers';
+import { numericProperties } from '@/lib/geo/analyse';
+import { CANVAS_POINTS, LAYER_COLORS, NO_QUERY, classColor, classLabel, evenClasses, featureName, findFeatures, propertyNames, sizeOf, type FeatureQuery, type LayerColor, type MapLayer } from '@/lib/geo/layers';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 
 const SHOWN = 100;
 /** One layer from a file: its features, its look, what is known about it. */
 export default function LayerPanel({ layer: l, onFeature, onFit, onRemoved, said }: { layer: MapLayer; onFeature: (s: MapSelection) => void; onFit: (features: GeoJSON.Feature[]) => void; onRemoved: () => void; said: (m: string) => void }) {
   const [q, setQ] = useState<FeatureQuery>(NO_QUERY), [asking, setAsking] = useState(false);
-  const names = useMemo(() => propertyNames(l.data), [l.data]), found = useMemo(() => findFeatures(l.data, q), [l.data, q]);
+  const names = useMemo(() => propertyNames(l.data), [l.data]), found = useMemo(() => findFeatures(l.data, q), [l.data, q]), numbers = useMemo(() => numericProperties(l.data.features), [l.data]);
   const change = async (c: Parameters<typeof changeLayer>[1]) => { const failed = await changeLayer(l.id, c); if (failed) said(failed); };
   const style = (c: Partial<MapLayer['style']>) => void change({ style: { ...l.style, ...c } });
   const some = found.length < l.data.features.length;
@@ -34,6 +35,8 @@ export default function LayerPanel({ layer: l, onFeature, onFit, onRemoved, said
         <ul className="mt-1 max-h-72 divide-y divide-line overflow-y-auto border-y border-line">{found.slice(0, SHOWN).map((i) => { const f = l.data.features[i], size = sizeOf(f.geometry); return <li key={i}><button type="button" onClick={() => { onFeature({ type: 'feature', layerId: l.id, index: i }); onFit([f]); }} className="type-meta flex w-full justify-between gap-3 px-1 py-1.5 text-left text-ink hover:bg-interactive"><span className="min-w-0 truncate">{featureName(l, f, i)}</span><span className="shrink-0 text-ink-2">{size ? (size.kind === 'area' ? formatArea(size.value) : formatDistance(size.value)) : 'Point'}</span></button></li>; })}</ul>
       </InspectorSection>
       <InspectorSection title="Look"><div className="space-y-3">
+        <SelectField label="Colour by" value={l.style.by?.property ?? ''} onChange={(e) => { const by = e.target.value ? evenClasses(l.data, e.target.value) : undefined; if (by === null) said('Every feature has the same value there, so there is nothing to colour by.'); else style({ by }); }}><option value="">One colour</option>{numbers.map((k) => <option key={k} value={k}>{k}</option>)}</SelectField>
+        {l.style.by && <ul className="type-caption space-y-1 text-ink-2" aria-label={`Classes of ${l.style.by.property}`}>{Array.from({ length: l.style.by.limits.length + 1 }, (_, i) => <li key={i} className="flex items-center gap-2"><span aria-hidden className="h-3 w-5 border border-line-strong" style={{ background: `var(--rs-${classColor(i, l.style.by!.limits.length)})` }} />{classLabel(l.style.by!.limits, i)}</li>)}</ul>}
         <SelectField label="Colour" value={l.style.color} onChange={(e) => style({ color: e.target.value as LayerColor })}>{Object.entries(LAYER_COLORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>
         <RangeField label="Line width" unit="px" min={1} max={8} step={0.5} value={l.style.weight} onChange={(weight) => style({ weight })} />
         <RangeField label="Fill" unit="%" min={0} max={100} step={5} value={Math.round(l.style.fill * 100)} onChange={(v) => style({ fill: v / 100 })} />

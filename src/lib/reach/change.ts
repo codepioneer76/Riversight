@@ -2,7 +2,7 @@
 import { sectionChange } from '@/lib/section/geometry';
 import type { Reach } from './reach';
 
-export interface ChangePoint { chainage: number; /** Areas of ground gained and lost at this section, m². */ risen: number; lowered: number; from: number; to: number }
+export interface ChangePoint { chainage: number; /** Areas of ground gained and lost at this section, m². */ risen: number; lowered: number; from: number; to: number; /** Greatest rise and fall of the bed at one place of the section, m. */ rise: number; fall: number }
 export interface ReachChange {
   points: ChangePoint[];
   /** Volumes between the first and last shared section, m³. */
@@ -23,7 +23,7 @@ export function reachChange(before: Reach, after: Reach): ReachChange {
     if (!o) continue;
     shared++;
     const c = sectionChange(o.section, s.section);
-    if (c) points.push({ chainage: s.chainage, risen: c.deposition, lowered: c.erosion, from: c.from, to: c.to }); else apart++;
+    if (c) points.push({ chainage: s.chainage, risen: c.deposition, lowered: c.erosion, from: c.from, to: c.to, rise: c.rise, fall: c.fall }); else apart++;
   }
   const volume = (k: 'risen' | 'lowered') => points.slice(1).reduce((v, p, i) => v + ((points[i][k] + p[k]) / 2) * (p.chainage - points[i].chainage), 0);
   return { points, risen: volume('risen'), lowered: volume('lowered'), unmatched: before.stations.length + after.stations.length - 2 * shared, apart };

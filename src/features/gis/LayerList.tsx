@@ -19,9 +19,9 @@ export default function LayerList({ layers: own, open, onOpen }: { layers: MapLa
         <Opacity label="Background strength" value={basemapOpacity} onChange={(v) => update({ basemapOpacity: v })} />
       </div>
       <h2 className="type-metric px-3.5 pb-1 pt-3 text-ink-2">Your layers, topmost first</h2>
-      {own.length === 0 ? <p className="type-caption px-3.5 pb-3 text-ink-2">None yet. Add a GeoJSON file.</p> : <ul className="divide-y divide-line border-b border-line">{own.toReversed().map((l, i) => (
+      {own.length === 0 ? <p className="type-caption px-3.5 pb-3 text-ink-2">None yet. Add a GeoJSON, KML, shapefile or table of points.</p> : <ul className="divide-y divide-line border-b border-line">{own.toReversed().map((l, i) => (
         <li key={l.id} className={cn('flex items-center gap-0.5 py-1 pl-3.5 pr-1.5', open === l.id && 'bg-interactive')}>
-          <LayerToggle name={l.name} swatch={l.style.color} visible={l.visible} onToggle={() => void changeLayer(l.id, { visible: !l.visible })} />
+          <LayerToggle name={l.name} swatch={l.style.by ? 'depth-4' : l.style.color} visible={l.visible} onToggle={() => void changeLayer(l.id, { visible: !l.visible })} />
           <button type="button" aria-label={`Move ${l.name} up`} disabled={i === 0} onClick={() => void layerCollection.move(l.id, 1)} className={ICON}><ArrowUp size={14} /></button>
           <button type="button" aria-label={`Move ${l.name} down`} disabled={i === own.length - 1} onClick={() => void layerCollection.move(l.id, -1)} className={ICON}><ArrowDown size={14} /></button>
           <button type="button" aria-label={`Open ${l.name}`} aria-pressed={open === l.id} onClick={() => onOpen(l.id)} className={ICON}><Settings2 size={14} /></button>

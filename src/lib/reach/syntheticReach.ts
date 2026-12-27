@@ -26,6 +26,8 @@ export interface ReachStation {
   mesh?: GroundPoint[];
   /** Distance across the section that lies on the centreline. Half the synthetic width unless given. */
   centre?: number;
+  /** Longitude and latitude of each point of `section`, when the survey states them. */
+  at?: Array<[number, number]>;
 }
 
 function bedElevation(i: number, u: number): number {

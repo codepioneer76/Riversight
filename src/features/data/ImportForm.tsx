@@ -8,6 +8,9 @@ import { cn } from '@/lib/cn';
 import { CSV_LIMITS, parseCsv, toCsv, type CsvTable } from '@/lib/datasets/csv';
 import { IN_METRES, KINDS, SURVEY_UNITS, describeUnits, importTable, newDataset, type Dataset, type DatasetKind, type ImportProblem, type SurveyUnit } from '@/lib/datasets/dataset';
 import { parseJson } from '@/lib/datasets/json';
+import CrsField from '@/components/map/CrsField';
+import { guessPosition } from '@/lib/geo/points';
+import { crsName, crsOf } from '@/lib/geo/project';
 import SeriesImport from './SeriesImport';
 
 const kinds = Object.keys(KINDS) as DatasetKind[];
@@ -74,17 +77,18 @@ export default function ImportForm({ initialKind, onDone, onGeo }: { initialKind
 
 function NumbersImport({ kind, text, table, fileName, onDone }: { kind: Exclude<DatasetKind, 'time-series'>; text: string; table: CsvTable; fileName: string; onDone: (id: string, message: string) => void }) {
   const [name, setName] = useState(fileName), [source, setSource] = useState(''), [datum, setDatum] = useState('');
-  const [problems, setProblems] = useState<ImportProblem[]>([]), [missing, setMissing] = useState(false), [units, setUnits] = useState(IN_METRES);
+  const [problems, setProblems] = useState<ImportProblem[]>([]), [missing, setMissing] = useState(false), [units, setUnits] = useState(IN_METRES), [crs, setCrs] = useState('');
+  const place = guessPosition(table.header), hasPlace = kind === 'reach-survey' && place.x >= 0 && place.y >= 0, positions = hasPlace && crs !== 'none' ? crsOf(crs) : null;
   const lengths = kind === 'gradation' ? [] : kind === 'reach-survey' ? (['chainage', 'distance', 'elevation'] as const) : (['distance', 'elevation'] as const), converted = kind === 'gradation' ? '' : describeUnits(kind, units);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const lacks = !name.trim() || !source.trim();
+    const lacks = !name.trim() || !source.trim() || (hasPlace && !crs);
     setMissing(lacks);
-    const r = importTable(/^\s*[[{]/.test(text) ? toCsv(table.header, table.rows) : text, kind, units);
+    const r = importTable(/^\s*[[{]/.test(text) ? toCsv(table.header, table.rows) : text, kind, units, positions);
     setProblems(r.ok ? [] : r.problems);
     if (!r.ok || lacks) return;
     const id = crypto.randomUUID();
-    const failed = await addDataset(newDataset({ id, name: name.trim(), kind, source: source.trim(), columns: r.columns, rows: r.rows, datum: datum.trim(), ...(converted && { history: [{ at: new Date().toISOString(), what: `Added. Converted to metres: ${converted}` }] }) }));
+    const failed = await addDataset(newDataset({ id, name: name.trim(), kind, source: source.trim(), columns: r.columns, rows: r.rows, datum: datum.trim(), ...((converted || positions) && { history: [{ at: new Date().toISOString(), what: ['Added', converted && `Converted to metres: ${converted}`, positions && `Positions read as ${crsName(positions)}${positions.kind === 'utm' ? ', and converted to longitude and latitude' : ''}`].filter(Boolean).join('. ') }] }) }));
     if (failed?.startsWith('You can keep')) return setProblems([{ row: null, message: failed }]);
     onDone(id, failed ?? `${name.trim()} imported: ${r.rows.length} rows, all valid.${converted ? ' Lengths were converted to metres.' : ''}`);
   };
@@ -95,6 +99,7 @@ function NumbersImport({ kind, text, table, fileName, onDone }: { kind: Exclude<
         <TextField label="Source" maxLength={300} value={source} onChange={(e) => setSource(e.target.value)} error={missing && !source.trim() ? 'Enter where the data comes from.' : undefined} />
         {kind !== 'gradation' && <TextField label="Height reference, if known" maxLength={300} placeholder="For example mean sea level" value={datum} onChange={(e) => setDatum(e.target.value)} />}
         {lengths.map((k) => <SelectField key={k} label={`${k[0].toUpperCase()}${k.slice(1)} is in`} value={units[k]} onChange={(e) => setUnits({ ...units, [k]: e.target.value as SurveyUnit })}>{(Object.keys(SURVEY_UNITS) as SurveyUnit[]).map((u) => <option key={u} value={u}>{UNIT_NAMES[u]}</option>)}</SelectField>)}
+        {hasPlace && <CrsField label={`Positions in “${table.header[place.x]}” and “${table.header[place.y]}” are`} value={crs} onChange={setCrs} none="Leave the positions out" error={missing && !crs ? 'Choose one. A wrong zone puts the survey in the wrong place.' : undefined} />}
       </div>
       <Button type="submit" variant="primary">Check and import</Button>
       {problems.length > 0 && <div role="alert" className="border-l-2 border-crit pl-3"><p className="type-panel text-crit">Not imported. Fix these and try again.</p><ul className="type-meta mt-1 space-y-0.5 text-ink">{problems.map((p, i) => <li key={i}>{p.row !== null && <strong className="font-semibold">Row {p.row}: </strong>}{p.message}</li>)}</ul></div>}

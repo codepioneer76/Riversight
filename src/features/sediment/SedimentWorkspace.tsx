@@ -97,7 +97,7 @@ export default function SedimentWorkspace() {
           </ResponsiveContainer>
         </Pane>
         <Gradation />
-        <Pane title="Sample sediment zones" note="Invented values, no survey" pad={false} className="xl:col-span-3" actions={<Link href="/gis" className="type-meta text-accent underline underline-offset-2">See them on the map</Link>}>
+        <Pane title="Sample sediment zones" note="Invented values, no survey. Zones of your own come from two surveys, in the Bathymetric lab" pad={false} className="xl:col-span-3" actions={<Link href="/gis" className="type-meta text-accent underline underline-offset-2">See them on the map</Link>}>
           <Table inset caption="Sample sediment zones" columns={[{ label: 'Zone' }, { label: 'River km' }, { label: 'Sample level' }, { label: 'Score of 100', numeric: true }, { label: 'Rate (mm/yr)', numeric: true }]}>
             {zones.map((z) => <tr key={z.id}><RowHead>{z.name}</RowHead><Cell>{z.fromKm} to {z.toKm}</Cell><Cell><Status tone={TONES[z.severity]}><span className="capitalize">{z.severity}</span></Status></Cell><Cell numeric>{z.riskScore}</Cell><Cell numeric>{z.accumulationRate.toFixed(1)}</Cell></tr>)}
           </Table>

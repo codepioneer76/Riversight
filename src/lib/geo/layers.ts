@@ -4,7 +4,10 @@ import { readGeoJSON } from './geojson';
 
 export const LAYER_COLORS = { 'series-1': 'Blue', 'series-2': 'Orange', 'series-3': 'Violet', ink: 'Black or white' } as const;
 export type LayerColor = keyof typeof LAYER_COLORS;
-export interface LayerStyle { color: LayerColor; weight: number; fill: number; opacity: number; dashed: boolean }
+/** Up to six classes of one numeric property, each with its own shade of blue. `limits` are the borders between them, ascending. */
+export interface ByValue { property: string; limits: number[] }
+export interface LayerStyle { color: LayerColor; weight: number; fill: number; opacity: number; dashed: boolean; by?: ByValue }
+export const CLASSES = 6;
 export const PLAIN_STYLE: LayerStyle = { color: 'series-3', weight: 2.5, fill: 0.15, opacity: 1, dashed: false };
 
 /** Above this many points a layer is painted on one canvas, because a browser struggles with that many separate shapes. */
@@ -28,17 +31,33 @@ const rec = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Re
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : d);
 
-export const newLayer = (name: string, data: GeoJSON.FeatureCollection, points: number): MapLayer => ({ id: crypto.randomUUID(), name: name.slice(0, 100) || 'Imported layer', source: '', notes: '', visible: true, style: PLAIN_STYLE, label: labelFields(data)[0] ?? '', points, addedAt: new Date().toISOString(), data });
+export const newLayer = (name: string, data: GeoJSON.FeatureCollection, points: number, about: Partial<Pick<MapLayer, 'source' | 'notes' | 'style'>> = {}): MapLayer => ({ id: crypto.randomUUID(), name: name.slice(0, 100) || 'Imported layer', source: '', notes: '', visible: true, style: PLAIN_STYLE, label: labelFields(data)[0] ?? '', points, addedAt: new Date().toISOString(), data, ...about });
+
+const numberIn = (f: GeoJSON.Feature, property: string) => { const v = f.properties?.[property], n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN; return Number.isFinite(n) ? n : null; };
+/** Which class a feature falls in, from 0, or null when it has no number there. */
+export const classOf = (by: ByValue, f: GeoJSON.Feature): number | null => { const v = numberIn(f, by.property); if (v === null) return null; const i = by.limits.findIndex((l) => v < l); return i < 0 ? by.limits.length : i; };
+export const classColor = (i: number, limits: number) => `depth-${limits === 0 ? 3 : 1 + Math.round((i * (CLASSES - 1)) / limits)}`;
+/** Classes of equal width over the values of a property, with borders rounded to two figures of that width. Null when there is nothing to divide. */
+export function evenClasses(data: GeoJSON.FeatureCollection, property: string): ByValue | null {
+  const v = data.features.map((f) => numberIn(f, property)).filter((x) => x !== null);
+  if (v.length === 0) return null;
+  const lo = v.reduce((a, b) => Math.min(a, b)), hi = v.reduce((a, b) => Math.max(a, b)), step = (hi - lo) / CLASSES;
+  if (!(step > 0)) return null;
+  const unit = 10 ** (Math.floor(Math.log10(step)) - 1), limits = [...new Set(Array.from({ length: CLASSES - 1 }, (_, i) => Number((Math.round((lo + step * (i + 1)) / unit) * unit).toPrecision(12))))];
+  return { property, limits };
+}
+export const classLabel = (limits: number[], i: number) => (i === 0 ? `Below ${limits[0]}` : i === limits.length ? `${limits[i - 1]} and above` : `${limits[i - 1]} to ${limits[i]}`);
 
 export function readLayer(x: unknown): MapLayer | null {
   const r = rec(x), s = rec(r.style);
   if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.data) return null;
+  const b = rec(s.by), limits = Array.isArray(b.limits) ? b.limits : [], by = typeof b.property === 'string' && limits.length > 0 && limits.length < CLASSES && limits.every((v, i) => typeof v === 'number' && Number.isFinite(v) && (i === 0 || v > limits[i - 1])) ? { property: b.property.slice(0, 100), limits: limits as number[] } : null;
   // The same checks as for a new file, because the map trusts what it is given.
   const checked = readGeoJSON(JSON.stringify(r.data));
   if (!checked.ok) return null;
   return {
     id: r.id, name: r.name.slice(0, 100), source: text(r.source, 300), notes: text(r.notes, 2000), visible: r.visible !== false, label: text(r.label, 100), points: checked.points, addedAt: text(r.addedAt, 40), data: checked.data,
-    style: { color: typeof s.color === 'string' && Object.hasOwn(LAYER_COLORS, s.color) ? (s.color as LayerColor) : PLAIN_STYLE.color, weight: num(s.weight, 1, 8, PLAIN_STYLE.weight), fill: num(s.fill, 0, 1, PLAIN_STYLE.fill), opacity: num(s.opacity, 0.1, 1, 1), dashed: s.dashed === true },
+    style: { color: typeof s.color === 'string' && Object.hasOwn(LAYER_COLORS, s.color) ? (s.color as LayerColor) : PLAIN_STYLE.color, weight: num(s.weight, 1, 8, PLAIN_STYLE.weight), fill: num(s.fill, 0, 1, PLAIN_STYLE.fill), opacity: num(s.opacity, 0.1, 1, 1), dashed: s.dashed === true, ...(by && { by }) },
   };
 }
 

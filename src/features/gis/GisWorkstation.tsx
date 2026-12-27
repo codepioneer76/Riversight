@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChartLine, Crosshair, Download, Maximize, MousePointer2, PenLine, Pentagon, Redo2, Table2, Trash2, Undo2, Upload } from 'lucide-react';
+import { ChartLine, Combine, Crosshair, Download, Maximize, MousePointer2, PenLine, Pentagon, Redo2, Table2, Trash2, Undo2, Upload } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useMap } from 'react-leaflet';
 import Button from '@/components/ui/Button';
@@ -8,7 +8,7 @@ import { CONTROL } from '@/components/ui/Field';
 import Split, { ResizeHandle, usePaneSize } from '@/components/ui/Split';
 import { ThresholdStatus } from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
-import { importLayer, useLayers } from '@/data/layerStore';
+import { useLayers } from '@/data/layerStore';
 import { RIVER_CENTRELINE, riverRouteGeoJSON, sedimentZones } from '@/data/riverGeoJSON';
 import { MapView } from '@/features/map/MapFrame';
 import MapKey from '@/features/map/MapKey';
@@ -18,11 +18,12 @@ import { useDataLabel, useTelemetryState } from '@/hooks/useTelemetry';
 import { cn } from '@/lib/cn';
 import { downloadText } from '@/lib/download';
 import { distance, formatArea, formatDistance, formatLatLng, nearestOnPath, parseLatLng, polygonArea, type LngLat } from '@/lib/geo/geodesy';
-import { GEOJSON_LIMITS } from '@/lib/geo/geojson';
-import { bearing, boundsOf, crossesItself } from '@/lib/geo/layers';
+import { bearing, boundsOf, crossesItself, type MapLayer } from '@/lib/geo/layers';
 import { allStationStates, stationLabels } from '@/lib/stationState';
 import Workspace from '@/workspace/Workspace';
 import { useWorkspace } from '@/workspace/workspaceStore';
+import AddLayer, { LAYER_FILES, openFiles, type Waiting } from './AddLayer';
+import AnalysePanel from './AnalysePanel';
 import LayerList from './LayerList';
 import LayerPanel from './LayerPanel';
 import SelectionPanel from './SelectionPanel';
@@ -52,6 +53,7 @@ export default function GisWorkstation() {
   const [target, setTarget] = useState<Target | null>(null);
   const [below, setBelow] = useState<'table' | 'chart' | null>(null);
   const [place, setPlace] = useState(''), [words, setWords] = useState('');
+  const [waiting, setWaiting] = useState<(Waiting & { n: number }) | null>(null), [analysing, setAnalysing] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const reporting = useMemo(() => new Set(stations.map((s) => s.id)), [stations]);
   const states = useMemo(() => ({ ...Object.fromEntries(allStations.map((s) => [s.id, 'unknown' as const])), ...allStationStates(stations, confirmed, all, rules) }), [allStations, stations, confirmed, all, rules]);
@@ -73,7 +75,7 @@ export default function GisWorkstation() {
     }
   }
 
-  const select = (s: MapSelection) => { if (edit) return; setLayerId(null); setSelection(s); if (s.type === 'station') updateWorkspace({ stationId: s.id }); };
+  const select = (s: MapSelection) => { if (edit) return; setLayerId(null); setAnalysing(false); setSelection(s); if (s.type === 'station') updateWorkspace({ stationId: s.id }); };
   const choose = (t: Tool) => { setTool(t); setPoints([]); setUndone([]); setEdit(null); };
   const addPoint = (p: LngLat) => { if (points.length >= MAX_VERTICES) return setMessage(`A drawing can have up to ${MAX_VERTICES} points.`); setPoints((list) => [...list, p]); setUndone([]); };
   const add = (d: Pick<Drawing, 'name' | 'kind' | 'coordinates'>) => {
@@ -95,13 +97,14 @@ export default function GisWorkstation() {
     if (edit && shape && edit.active !== null) reshape(shape.map((q, i) => (i === edit.active ? p : q)), edit.active);
     else if (tool === 'select') select({ type: 'place', at: p }); else addPoint(p);
   };
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    if (f.size > GEOJSON_LIMITS.bytes) return setMessage('The file is larger than 2 MB.');
-    const r = await importLayer(await f.text(), f.name.replace(/\.(geo)?json$/i, ''));
-    if (!r.ok) return setMessage(`${f.name} was not added. ${r.error}`);
-    setMessage(r.warning ?? `${r.layer.name}: ${r.layer.data.features.length} feature${r.layer.data.features.length === 1 ? '' : 's'} added and saved in this browser.`);
-    setSelection(null); setLayerId(r.layer.id); look(boundsOf(r.layer.data.features));
+  const show = (l: MapLayer, said: string) => { setMessage(said); setWaiting(null); setAnalysing(false); setSelection(null); setLayerId(l.id); look(boundsOf(l.data.features)); };
+  const added = (l: MapLayer, warning: string | null) => show(l, warning ?? `${l.name}: ${l.data.features.length} feature${l.data.features.length === 1 ? '' : 's'} added and saved in this browser.`);
+  const onFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    const r = await openFiles(files);
+    if ('error' in r) return setMessage(r.error);
+    if ('waiting' in r) { setMessage(null); setWaiting({ ...r.waiting, n: Date.now() }); setAnalysing(false); return; }
+    added(r.layer, r.warning);
   };
   const exportAll = () => downloadText('RIVERSIGHT map.geojson', JSON.stringify({
     type: 'FeatureCollection',
@@ -126,17 +129,18 @@ export default function GisWorkstation() {
           </div>
           <form onSubmit={submitPlace} className="flex"><input aria-label="Latitude, longitude" placeholder={edit && edit.active !== null ? `Point ${edit.active + 1}: lat, long` : 'Go to 25.31, 83.01'} value={place} onChange={(e) => setPlace(e.target.value)} className={cn(CONTROL, 'h-9 w-44 rounded-r-none')} /><button type="submit" aria-label={edit && edit.active !== null ? 'Move the chosen point here' : tool === 'select' ? 'Go to this place' : 'Add this point'} className="grid h-9 w-9 place-items-center rounded-r-control border border-l-0 border-line-strong text-ink-2 hover:bg-interactive hover:text-ink"><Crosshair size={16} /></button></form>
           <Button onClick={() => look(WHOLE_RIVER)} title="Show the whole river" aria-label="Show the whole river"><Maximize size={15} aria-hidden /></Button>
-          <Button onClick={() => file.current?.click()}><Upload size={15} aria-hidden />Add GeoJSON</Button>
+          <Button onClick={() => file.current?.click()}><Upload size={15} aria-hidden />Add layer</Button>
+          <Button aria-pressed={analysing} onClick={() => { setAnalysing(!analysing); setWaiting(null); }}><Combine size={15} aria-hidden />Work out</Button>
           <Button onClick={exportAll}><Download size={15} aria-hidden />Export</Button>
-          <Button aria-pressed={below === 'table'} onClick={() => setBelow(below === 'table' ? null : 'table')}><Table2 size={15} aria-hidden />Table</Button>
-          <Button aria-pressed={below === 'chart'} onClick={() => setBelow(below === 'chart' ? null : 'chart')}><ChartLine size={15} aria-hidden />Chart</Button>
-          <input ref={file} type="file" accept=".geojson,.json,application/geo+json,application/json" hidden aria-label="GeoJSON file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <Button aria-pressed={below === 'table'} title="Table" onClick={() => setBelow(below === 'table' ? null : 'table')}><Table2 size={15} aria-hidden /><span className="max-2xl:sr-only">Table</span></Button>
+          <Button aria-pressed={below === 'chart'} title="Chart" onClick={() => setBelow(below === 'chart' ? null : 'chart')}><ChartLine size={15} aria-hidden /><span className="max-2xl:sr-only">Chart</span></Button>
+          <input ref={file} type="file" accept={LAYER_FILES} multiple hidden aria-label="Map file" onChange={(e) => { void onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
         </>
       }
     >
       {message && <div role="status" className="type-meta flex items-center justify-between gap-4 border-b border-line bg-raised px-4 py-2 text-ink">{message}<button type="button" className="text-accent underline underline-offset-2" onClick={() => setMessage(null)}>Dismiss</button></div>}
       <Split id="gis-layers" label="Width of the layer list" axis="x" sized="before" initial={250} min={200} max={420} className="[&>div:first-child]:max-lg:order-last"
-        before={<LayerList layers={own} open={layerId} onOpen={(id) => { setLayerId(layerId === id ? null : id); setSelection(null); }} />}
+        before={<LayerList layers={own} open={layerId} onOpen={(id) => { setLayerId(layerId === id ? null : id); setSelection(null); setAnalysing(false); setWaiting(null); }} />}
         after={<Stack panel={below === 'chart' ? <StationChart station={allStations.find((s) => s.id === stationId)} /> : below === 'table' && (
             <div className="min-h-0 flex-1 overflow-y-auto bg-surface max-lg:max-h-72">
               <div className="flex items-center gap-3 border-b border-line px-4 py-1.5"><input type="search" aria-label="Filter the table" placeholder="Filter by name or kind" value={words} onChange={(e) => setWords(e.target.value)} className={cn(CONTROL, 'h-8 max-w-64')} /><span className="type-caption text-ink-2">Features of your own layers are listed in each layer’s panel.</span></div>
@@ -172,9 +176,11 @@ export default function GisWorkstation() {
               </Bar>
             )}
           </div>
-          <MapKey />
+          <MapKey layers={own} />
         </Stack>} />
-      {layer ? <LayerPanel key={layer.id} layer={layer} onFit={(f) => look(boundsOf(f))} onFeature={(s) => setSelection(s)} onRemoved={() => { setLayerId(null); setSelection(null); }} said={setMessage} />
+      {waiting ? <AddLayer key={waiting.n} waiting={waiting} onDone={added} onCancel={() => setWaiting(null)} />
+        : analysing ? <AnalysePanel layers={own} drawings={drawings} onMade={show} onClose={() => setAnalysing(false)} />
+        : layer ? <LayerPanel key={layer.id} layer={layer} onFit={(f) => look(boundsOf(f))} onFeature={(s) => setSelection(s)} onRemoved={() => { setLayerId(null); setSelection(null); }} said={setMessage} />
         : <SelectionPanel stations={allStations} selection={selection} drawings={drawings} layers={own} onChange={(next) => update({ drawings: next })} onSavePoint={(p) => save('point', [p])} onClear={() => setSelection(null)} onLayer={(id) => { setSelection(null); setLayerId(id); }} onCopy={add}
           onEdit={(d) => { choose('select'); setEdit({ id: d.id, kind: d.kind, past: [d.coordinates], at: 0, active: null }); look(boundsOf([toFeature(d)])); }} />}
     </Workspace>
@@ -203,7 +209,7 @@ function LookAt({ target }: { target: Target | null }) {
     if (!target) return;
     const [w, s, e, n] = target.bounds;
     if (w === e && s === n) map.setView([s, w], Math.max(map.getZoom(), 13), { animate: false });
-    else map.fitBounds([[s, w], [n, e]], { padding: [50, 50], maxZoom: 17, animate: false });
+    else map.fitBounds([[s, w], [n, e]], { paddingTopLeft: [50, 90], paddingBottomRight: [50, 50], maxZoom: 17, animate: false });
   }, [map, target]);
   return null;
 }

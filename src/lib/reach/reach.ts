@@ -20,12 +20,14 @@ export interface Reach {
   start: number;
   /** Greatest section width, m. */
   width: number;
+  /** Whether every point has a place on the map. */
+  placed: boolean;
 }
 
 export const SYNTHETIC_ID = 'synthetic';
 export const SYNTHETIC: Reach = {
   id: SYNTHETIC_ID, name: 'Synthetic reach', source: 'Drawing rule in src/lib/reach/syntheticReach.ts', datum: 'Water surface of the drawing, 0 m', synthetic: true,
-  stations: syntheticReach, length: REACH_LENGTH, spacing: REACH.spacing, bed: [BED_RANGE[0], BED_RANGE[1]], stage: [-3, 4], start: 0, width: 2 * REACH.halfWidth,
+  stations: syntheticReach, length: REACH_LENGTH, spacing: REACH.spacing, bed: [BED_RANGE[0], BED_RANGE[1]], stage: [-3, 4], start: 0, width: 2 * REACH.halfWidth, placed: false,
 };
 
 /** The section at evenly spaced points, so that neighbouring sections can be joined into a surface. Only for drawing. */
@@ -35,15 +37,17 @@ function mesh(section: GroundPoint[]): GroundPoint[] {
 }
 
 const cache = new WeakMap<Dataset, Reach>();
-/** Sections in order downstream. A survey gives no plan position, so the centreline is drawn straight. */
+/** Sections in order downstream. The centreline is drawn straight, also when the survey has positions; those are for the map. */
 export function surveyReach(d: Dataset): Reach {
   const known = cache.get(d);
   if (known) return known;
   const by = new Map<number, GroundPoint[]>();
+  const at = new Map<number, Array<[number, number]>>(), placed = d.columns.length === 5;
+  if (placed) for (const r of d.rows) { const p: [number, number] = [r[3], r[4]], s = at.get(r[0]); if (s) s.push(p); else at.set(r[0], [p]); }
   for (const [chainage, distance, elevation] of d.rows) { const s = by.get(chainage); if (s) s.push({ distance, elevation }); else by.set(chainage, [{ distance, elevation }]); }
   const sorted = [...by].sort((a, b) => a[0] - b[0]);
   const stations = sorted.map(([chainage, section], index): ReachStation => ({
-    index, chainage, x: chainage - sorted[0][0], y: 0, nx: 0, ny: -1, section, mesh: mesh(section), centre: (section[0].distance + section[section.length - 1].distance) / 2,
+    index, chainage, x: chainage - sorted[0][0], y: 0, nx: 0, ny: -1, section, mesh: mesh(section), centre: (section[0].distance + section[section.length - 1].distance) / 2, ...(placed && { at: at.get(chainage) }),
   }));
   const all = d.rows.map((r) => r[2]);
   let [lo, hi] = [Infinity, -Infinity];
@@ -52,7 +56,7 @@ export function surveyReach(d: Dataset): Reach {
   const top = Math.ceil(Math.max(...banks) * 10) / 10, bottom = Math.floor(lo * 10) / 10;
   const gaps = stations.slice(1).map((s, i) => s.chainage - stations[i].chainage);
   const reach: Reach = {
-    id: d.id, name: d.name, source: d.source, datum: d.datum, synthetic: false, stations, length: stations[stations.length - 1].x, bed: [lo, hi],
+    id: d.id, name: d.name, source: d.source, datum: d.datum, synthetic: false, placed, stations, length: stations[stations.length - 1].x, bed: [lo, hi],
     spacing: gaps.every((g) => Math.abs(g - gaps[0]) < 1e-6) ? gaps[0] : null,
     stage: [bottom, Math.max(top, bottom + 0.1)], start: Math.max(bottom, Math.floor(Math.min(...banks) * 10) / 10), width: Math.max(...stations.map((s) => s.section[s.section.length - 1].distance - s.section[0].distance)),
   };

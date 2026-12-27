@@ -87,7 +87,7 @@ describe('GeoJSON import', () => {
     expect(readGeoJSON(JSON.stringify({ type: 'Point', coordinates: [83, 25] })).ok).toBe(true);
   });
   it.each([
-    ['not JSON', '{', /valid JSON/], ['another format', '{"type":"Topology"}', /geometry type/], ['projected coordinates', file({ type: 'Point', coordinates: [700000, 2800000] }), /WGS 84/],
+    ['not JSON', '{', /valid JSON/], ['another format', '{"type":"Topology"}', /geometry type/], ['projected coordinates', file({ type: 'Point', coordinates: [700000, 2800000] }), /projected/],
     ['no geometry', file(null), /no geometry/], ['text coordinates', file({ type: 'Point', coordinates: ['83', '25'] }), /not a number/], ['an empty line', file({ type: 'LineString', coordinates: [] }), /no coordinates/],
     ['an empty collection', '{"type":"FeatureCollection","features":[]}', /no features/],
   ])('refuses %s', (_, text, why) => { const r = readGeoJSON(text); expect(r.ok).toBe(false); if (!r.ok) expect(r.error).toMatch(why); });
