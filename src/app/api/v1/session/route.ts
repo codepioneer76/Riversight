@@ -13,7 +13,7 @@ export function POST(request: Request) {
     checkOrigin(request);
     const body = (await readJson(request, 10_000)) as { token?: unknown } | null;
     if (typeof body?.token !== 'string') throw new ApiError(400, 'INVALID_BODY', 'Send the token.');
-    checkToken(body.token.trim(), c);
+    checkToken(body.token.trim(), c, request);
     return okStored({ allowed: true }, { headers: { 'Set-Cookie': cookie(request, sessionValue(c.token), COOKIE_DAYS) } });
   });
 }

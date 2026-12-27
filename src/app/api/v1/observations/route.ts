@@ -2,16 +2,25 @@ import { SUBMISSION_LIMITS, readSubmission, readTime } from '@/lib/api/observati
 import { ApiError, okStored } from '@/lib/api/http';
 import { readInteger } from '@/lib/api/params';
 import { toCsv } from '@/lib/datasets/csv';
-import { readJson, storageFor } from '@/server/access';
-import { STORAGE_LIMITS, StorageConflict } from '@/server/storage';
+import { readJson, senderOf, storageFor } from '@/server/access';
+import { STORAGE_LIMITS, StorageConflict, type AddResult } from '@/server/storage';
+import { deliver, judgeStation } from '@/server/watch';
 import { answer } from '@/server/route';
 
 /** Takes readings from a logger, a gateway or a script. */
 export function POST(request: Request) {
   return answer(request, async () => {
     const storage = storageFor(request), now = Date.now(), r = readSubmission(await readJson(request, 2_000_000), now);
+    const note = (station: string, result: string) => storage.log({ at: now, action: 'Readings sent', station, sender: senderOf(request), result });
+    if (!r.ok) note('', `Refused: ${r.problems.length} faults, the first ${r.problems[0].at}`);
     if (!r.ok) throw new ApiError(400, 'INVALID_BODY', `Nothing was stored. ${r.problems.length} ${r.problems.length === 1 ? 'fault' : 'faults'} found${r.problems.length === SUBMISSION_LIMITS.problems ? ', and maybe more' : ''}.`, undefined, r.problems);
-    try { return okStored({ ...storage.add(r.submission, now) }, { status: 201 }); } catch (e) { if (e instanceof StorageConflict) throw new ApiError(409, 'CONFLICT', e.message); throw e; }
+    const { station, units } = r.submission;
+    let done: AddResult;
+    try { done = storage.add(r.submission, now); } catch (e) { if (e instanceof StorageConflict) { note(station, `Refused: ${e.message}`); throw new ApiError(409, 'CONFLICT', e.message); } throw e; }
+    note(station, `${done.added} stored, ${done.repeated} already there, ${done.conflicts.length} in conflict`);
+    // The readings are safe by now. A fault in judging them must not make the sender believe otherwise.
+    if (done.added) try { judgeStation(storage, station, units.keys(), now); void deliver(storage, now); } catch (e) { console.error('Readings were stored but could not be judged', e); }
+    return okStored({ ...done }, { status: 201 });
   });
 }
 

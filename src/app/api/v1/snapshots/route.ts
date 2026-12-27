@@ -1,6 +1,6 @@
 import { readBackup } from '@/lib/backup';
 import { ApiError, okStored } from '@/lib/api/http';
-import { readJson, storageFor } from '@/server/access';
+import { readJson, senderOf, storageFor } from '@/server/access';
 import { StorageConflict } from '@/server/storage';
 import { answer } from '@/server/route';
 
@@ -15,6 +15,7 @@ export function POST(request: Request) {
     if (typeof b.body !== 'string' || !readBackup(b.body).ok) throw new ApiError(400, 'INVALID_BODY', 'The copy is not a RIVERSIGHT backup.');
     const id = crypto.randomUUID();
     try { storage.addSnapshot({ id, name: b.name.trim(), version: typeof b.version === 'string' ? b.version.slice(0, 40) : '', body: b.body }, Date.now()); } catch (e) { if (e instanceof StorageConflict) throw new ApiError(409, 'CONFLICT', e.message); throw e; }
+    storage.log({ at: Date.now(), action: 'Copy of a browser kept', station: '', sender: senderOf(request), result: b.name.trim() });
     return okStored({ id }, { status: 201 });
   });
 }

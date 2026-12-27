@@ -1,34 +1,57 @@
-import { mkdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import type { Nature } from '@/lib/datasets/dataset';
 import type { Submission } from '@/lib/api/observations';
-import type { SnapshotInfo, StoredSeries } from '@/lib/api/storageTypes';
+import type { ServerEvent, SnapshotInfo, StoredSeries, WriteLogEntry } from '@/lib/api/storageTypes';
 import { sqlite, type Database } from './config';
 
 export interface AddResult { added: number; repeated: number; /** Readings refused because another value is already stored for that time. */ conflicts: Array<{ metric: ThresholdMetric; time: number; stored: number; sent: number }> }
 export class StorageConflict extends Error {}
 
-export const STORAGE_LIMITS = { series: 500, snapshots: 50, readings: 50_000 } as const;
-const SCHEMA = `
+export const STORAGE_LIMITS = { series: 500, snapshots: 50, readings: 50_000, events: 5000, log: 5000 } as const;
+
+/**
+ * The database, one step after another. A step is never changed once it has been released: a file made by any earlier
+ * version is brought up to date by the steps it has not had. `user_version` counts the steps that were taken.
+ */
+export interface Upgrade { what: string; sql: string }
+export const UPGRADES: readonly Upgrade[] = [
+  { what: 'Readings, and copies of browsers', sql: `
 CREATE TABLE IF NOT EXISTS series (id INTEGER PRIMARY KEY, station TEXT NOT NULL, metric TEXT NOT NULL, unit TEXT NOT NULL, nature TEXT NOT NULL, source TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE (station, metric));
 CREATE TABLE IF NOT EXISTS reading (seq INTEGER PRIMARY KEY AUTOINCREMENT, series INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE, time INTEGER NOT NULL, value REAL NOT NULL, received INTEGER NOT NULL, UNIQUE (series, time));
-CREATE TABLE IF NOT EXISTS snapshot (id TEXT PRIMARY KEY, name TEXT NOT NULL, version TEXT NOT NULL, created INTEGER NOT NULL, bytes INTEGER NOT NULL, body TEXT NOT NULL);
-PRAGMA user_version = 1;`;
+CREATE TABLE IF NOT EXISTS snapshot (id TEXT PRIMARY KEY, name TEXT NOT NULL, version TEXT NOT NULL, created INTEGER NOT NULL, bytes INTEGER NOT NULL, body TEXT NOT NULL);` },
+  { what: 'Rules judged on the server, silent stations, and a log of writes', sql: `
+CREATE TABLE setting (name TEXT PRIMARY KEY, body TEXT NOT NULL, saved INTEGER NOT NULL);
+CREATE TABLE judged (series INTEGER PRIMARY KEY REFERENCES series(id) ON DELETE CASCADE, state TEXT NOT NULL, upto INTEGER NOT NULL);
+CREATE TABLE event (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, station TEXT NOT NULL, metric TEXT, state TEXT NOT NULL, previous TEXT NOT NULL, value REAL, unit TEXT NOT NULL, limit_value REAL, rule TEXT NOT NULL, basis TEXT NOT NULL, nature TEXT NOT NULL, time INTEGER NOT NULL, noticed INTEGER NOT NULL, delivery TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE silence (station TEXT PRIMARY KEY, since INTEGER NOT NULL);
+CREATE TABLE write_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, action TEXT NOT NULL, station TEXT NOT NULL, sender TEXT NOT NULL, result TEXT NOT NULL);` },
+];
 
 const text = (v: unknown) => String(v), num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 /** One file, opened once. Every statement takes its values as parameters, never as part of the SQL text. */
 export class Storage {
   private readonly db: Database;
-  constructor(private readonly file: string) {
+  /** Where the old file was copied to before an upgrade, or null when there was none. */
+  readonly copiedTo: string | null = null;
+  constructor(private readonly file: string, upgrades: readonly Upgrade[] = UPGRADES) {
     if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
     this.db = new (sqlite()!.DatabaseSync)(file);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     const version = Number(this.db.prepare('PRAGMA user_version').get()?.user_version ?? 0);
-    if (version > 1) throw new Error('The database was made by a newer version of RIVERSIGHT.');
-    this.db.exec(SCHEMA);
+    if (version > upgrades.length) { this.db.close(); throw new Error('The database was made by a newer version of RIVERSIGHT.'); }
+    if (version === upgrades.length) return;
+    // A file that already holds something is copied before it is changed. The upgrade is one transaction: it happens wholly or not at all.
+    if (version > 0 && file !== ':memory:') {
+      const base = `${file}.before-step-${upgrades.length}`;
+      this.copiedTo = existsSync(base) ? `${base}-${Date.now()}` : base;
+      this.db.prepare('VACUUM INTO ?').run(this.copiedTo);
+    }
+    try { this.all(() => { for (let i = version; i < upgrades.length; i++) this.db.exec(`${upgrades[i].sql}\nPRAGMA user_version = ${i + 1};`); }); } catch (e) { this.db.close(); throw e; }
   }
+  version(): number { return Number(this.db.prepare('PRAGMA user_version').get()!.user_version); }
   close() { this.db.close(); }
   bytes(): number { try { return this.file === ':memory:' ? 0 : statSync(this.file).size; } catch { return 0; } }
 
@@ -41,6 +64,12 @@ export class Storage {
     return this.db.prepare(`SELECT s.id, s.station, s.metric, s.unit, s.nature, s.source, COUNT(r.seq) AS n, MIN(r.time) AS first, MAX(r.time) AS last, MAX(r.received) AS received
       FROM series s LEFT JOIN reading r ON r.series = s.id GROUP BY s.id ORDER BY s.station, s.id`).all()
       .map((r) => ({ id: Number(r.id), station: text(r.station), metric: text(r.metric) as ThresholdMetric, unit: text(r.unit), nature: text(r.nature) as Nature, source: text(r.source), count: Number(r.n), first: num(r.first), last: num(r.last), received: num(r.received) }));
+  }
+
+  /** The series without counting their readings, which stays quick when there are millions. */
+  heads(): Array<Pick<StoredSeries, 'id' | 'station' | 'metric' | 'unit' | 'nature' | 'last'>> {
+    return this.db.prepare('SELECT s.id, s.station, s.metric, s.unit, s.nature, (SELECT MAX(time) FROM reading WHERE series = s.id) AS last FROM series s ORDER BY s.id').all()
+      .map((r) => ({ id: Number(r.id), station: text(r.station), metric: text(r.metric) as ThresholdMetric, unit: text(r.unit), nature: text(r.nature) as Nature, last: num(r.last) }));
   }
 
   /** Stores a checked submission, wholly or not at all. A value already stored is never replaced. */
@@ -85,6 +114,39 @@ export class Storage {
     if (this.snapshots().length >= STORAGE_LIMITS.snapshots) throw new StorageConflict(`At most ${STORAGE_LIMITS.snapshots} copies can be kept. Delete one first.`);
     this.db.prepare('INSERT INTO snapshot (id, name, version, created, bytes, body) VALUES (?, ?, ?, ?, ?, ?)').run(s.id, s.name, s.version, now, Buffer.byteLength(s.body), s.body);
   }
+  /* ---------- rules, events and the log ---------- */
+
+  setting(name: string): { body: string; saved: number } | null { const r = this.db.prepare('SELECT body, saved FROM setting WHERE name = ?').get(name); return r ? { body: text(r.body), saved: Number(r.saved) } : null; }
+  saveSetting(name: string, body: string, now: number) { this.db.prepare('INSERT INTO setting (name, body, saved) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET body = excluded.body, saved = excluded.saved').run(name, body, now); }
+  /** The state a series was left in, and the time up to which it was judged. */
+  judged(series: number): { state: string; upto: number } | null { const r = this.db.prepare('SELECT state, upto FROM judged WHERE series = ?').get(series); return r ? { state: text(r.state), upto: Number(r.upto) } : null; }
+  saveJudged(series: number, state: string, upto: number) { this.db.prepare('INSERT INTO judged (series, state, upto) VALUES (?, ?, ?) ON CONFLICT (series) DO UPDATE SET state = excluded.state, upto = excluded.upto').run(series, state, upto); }
+  /** Rules changed, so every series is judged afresh from its next reading on. */
+  forgetJudged() { this.db.exec('DELETE FROM judged'); }
+  /** Time of the newest reading among those that had arrived when `seq` was the last one. */
+  newestAt(series: number, seq: number): number | null { const r = this.db.prepare('SELECT time FROM reading WHERE series = ? AND seq <= ? ORDER BY time DESC LIMIT 1').get(series, seq); return r ? Number(r.time) : null; }
+  /** The last readings up to a time, oldest first. */
+  before(series: number, time: number, count: number): Array<[time: number, value: number]> { return this.readings(series, { from: -8.64e15, to: time, limit: count }); }
+
+  addEvent(e: Omit<ServerEvent, 'id'>) {
+    this.db.prepare('INSERT INTO event (kind, station, metric, state, previous, value, unit, limit_value, rule, basis, nature, time, noticed, delivery) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(e.kind, e.station, e.metric, e.state, e.previous, e.value, e.unit, e.limit, e.rule, e.basis, e.nature, e.time, e.noticed, e.delivery);
+    this.db.prepare('DELETE FROM event WHERE id <= (SELECT MAX(id) FROM event) - ?').run(STORAGE_LIMITS.events);
+  }
+  events(limit: number, delivery?: ServerEvent['delivery']): ServerEvent[] {
+    const rows = delivery ? this.db.prepare('SELECT * FROM event WHERE delivery = ? ORDER BY id LIMIT ?').all(delivery, limit) : this.db.prepare('SELECT * FROM event ORDER BY id DESC LIMIT ?').all(limit);
+    return rows.map((r) => ({ id: Number(r.id), kind: text(r.kind) as ServerEvent['kind'], station: text(r.station), metric: r.metric === null ? null : (text(r.metric) as ThresholdMetric), state: text(r.state), previous: text(r.previous), value: num(r.value), unit: text(r.unit), limit: num(r.limit_value), rule: text(r.rule), basis: text(r.basis), nature: text(r.nature) as ServerEvent['nature'], time: Number(r.time), noticed: Number(r.noticed), delivery: text(r.delivery) as ServerEvent['delivery'] }));
+  }
+  /** Notes one attempt to pass an event on. After the last one it is given up. */
+  delivered(id: number, ok: boolean, most: number) { this.db.prepare("UPDATE event SET tries = tries + 1, delivery = CASE WHEN ? THEN 'sent' WHEN tries + 1 >= ? THEN 'failed' ELSE 'waiting' END WHERE id = ?").run(ok ? 1 : 0, most, id); }
+  silences(): Map<string, number> { return new Map(this.db.prepare('SELECT station, since FROM silence').all().map((r) => [text(r.station), Number(r.since)])); }
+  setSilence(station: string, since: number | null) { if (since === null) this.db.prepare('DELETE FROM silence WHERE station = ?').run(station); else this.db.prepare('INSERT OR REPLACE INTO silence (station, since) VALUES (?, ?)').run(station, since); }
+
+  log(e: Omit<WriteLogEntry, 'id'>) {
+    this.db.prepare('INSERT INTO write_log (at, action, station, sender, result) VALUES (?, ?, ?, ?, ?)').run(e.at, e.action, e.station.slice(0, 40), e.sender.slice(0, 80), e.result.slice(0, 300));
+    this.db.prepare('DELETE FROM write_log WHERE id <= (SELECT MAX(id) FROM write_log) - ?').run(STORAGE_LIMITS.log);
+  }
+  writes(limit: number): WriteLogEntry[] { return this.db.prepare('SELECT * FROM write_log ORDER BY id DESC LIMIT ?').all(limit).map((r) => ({ id: Number(r.id), at: Number(r.at), action: text(r.action), station: text(r.station), sender: text(r.sender), result: text(r.result) })); }
+
   removeSnapshot(id: string): boolean { return Number(this.db.prepare('DELETE FROM snapshot WHERE id = ?').run(id).changes) > 0; }
 }
 

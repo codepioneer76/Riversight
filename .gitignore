@@ -48,3 +48,6 @@ next-env.d.ts
 
 # storage of this server, see docs/storage-and-api.md
 /data/
+
+# Settings of the MQTT bridge name your broker
+/mqtt-bridge.json

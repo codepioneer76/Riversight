@@ -26,6 +26,7 @@ import AlertCenter from './AlertCenter';
 import HandlingLog from './HandlingLog';
 import IncidentBoard from './IncidentBoard';
 import RuleManager from './RuleManager';
+import ServerWatch from './ServerWatch';
 import ShelvePanel from './ShelvePanel';
 
 type Filter = 'open' | 'unresolved' | 'shelved' | 'critical' | 'warning' | 'normal';
@@ -41,7 +42,7 @@ export default function EventCenter() {
   const { stationId, update } = useWorkspace();
   const [filter, setFilter] = useState<Filter[]>([]);
   const [where, setWhere] = useState('');
-  const [tab, setTab] = useState<'live' | 'incidents' | 'rules' | 'log' | 'samples'>(asked ? 'incidents' : 'live');
+  const [tab, setTab] = useState<'live' | 'incidents' | 'rules' | 'log' | 'server' | 'samples'>(asked ? 'incidents' : 'live');
   const [message, setMessage] = useState('');
   const states = filter.filter((f) => f !== 'open' && f !== 'unresolved' && f !== 'shelved');
   const shelved = events.filter((e) => e.shelved).length;
@@ -62,8 +63,8 @@ export default function EventCenter() {
 
   return (
     <Workspace fill title="Alerts and incidents" data={label}
-      toolbar={<ToggleGroup label="List" options={[{ value: 'live', label: `Limit events ${events.length}` }, { value: 'incidents', label: `Incidents ${incidents.length}` }, { value: 'rules', label: `Rules ${rules.rules.length}` }, { value: 'log', label: 'Handling log' }, { value: 'samples', label: 'Sample alerts' }]} selected={[tab]} onToggle={setTab} />}>
-      {tab === 'samples' ? <AlertCenter /> : tab === 'log' ? <HandlingLog /> : tab === 'rules' ? <RuleManager /> : tab === 'incidents' ? <IncidentBoard selected={asked} onSelect={(id) => router.replace(id ? `/alerts?incident=${id}` : '/alerts', { scroll: false })} /> : (
+      toolbar={<ToggleGroup label="List" options={[{ value: 'live', label: `Limit events ${events.length}` }, { value: 'incidents', label: `Incidents ${incidents.length}` }, { value: 'rules', label: `Rules ${rules.rules.length}` }, { value: 'log', label: 'Handling log' }, { value: 'server', label: 'On the server' }, { value: 'samples', label: 'Sample alerts' }]} selected={[tab]} onToggle={setTab} />}>
+      {tab === 'samples' ? <AlertCenter /> : tab === 'log' ? <HandlingLog /> : tab === 'server' ? <ServerWatch /> : tab === 'rules' ? <RuleManager /> : tab === 'incidents' ? <IncidentBoard selected={asked} onSelect={(id) => router.replace(id ? `/alerts?incident=${id}` : '/alerts', { scroll: false })} /> : (
         <PaneGrid className="flex-1 overflow-y-auto xl:grid-cols-[minmax(0,1fr)_380px]">
           <Pane title="Event log" note={`${shown.length} shown, ${open.length} open`} pad={false}
             actions={<><Button variant="primary" className="h-8" disabled={!shown.length} onClick={create}>Open incident from shown</Button>{incidents.some((i) => i.status !== 'resolved') && <select aria-label="Add shown to an incident" value="" disabled={!shown.length} onChange={(e) => addTo(e.target.value)} className="type-td h-8 w-40 rounded-control border border-line-strong bg-canvas px-2 text-ink"><option value="" disabled>Add to incident</option>{incidents.filter((i) => i.status !== 'resolved').map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select>}<Button className="h-8" disabled={!open.length} onClick={() => telemetryStore.acknowledge(open.map((e) => e.id))}><CheckCheck size={14} aria-hidden />Acknowledge shown</Button><Button className="h-8" disabled={!unresolved.length} onClick={() => telemetryStore.resolve(unresolved.map((e) => e.id))}><CircleCheck size={14} aria-hidden />Resolve shown</Button><Button className="h-8" disabled={!shown.length} onClick={exportCsv}><Download size={14} aria-hidden />Export</Button></>}>

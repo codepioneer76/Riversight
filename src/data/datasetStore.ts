@@ -5,6 +5,7 @@ import { createCollection } from '@/lib/collection';
 import { readDataset, type Dataset, type DatasetKind } from '@/lib/datasets/dataset';
 import { linkProblem } from '@/lib/series/archive';
 import { findStation } from './stationStore';
+import { forgetVersions, keepVersion, type DatasetVersion } from './versionStore';
 
 export const MAX_DATASETS = 50;
 export const datasetCollection = createCollection<Dataset>('dataset', readDataset, { max: MAX_DATASETS, legacyKey: 'riversight.datasets.v1' });
@@ -23,13 +24,25 @@ export async function addDataset(d: Dataset): Promise<string | null> {
   if (allDatasets().length >= MAX_DATASETS) return `You can keep up to ${MAX_DATASETS} datasets. Remove one first.`;
   return (await datasetCollection.put(d)) ? null : NOT_SAVED;
 }
-export const removeDataset = (id: string) => datasetCollection.remove(id);
+export const removeDataset = async (id: string) => { await forgetVersions(id); return datasetCollection.remove(id); };
 
-/** Changes a dataset and writes the change into its history. */
+const CONTENT = ['rows', 'columns', 'fields'] as const;
+/** Changes a dataset, writes the change into its history, and keeps the version before it when its contents change. */
 export async function changeDataset(id: string, change: Partial<Omit<Dataset, 'id' | 'history' | 'revision'>>, what: string): Promise<string | null> {
   const d = allDatasets().find((x) => x.id === id);
   if (!d) return 'This dataset is no longer here.';
-  return (await datasetCollection.put({ ...d, ...change, revision: d.revision + 1, history: [...d.history, { at: new Date().toISOString(), what }].slice(-100) })) ? null : NOT_SAVED;
+  // What decides the numbers is kept as it was. Its name, source and station are in the history in words.
+  const kept = !CONTENT.some((k) => k in change) || (await keepVersion(d, what));
+  const saved = (await datasetCollection.put({ ...d, ...change, revision: d.revision + 1, history: [...d.history, { at: new Date().toISOString(), what }].slice(-100) })) ? null : NOT_SAVED;
+  return saved ?? (kept ? null : 'Changed. This browser has no room to keep the version before it, so that one is lost when you close the page.');
+}
+
+/** Puts an earlier version back as the newest one. The present one is kept too, so this can be taken back as well. */
+export function returnTo(v: DatasetVersion): Promise<string | null> {
+  const { rows, columns, fields, corrections, nature, datum, timeNote } = v.dataset, station = allDatasets().find((x) => x.id === v.datasetId)?.stationId;
+  // A linked dataset must still give its station something that no other one gives.
+  if (station) { const problem = linkProblem(v.dataset); if (problem) return Promise.resolve(`${problem} Unlink the dataset first.`); for (const f of fields) if (f.metric && supplierOf(station, f.metric, v.datasetId)) return Promise.resolve('Another dataset supplies one of its measures now. Unlink this one first.'); }
+  return changeDataset(v.datasetId, { rows, columns, fields, corrections, nature, datum, timeNote }, `Returned to version ${v.revision}`);
 }
 
 /** The dataset that already supplies a measure of a station, if another one does. */

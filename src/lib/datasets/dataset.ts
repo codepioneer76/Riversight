@@ -2,6 +2,7 @@ import { checkSection } from '@/lib/section/geometry';
 import { checkGradation } from '@/lib/sediment/gradation';
 import type { ThresholdMetric } from '@/config/demoThresholds';
 import { SENSOR_METRICS } from '@/lib/constants';
+import { readCorrections, type Correction } from './correct';
 import { CSV_LIMITS, parseCsv, type CsvTable } from './csv';
 import { buildSeries, guessOptions } from './timeSeries';
 
@@ -44,6 +45,8 @@ export interface Dataset {
   history: DatasetChange[];
   /** For a what-if copy: the dataset it was made from, and what was changed. Its values are simulated. */
   whatIf?: { baseId: string; baseName: string; baseRevision: number; changes: string };
+  /** Readings that the user left out or replaced, with what stood there before. */
+  corrections?: Correction[];
 }
 /** Everything a new dataset needs besides what the user gave. */
 export const newDataset = (d: Pick<Dataset, 'id' | 'name' | 'kind' | 'source' | 'columns' | 'rows'> & Partial<Dataset>): Dataset => {
@@ -143,7 +146,9 @@ export function readDataset(x: unknown): Dataset | null {
   const fields = series ? columns.slice(1).map((_, i): Field => ({ metric: SENSOR_METRICS.find((m) => m.key === given[i]?.metric)?.key ?? null, unit: text(given[i]?.unit, 40) ? (given[i].unit as string) : '', ...(text(given[i]?.how) && given[i].how && { how: given[i].how as string }) })) : [];
   const w = obj(d.whatIf), whatIf = series && text(w.baseId) && text(w.baseName) && text(w.changes, 1000) && Number.isInteger(w.baseRevision) ? { baseId: w.baseId, baseName: w.baseName, baseRevision: w.baseRevision as number, changes: w.changes } : null;
   const history = (Array.isArray(d.history) ? d.history : []).slice(-100).flatMap((h): DatasetChange[] => { const e = obj(h); return text(e.at) && text(e.what, 500) ? [{ at: e.at, what: e.what }] : []; });
+  const corrections = series ? readCorrections(d.corrections) : [];
   return {
+    ...(corrections.length && { corrections }),
     id: d.id, name: d.name, kind, source: d.source, columns, rows, importedAt: d.importedAt, fields,
     stationId: series && text(d.stationId) ? d.stationId : null,
     ...(whatIf && { whatIf }),

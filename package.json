@@ -15,7 +15,9 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "storage:on": "node scripts/enable-storage.mjs",
     "storage:backup": "node scripts/backup-storage.mjs",
-    "readings:send": "node scripts/send-readings.mjs"
+    "readings:send": "node scripts/send-readings.mjs",
+    "mqtt:bridge": "node scripts/mqtt-bridge.mjs",
+    "health": "node scripts/health.mjs"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
@@ -42,10 +44,12 @@
     "@types/react-dom": "^19",
     "@types/three": "0.188.0",
     "@vitest/coverage-v8": "^4.1.12",
+    "aedes": "^2.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^29.1.1",
+    "mqtt": "^5.18.1",
     "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",

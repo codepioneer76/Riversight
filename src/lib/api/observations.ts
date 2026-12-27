@@ -8,7 +8,7 @@ export interface Submission { station: string; source: string; nature: Nature; u
 export interface Problem { at: string; message: string }
 
 export const SUBMISSION_LIMITS = { readings: 5000, source: 300, problems: 20, /** A clock may be a little fast. */ ahead: 5 * 60_000 } as const;
-const STATION = /^[A-Z0-9][A-Z0-9-]{1,15}$/;
+export const STATION_CODE = /^[A-Z0-9][A-Z0-9-]{1,15}$/;
 const WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})$/;
 const EARLIEST = Date.UTC(1800, 0, 1);
 const rec = (x: unknown) => (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
@@ -29,7 +29,7 @@ export function readTime(x: unknown): number | null {
 export function readSubmission(x: unknown, now: number): { ok: true; submission: Submission } | { ok: false; problems: Problem[] } {
   const b = rec(x), problems: Problem[] = [], bad = (at: string, message: string) => { if (problems.length < SUBMISSION_LIMITS.problems) problems.push({ at, message }); };
   const station = typeof b.station === 'string' ? b.station : '', source = typeof b.source === 'string' ? b.source.trim() : '', nature = typeof b.nature === 'string' && Object.hasOwn(NATURES, b.nature) ? (b.nature as Nature) : null;
-  if (!STATION.test(station)) bad('station', 'Give the station code: 2 to 16 capital letters, digits or hyphens.');
+  if (!STATION_CODE.test(station)) bad('station', 'Give the station code: 2 to 16 capital letters, digits or hyphens.');
   if (!source || source.length > SUBMISSION_LIMITS.source) bad('source', `Say what sent the readings, in up to ${SUBMISSION_LIMITS.source} characters.`);
   if (!nature) bad('nature', `Say what the readings are: ${Object.keys(NATURES).join(', ')}.`);
   const units = new Map<ThresholdMetric, string>(), readings: Submission['readings'] = [], seen = new Map<string, number>();

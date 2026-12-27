@@ -26,7 +26,7 @@ const readings = lines.slice(1).flatMap((l) => { const cells = l.split(',').map(
 
 let added = 0, repeated = 0, conflicts = 0;
 for (let i = 0; i < readings.length; i += 5000) {
-  const r = await fetch(`${o.url}/api/v1/observations`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ station: o.station, source: o.source, nature: o.nature, readings: readings.slice(i, i + 5000) }) }).catch((e) => stop(`The server could not be reached at ${o.url}: ${e.cause?.code ?? e.message}`));
+  const r = await fetch(`${o.url}/api/v1/observations`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Riversight-Sender': 'send-readings script' }, body: JSON.stringify({ station: o.station, source: o.source, nature: o.nature, readings: readings.slice(i, i + 5000) }) }).catch((e) => stop(`The server could not be reached at ${o.url}: ${e.cause?.code ?? e.message}`));
   const b = await r.json();
   if (!r.ok) stop([b.error?.message ?? `The server answered with ${r.status}.`, ...(b.error?.problems ?? []).map((p) => `  ${p.at}: ${p.message}`)].join('\n'));
   added += b.added; repeated += b.repeated; conflicts += b.conflicts.length;

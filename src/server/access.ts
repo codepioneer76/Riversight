@@ -11,14 +11,17 @@ const same = (a: string, b: string) => { const h = (s: string) => createHmac('sh
 const WINDOW = 60_000, TRIES = 10;
 let failures: number[] = [];
 /** Slows down guessing. A right token is never refused because of someone else's wrong ones. */
-function refuse(now: number): never {
+function refuse(request: Request, config: ServerConfig): never {
+  const now = Date.now();
   failures = [...failures.filter((t) => now - t < WINDOW), now];
+  // Written down, so that the owner can see that somebody tried. The guess itself is not kept, and a flood of guesses does not fill the log.
+  if (failures.length <= TRIES && request.method !== 'GET') openStorage(config.folder).log({ at: now, action: 'Refused', station: '', sender: senderOf(request), result: 'No token, or a wrong one' });
   if (failures.length > TRIES) throw new ApiError(429, 'TOO_MANY_TRIES', 'Too many wrong tokens. Wait a minute.');
   throw new ApiError(401, 'NOT_ALLOWED', 'This needs the storage token of this server.');
 }
 export const resetTries = () => { failures = []; };
 
-export function checkToken(given: string, config: ServerConfig) { if (!same(given, config.token)) refuse(Date.now()); }
+export function checkToken(given: string, config: ServerConfig, request: Request) { if (!same(given, config.token)) refuse(request, config); }
 
 export function isAllowed(request: Request, config: ServerConfig): boolean {
   const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
@@ -47,8 +50,13 @@ export function readyConfig(): ServerConfig {
 export function storageFor(request: Request): Storage {
   const c = readyConfig();
   if (request.method !== 'GET') checkOrigin(request);
-  if (!isAllowed(request, c)) refuse(Date.now());
+  if (!isAllowed(request, c)) refuse(request, c);
   return openStorage(c.folder);
+}
+/** Who sent a request, as far as this can be known: one token serves everyone, so a name is only what the sender says. */
+export function senderOf(request: Request): string {
+  const name = (request.headers.get('x-riversight-sender') ?? '').replace(/[^\p{L}\p{N} ._:/@-]/gu, '').trim().slice(0, 60);
+  return name || (request.headers.get('authorization') ? 'a script with the token' : 'a browser');
 }
 
 /** The body as JSON, within a size limit that is checked against what really arrived. */

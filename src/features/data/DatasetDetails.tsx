@@ -5,7 +5,8 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import Pane from '@/components/ui/Pane';
 import Status from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
-import { changeDataset, linkDataset } from '@/data/datasetStore';
+import { changeDataset, linkDataset, returnTo } from '@/data/datasetStore';
+import { VERSION_LIMITS, useVersions } from '@/data/versionStore';
 import { findStation, useAllStations } from '@/data/stationStore';
 import { NATURES, type Dataset, type Field, type Nature } from '@/lib/datasets/dataset';
 import { linkProblem } from '@/lib/series/archive';
@@ -13,6 +14,20 @@ import FieldPickers from './FieldPickers';
 import WhatIfLinks from './WhatIfLinks';
 
 const same = (a: Field[], b: Field[]) => a.length === b.length && a.every((f, i) => f.metric === b[i].metric && f.unit === b[i].unit);
+
+/** Contents as they were before a change. Going back makes a new version, so nothing is lost by trying. */
+function Versions({ d, onSaid }: { d: Dataset; onSaid: (text: string, ok: boolean) => void }) {
+  const versions = useVersions(d.id), [asking, setAsking] = useState<string | null>(null);
+  if (versions.length === 0) return null;
+  return (
+    <Pane title="Earlier versions" note={`The last ${VERSION_LIMITS.each} whose contents changed`} pad={false}>
+      <Table inset caption="Earlier versions" columns={[{ label: 'Version' }, { label: 'Replaced' }, { label: 'By this change' }, { label: 'Rows', numeric: true }, { label: 'Return to it', hidden: true }]}>
+        {versions.map((v) => <tr key={v.id}><RowHead className="py-1.5">{v.revision}</RowHead><Cell className="whitespace-nowrap py-1.5">{new Date(v.replacedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</Cell><Cell className="py-1.5">{v.replacedBy}</Cell><Cell numeric className="py-1.5">{v.dataset.rows.length}</Cell>
+          <Cell className="py-1.5"><div className="flex justify-end gap-1.5">{asking === v.id ? <><Button className="h-8" onClick={async () => { const failed = await returnTo(v); setAsking(null); onSaid(failed ?? `The contents are those of version ${v.revision} again.`, !failed); }}>Return to version {v.revision}</Button><Button className="h-8" onClick={() => setAsking(null)}>Stay here</Button></> : <Button className="h-8" onClick={() => setAsking(v.id)}>Return to it<span className="sr-only">, version {v.revision}</span></Button>}</div></Cell></tr>)}
+      </Table>
+    </Pane>
+  );
+}
 
 /** What is known about a dataset: name, source, meaning of each column, its station, and every change made to it. */
 export default function DatasetDetails({ d }: { d: Dataset }) {
@@ -70,6 +85,7 @@ export default function DatasetDetails({ d }: { d: Dataset }) {
         </Table>
         <div className="border-t border-line px-4 py-3"><Button disabled={badNames || !(namesChanged || fieldsChanged)} onClick={() => void saveFields()}>Save columns</Button>{badNames && <span className="type-meta ml-3 text-crit">Every column needs its own name.</span>}</div>
       </Pane>
+      <Versions d={d} onSaid={(text, ok) => setSaid({ ok, text })} />
       <Pane title="History" note={`Version ${d.revision}`} pad={false}>
         <ol className="divide-y divide-line">{d.history.toReversed().map((h, i) => <li key={i} className="grid grid-cols-[11rem_minmax(0,1fr)] gap-4 px-4 py-2 max-sm:grid-cols-1 max-sm:gap-0"><time dateTime={h.at} className="type-meta text-ink-2">{new Date(h.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</time><span className="type-meta text-ink">{h.what}</span></li>)}</ol>
       </Pane>

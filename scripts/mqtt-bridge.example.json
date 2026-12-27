@@ -1,0 +1,8 @@
+{
+  "broker": "mqtts://broker.example.org:8883",
+  "clientId": "riversight-bridge",
+  "site": "http://localhost:3000",
+  "topics": [
+    { "topic": "river/OWN-1/level", "station": "OWN-1", "metric": "waterLevel", "unit": "m", "nature": "observed", "source": "Name of the instrument", "value": "level", "time": "time" }
+  ]
+}
