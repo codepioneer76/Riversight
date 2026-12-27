@@ -48,6 +48,9 @@ export function createCollection<T extends { id: string }>(name: string, read: (
   const NONE: T[] = [];
   let items = NONE, done = false, loading: Promise<void> | null = null, channel: BroadcastChannel | null = null;
   const listeners = new Set<() => void>(), order = new Map<string, number>();
+  /** Counts changes made in this tab. Items that the browser had no room for stay in use until the page closes. */
+  let writes = 0;
+  const unsaved = new Map<string, T>();
   const range = () => IDBKeyRange.bound(`${name}/`, `${name}/\uffff`);
   const tell = () => listeners.forEach((l) => l());
   const announce = () => channel?.postMessage(name);
@@ -69,16 +72,24 @@ export function createCollection<T extends { id: string }>(name: string, read: (
     localStorage.removeItem(o.legacyKey);
   }
   const load = () => (loading ??= (async () => {
-    try { await moveLegacy(); const saved = await fetchAll(); items = saved.length ? [...saved, ...items.filter((x) => !saved.some((y) => y.id === x.id))] : items; }
+    try { await moveLegacy(); await catchUp(); }
     catch { /* No database, as in some private windows. The list then lasts until the page closes. */ }
     done = true;
     if (typeof BroadcastChannel !== 'undefined' && typeof window !== 'undefined') {
       channel = new BroadcastChannel(CHANNEL);
-      channel.onmessage = async (e) => { if (e.data !== name) return; try { items = await fetchAll(); tell(); } catch { /* keep what is shown */ } };
+      channel.onmessage = async (e) => { if (e.data !== name) return; try { await catchUp(); tell(); } catch { /* keep what is shown */ } };
     }
     tell();
   })());
-  const save = async (work: (s: IDBObjectStore) => void) => { try { await transact('readwrite', work); announce(); return true; } catch { return false; } };
+  /** Reads what is saved, by this tab or another. A change made here meanwhile is not in it yet, so it is then read again. */
+  async function catchUp() {
+    for (;;) {
+      const seen = writes, got = await fetchAll();
+      if (seen !== writes) continue;
+      items = [...got, ...[...unsaved.values()].filter((x) => !got.some((y) => y.id === x.id))]; return;
+    }
+  }
+  const save = async (work: (s: IDBObjectStore) => void) => { writes++; try { await transact('readwrite', work); announce(); return true; } catch { return false; } };
 
   return {
     subscribe(l) { listeners.add(l); void load(); return () => { listeners.delete(l); }; },
@@ -93,9 +104,11 @@ export function createCollection<T extends { id: string }>(name: string, read: (
       tell();
       const n = order.get(item.id) ?? Math.max(0, ...order.values()) + 1;
       order.set(item.id, n);
-      return save((s) => { s.put({ order: n, item } satisfies Row, `${name}/${item.id}`); });
+      const ok = await save((s) => { s.put({ order: n, item } satisfies Row, `${name}/${item.id}`); });
+      if (ok) unsaved.delete(item.id); else unsaved.set(item.id, item);
+      return ok;
     },
-    async remove(id) { items = items.filter((x) => x.id !== id); order.delete(id); tell(); return save((s) => { s.delete(`${name}/${id}`); }); },
+    async remove(id) { items = items.filter((x) => x.id !== id); order.delete(id); unsaved.delete(id); tell(); return save((s) => { s.delete(`${name}/${id}`); }); },
     async move(id, by) {
       const i = items.findIndex((x) => x.id === id), j = i + by;
       if (i < 0 || j < 0 || j >= items.length) return true;
@@ -107,7 +120,7 @@ export function createCollection<T extends { id: string }>(name: string, read: (
       return save((s) => { s.put({ order: n, item: a } satisfies Row, `${name}/${a.id}`); s.put({ order: m, item: b } satisfies Row, `${name}/${b.id}`); });
     },
     async replace(next) {
-      items = next.slice(0, o.max); order.clear(); items.forEach((x, i) => order.set(x.id, i)); tell();
+      items = next.slice(0, o.max); order.clear(); unsaved.clear(); items.forEach((x, i) => order.set(x.id, i)); tell();
       return save((s) => { s.delete(range()); items.forEach((item, i) => s.put({ order: i, item } satisfies Row, `${name}/${item.id}`)); });
     },
   };
