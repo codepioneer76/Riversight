@@ -9,6 +9,7 @@ import { aggregate, exceedance } from '@/lib/analysis/history';
 import { buildModel, verdict } from '@/lib/analysis/models';
 import { crsOf } from '@/lib/geo/project';
 import { depthShapes, positionError } from '@/lib/reach/onMap';
+import { analyseNavigation } from '@/lib/reach/navigation';
 import { surveyReach } from '@/lib/reach/reach';
 import { importedArchive } from '@/lib/series/archive';
 import { guessField } from '@/lib/series/metricUnits';
@@ -40,6 +41,10 @@ describe('Choptank River, 12 years of daily discharge', () => {
     expect(months.reduce((n, m) => n + m.count, 0)).toBe(4383);
   });
   const d = newDataset({ id: 'c', name: 'Choptank', kind: 'time-series', source: 'USGS', columns: b.columns, rows: b.rows, fields: [guessField('discharge_m3s')], stationId: 's', nature: 'observed' }), archive = importedArchive([d])!, ref = { stationId: 's', station: 'Choptank', metric: 'discharge' as const };
+  it('shows a small river with the decimals it needs, and a large one with none', () => {
+    expect(archive.decimals('discharge')).toBe(2);
+    expect(importedArchive([{ ...d, rows: d.rows.map(([t0, v]) => [t0, v * 1000]) }])!.decimals('discharge')).toBe(0);
+  });
   const model = (lags: number) => { const m = buildModel(archive, { target: ref, inputs: [ref], step: DAY, lags, horizon: 7, from: archive.start, to: archive.end, split: 0.7, simple: DEFAULTS }, 'T', 'm', ''); if (!m.ok) throw new Error(m.error); return m.model; };
   it.each([[3, 1306, [1.8510776353034102, 3.571776306131883, 4.306693862526406], [1.858396032985, 3.625922308623, 4.404518500311]], [14, 1295, [1.8704861794157341, 3.4739470907340557, 4.062429276389162], [1.866178573983, 3.613819986474, 4.389277370922]]] as const)('a model with %i past days makes the same errors on unseen years as one built separately in NumPy', (lags, runs, mae, still) => {
     const m = model(lags);
@@ -78,4 +83,10 @@ it('the White River survey is read as it is: 61 sections with positions that fit
   expect(reach.length).toBeCloseTo(4711.78, 6);
   expect(positionError(reach)).toBeLessThan(5);
   expect(depthShapes(reach, 287).length).toBeGreaterThan(100);
+  // With a level surface the upper sections are dry or the lower ones drowned. With the fall of the river they are alike.
+  const depths = (fall: number) => analyseNavigation(reach.stations, 10, 0, 287, fall)!.profile.map((p) => p.depth), spread = (d: number[]) => Math.max(...d) - Math.min(...d);
+  expect(spread(depths(1))).toBeLessThan(spread(depths(0)));
+  const last = reach.stations.length - 1;
+  expect(depths(0)[last] - depths(1)[last]).toBeCloseTo(4.71178, 6);
+  expect(depths(0)[0]).toBe(depths(1)[0]);
 });

@@ -21,7 +21,7 @@ import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { exportTime, formatDuration } from '@/lib/formatters';
 import { judge, limitLines } from '@/lib/rules/rules';
-import { between, coverage, toGrid } from '@/lib/series/archive';
+import { between, coverage, measureIn, toGrid } from '@/lib/series/archive';
 import { prepare } from '@/lib/series/prepare';
 import { DAY, HOUR, thin } from '@/lib/simulation/record';
 import { summarise } from '@/lib/stats';
@@ -40,7 +40,7 @@ export default function HistoryLab() {
   const { reference, dropFlagged, change } = useAnalysis();
   const [by, setBy] = useState<Period>('day');
   const { stations, archive, from, to, metric, rules, mode } = t;
-  const m = SENSOR_METRICS.find((x) => x.key === metric)!;
+  const m = measureIn(archive, metric);
   const usable = stations.filter((s) => s.status === 'active' && s.sensors.includes(m.key));
   const station = usable.find((s) => s.id === stationId) ?? usable[0];
   const other = usable.find((s) => s.id === reference && s.id !== station?.id) ?? usable.find((s) => s.id !== station?.id);

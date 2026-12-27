@@ -28,7 +28,7 @@ Settings, imports and results are kept in this browser only. Clearing the browse
 | Buffer | Union of the ground within a distance, on a transverse Mercator plane through the middle of the data | Agrees with GEOS to 0.2% of the area in four cases. Up to 6° of longitude and 100 km |
 | Overlay | Common, joined or remaining area of two layers (polygon-clipping library) | Sides are straight in longitude and latitude, as GeoJSON defines them |
 | Surface between points | Inverse distance weighting (Shepard 1968), power chosen by you | Never outside the points. The average error, found by leaving out one point at a time, is shown before you use it. It knows nothing of the river's direction |
-| Depth on the map | Water level less the bed, joined by straight lines between surveyed sections | Water level taken as level along the reach. Needs a survey with positions |
+| Depth on the map | Water level less the bed, joined by straight lines between surveyed sections | The water surface falls evenly from a level that you enter, by a fall that you enter (0 is a level surface). Needs a survey with positions |
 
 These are distances over the ellipsoid, not over the ground. Accuracy is that of the drawing: the river line is good to 50 to 100 m.
 

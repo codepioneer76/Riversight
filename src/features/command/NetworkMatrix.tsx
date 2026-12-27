@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { SENSOR_METRICS } from '@/lib/constants';
 import type { ConfirmedStates } from '@/lib/events/detect';
 import type { RuleBook } from '@/lib/rules/rules';
-import { latestOf } from '@/lib/series/archive';
+import { latestOf, type Archive } from '@/lib/series/archive';
 import { metricState } from '@/lib/stationState';
 import type { Station } from '@/types/station';
 import type { TelemetryReading } from '@/types/telemetry';
@@ -14,7 +14,7 @@ import type { TelemetryReading } from '@/types/telemetry';
 const TONE: Record<string, string> = { normal: '', unset: '', unknown: '', warning: 'text-warn bg-warn/10', critical: 'text-crit bg-crit/12' };
 
 /** Every station against every measure. Choosing a cell focuses that station and measure. */
-export default function NetworkMatrix({ stations, all, confirmed, rules, stationId, metric, onPick }: { rules: RuleBook; stations: Station[]; all: Record<string, TelemetryReading[]>; confirmed: ConfirmedStates; stationId: string; metric: ThresholdMetric; onPick: (station: string, metric?: ThresholdMetric) => void }) {
+export default function NetworkMatrix({ stations, all, confirmed, rules, archive, stationId, metric, onPick }: { archive: Pick<Archive, 'decimals'>;  rules: RuleBook; stations: Station[]; all: Record<string, TelemetryReading[]>; confirmed: ConfirmedStates; stationId: string; metric: ThresholdMetric; onPick: (station: string, metric?: ThresholdMetric) => void }) {
   return (
     <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="All stations and measures">
       <table className="w-full min-w-[760px] text-left">
@@ -37,7 +37,7 @@ export default function NetworkMatrix({ stations, all, confirmed, rules, station
                 <th scope="row" className="p-0 font-normal">
                   <button type="button" onClick={() => onPick(s.id)} aria-pressed={s.id === stationId} className={cn('type-td w-full whitespace-nowrap border-l-2 py-2 pl-3.5 pr-3 text-left -outline-offset-2 hover:bg-interactive', s.id === stationId ? 'border-accent font-medium text-ink' : 'border-transparent text-ink')}>{s.name.replace(' Station', '')}</button>
                 </th>
-                {SENSOR_METRICS.map((m) => {
+                {SENSOR_METRICS.map((x) => ({ ...x, decimals: archive.decimals(x.key) })).map((m) => {
                   if (s.status !== 'active') return <td key={m.key} className="type-caption px-2 text-right text-ink-muted">{m.key === 'waterLevel' ? 'Not reporting' : ''}</td>;
                   if (!s.sensors.includes(m.key)) return <td key={m.key} className="type-caption px-2 text-right text-ink-muted">No sensor</td>;
                   const last = latestOf(history, m.key);

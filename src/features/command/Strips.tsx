@@ -6,7 +6,7 @@ import { useRangeReadings, useTelemetry, useTelemetryFrame } from '@/hooks/useTe
 import { cn } from '@/lib/cn';
 import { SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 import { limitLines } from '@/lib/rules/rules';
-import { latestOf, sample } from '@/lib/series/archive';
+import { latestOf, measureIn, sample } from '@/lib/series/archive';
 import type { Station } from '@/types/station';
 
 type Metric = (typeof SENSOR_METRICS)[number];
@@ -19,7 +19,7 @@ function LastValue({ stationId, m }: { stationId: string; m: Metric }) {
 /** Up to four measures of one station, the chosen one first. Only the last values and the clock line follow the clock, not the charts. */
 function Strips({ station }: { station: Station }) {
   const { mode, metric, rules, archive } = useTelemetryFrame(), range = useRangeReadings(), record = mode !== 'live';
-  return SENSOR_METRICS.filter((m) => station.sensors.includes(m.key)).sort((a, b) => Number(b.key === metric) - Number(a.key === metric)).slice(0, 4).map((m) => {
+  return SENSOR_METRICS.filter((m) => station.sensors.includes(m.key)).sort((a, b) => Number(b.key === metric) - Number(a.key === metric)).slice(0, 4).map((x) => measureIn(archive, x.key)).map((m) => {
     const { rows } = sample(range, [station.id], m.key, record ? archive.step(station.id, m.key) : TELEMETRY_UPDATE_INTERVAL, 360), values = rows.flatMap((r) => (r[station.id] === null ? [] : [r[station.id] as number]));
     // A limit far from the values would flatten the curve, so only near ones are drawn.
     const lines = limitLines(rules.for(station.id, m.key)).filter((l) => l.severity === 'warning' && values.length > 0 && (l.side === 'above' ? Math.max(...values) > l.value * 0.6 : Math.min(...values) < l.value * 1.4));

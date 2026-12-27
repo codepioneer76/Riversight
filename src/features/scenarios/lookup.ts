@@ -11,7 +11,7 @@ import { latestOf, pointsOf, type Archive } from '@/lib/series/archive';
 import { summarise } from '@/lib/stats';
 import type { TelemetryReading } from '@/types/telemetry';
 
-interface Now { readings: Record<string, TelemetryReading[]>; archive: Archive; mode: 'live' | 'record' | 'data'; runs: readonly SavedRun[]; reach: Pick<ReachView, 'stage' | 'channelWidth'> & { reach: Reach } }
+interface Now { readings: Record<string, TelemetryReading[]>; archive: Archive; mode: 'live' | 'record' | 'data'; runs: readonly SavedRun[]; reach: Pick<ReachView, 'stage' | 'fall' | 'channelWidth'> & { reach: Reach } }
 
 /** Finds the value of each subject in what the program shows now, and says where it comes from. */
 export const lookupIn = ({ readings, archive, mode, runs, reach: v }: Now): Lookup => (s): Found => {
@@ -21,8 +21,8 @@ export const lookupIn = ({ readings, archive, mode, runs, reach: v }: Now): Look
     return s.source.trim() ? { ok: true, name, value, unit: s.unit.trim(), nature: 'observed', from: `typed in, ${s.source.trim()}` } : { ok: false, name, why: 'Nothing says where the typed value comes from.' };
   }
   if (s.kind === 'depth') {
-    const name = `Least available depth, ${v.reach.name}`, nav = analyseNavigation(v.reach.stations, v.channelWidth, 0, v.stage);
-    return nav ? { ok: true, name, value: Number(nav.controlling.depth.toFixed(3)), unit: 'm', nature: v.reach.synthetic ? 'simulated' : 'unstated', from: `${v.reach.source}, at a water level of ${v.stage} m and a channel ${v.channelWidth} m wide` } : { ok: false, name, why: `A channel ${v.channelWidth} m wide does not fit every section.` };
+    const name = `Least available depth, ${v.reach.name}`, nav = analyseNavigation(v.reach.stations, v.channelWidth, 0, v.stage, v.fall);
+    return nav ? { ok: true, name, value: Number(nav.controlling.depth.toFixed(3)), unit: 'm', nature: v.reach.synthetic ? 'simulated' : 'unstated', from: `${v.reach.source}, at a water level of ${v.stage} m${v.fall > 0 ? ` falling ${v.fall} m/km` : ''} and a channel ${v.channelWidth} m wide` } : { ok: false, name, why: `A channel ${v.channelWidth} m wide does not fit every section.` };
   }
   if (s.kind === 'run') {
     const run = runs.find((r) => r.id === s.runId), o = run?.outputs.find((x) => x.id === s.outputId);

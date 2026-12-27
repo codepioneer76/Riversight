@@ -8,7 +8,7 @@ import { telemetryStore } from '@/hooks/telemetryStore';
 import { useRangeReadings, useTelemetryFrame } from '@/hooks/useTelemetry';
 import { SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 import { limitLines } from '@/lib/rules/rules';
-import { pointsOf } from '@/lib/series/archive';
+import { measureIn, pointsOf } from '@/lib/series/archive';
 import { chartRows } from '@/lib/series/prepare';
 import { axisLabel, axisTicks, formatMoment } from '@/lib/timeAxis';
 import { formatTimestamp } from '@/lib/formatters';
@@ -17,7 +17,7 @@ import type { Station } from '@/types/station';
 /** Readings of the station chosen on the map. Choosing a time moves the clock, and with it the marks on the map. */
 export default function StationChart({ station }: { station: Station | undefined }) {
   const { metric, mode, archive, from, to, rules } = useTelemetryFrame(), data = useRangeReadings();
-  const m = SENSOR_METRICS.find((x) => x.key === metric)!, id = `${station?.id ?? ''}`, live = mode === 'live';
+  const m = measureIn(archive, metric), id = `${station?.id ?? ''}`, live = mode === 'live';
   const rows = useMemo(() => chartRows({ v: pointsOf(data[id] ?? [], metric) }, live ? TELEMETRY_UPDATE_INTERVAL : archive.step(id, metric), 500), [data, id, metric, live, archive]);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-surface px-4 py-2">

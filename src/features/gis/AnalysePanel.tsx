@@ -4,7 +4,7 @@ import Button from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { useDatasets } from '@/data/datasetStore';
 import { addFeatures } from '@/data/layerStore';
-import { useReachView } from '@/data/reachStore';
+import { MOST_FALL, useReachView } from '@/data/reachStore';
 import type { Drawing } from '@/features/map/mapStore';
 import { OVERLAYS, buffer, numericProperties, overlay, samplesOf, surface, type Overlay } from '@/lib/geo/analyse';
 import { formatArea, formatDistance } from '@/lib/geo/geodesy';
@@ -103,18 +103,19 @@ function SurfaceForm({ layers, run, busy }: Shared) {
   );
 }
 function DepthForm({ run, busy }: Shared) {
-  const surveys = useDatasets('reach-survey').filter((d) => d.columns.length === 5), view = useReachView(), [id, setId] = useState(''), [typed, setTyped] = useState<string | null>(null);
-  const d = surveys.find((x) => x.id === id), reach = d ? surveyReach(d) : null, level = typed ?? (reach ? String(reach.id === view.reach.id ? view.stage : reach.start) : ''), off = reach ? positionError(reach) : 0;
+  const surveys = useDatasets('reach-survey').filter((d) => d.columns.length === 5), view = useReachView(), [id, setId] = useState(''), [typed, setTyped] = useState<string | null>(null), [slope, setSlope] = useState<string | null>(null);
+  const d = surveys.find((x) => x.id === id), reach = d ? surveyReach(d) : null, level = typed ?? (reach ? String(reach.id === view.reach.id ? view.stage : reach.start) : ''), fall = slope ?? (reach?.id === view.reach.id ? String(view.fall) : '0'), off = reach ? positionError(reach) : 0;
   return (
     <form className="space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); void run(async () => {
-      const stage = number(level);
+      const stage = number(level), drop = number(fall);
       if (!Number.isFinite(stage)) return { error: 'Enter the water level.' };
-      const f = depthShapes(reach!, stage);
-      return f.length === 0 ? { error: 'At that level the whole survey is dry.' } : { made: await addFeatures(f, `Depth of ${d!.name} at ${level} m`, undefined, { source: d!.source, notes: `Water level ${level} m, taken as level along the reach. Height reference: ${d!.datum || 'not stated'}. Between surveyed sections the bed is joined by straight lines.`, style: { ...PLAIN_STYLE, by: { property: 'depth_m', limits: [...DEPTH_LIMITS] } } }), said: `Depth of ${d!.name} drawn at ${level} m.` };
+      if (!(drop >= 0 && drop <= MOST_FALL)) return { error: `Enter a fall from 0 to ${MOST_FALL} m in each km.` };
+      const f = depthShapes(reach!, stage, drop);
+      return f.length === 0 ? { error: 'At that level the whole survey is dry.' } : { made: await addFeatures(f, `Depth of ${d!.name} at ${level} m`, undefined, { source: d!.source, notes: `Water level ${level} m at the first section, ${drop > 0 ? `falling ${drop} m in each km` : 'taken as level along the reach'}. Height reference: ${d!.datum || 'not stated'}. Between surveyed sections the bed is joined by straight lines.`, style: { ...PLAIN_STYLE, by: { property: 'depth_m', limits: [...DEPTH_LIMITS] } } }), said: `Depth of ${d!.name} drawn at ${level} m.` };
     }); }}>
-      <SelectField label="Survey with positions" value={id} onChange={(e) => { setId(e.target.value); setTyped(null); }}><option value="">{surveys.length ? 'Choose' : 'None yet'}</option>{surveys.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
+      <SelectField label="Survey with positions" value={id} onChange={(e) => { setId(e.target.value); setTyped(null); setSlope(null); }}><option value="">{surveys.length ? 'Choose' : 'None yet'}</option>{surveys.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
       {surveys.length === 0 && <p className="type-caption text-ink-2">Import a reach survey with two more columns, such as easting and northing, in the Data studio.</p>}
-      <TextField label="Water level, m" inputMode="decimal" value={level} onChange={(e) => setTyped(e.target.value)} />
+      <div className="grid grid-cols-2 gap-2"><TextField label="Water level, m" inputMode="decimal" value={level} onChange={(e) => setTyped(e.target.value)} /><TextField label="Fall, m per km" inputMode="decimal" value={fall} onChange={(e) => setSlope(e.target.value)} /></div>
       {reach && <p className={`type-caption ${off > 1 ? 'text-warn' : 'text-ink-2'}`}>Distances between the points as written and as measured on the map differ by {off < 0.1 ? 'less than 0.1' : `up to ${off.toFixed(1)}`} m.{off > 1 && ' Check the columns and the zone.'}</p>}
       <Button type="submit" variant="primary" disabled={busy || !reach}>{busy ? 'Working' : 'Draw the depth'}</Button>
     </form>

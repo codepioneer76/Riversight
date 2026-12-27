@@ -3,17 +3,17 @@ import { useMemo } from 'react';
 import { DEPTH_CLASSES, depthClass } from '@/lib/reach/depthScale';
 import type { NavigationResult } from '@/lib/reach/navigation';
 import { planPoint, spurAxis, spurGeometry, type Spur } from '@/lib/reach/spur';
-import type { Reach } from '@/lib/reach/reach';
+import { levelAt, nearestStation, type Reach } from '@/lib/reach/reach';
 import type { ReachStation } from '@/lib/reach/syntheticReach';
 
 // Drawn with y downwards, so north stays up.
 const xy = ([x, y]: [number, number]) => `${x.toFixed(1)} ${(-y).toFixed(1)}`;
 const ends = (s: ReachStation): [number, number] => [s.section[0].distance, s.section[s.section.length - 1].distance];
 
-interface PlanMapProps { reach: Reach; stage: number; station: number; onStation: (i: number) => void; navigation?: NavigationResult | null; required?: number; spurs?: Spur[] }
+interface PlanMapProps { reach: Reach; stage: number; fall: number; station: number; onStation: (i: number) => void; navigation?: NavigationResult | null; required?: number; spurs?: Spur[] }
 
 /** Depth over the reach in plan. Click, drag or use the arrow keys to move the section line. */
-export default function PlanMap({ reach: source, stage, station, onStation, navigation, required = 0, spurs = [] }: PlanMapProps) {
+export default function PlanMap({ reach: source, stage, fall, station, onStation, navigation, required = 0, spurs = [] }: PlanMapProps) {
   const reach = source.stations;
   // Line widths and labels are sized for the 6 km synthetic reach and scale with the drawing.
   const { k, X0, X1, Y0, Y1 } = useMemo(() => {
@@ -30,11 +30,11 @@ export default function PlanMap({ reach: source, stage, station, onStation, navi
       const [a, b] = [reach[i - 1], reach[i]];
       const [p, q] = [a.mesh ?? a.section, b.mesh ?? b.section];
       const c = [p[j - 1], p[j], q[j], q[j - 1]];
-      const depth = stage - c.reduce((t, p) => t + p.elevation, 0) / 4;
+      const depth = (levelAt(reach, a, stage, fall) + levelAt(reach, b, stage, fall)) / 2 - c.reduce((t, p) => t + p.elevation, 0) / 4;
       d[depthClass(depth)] += `M${xy(planPoint(a, c[0].distance))}L${xy(planPoint(a, c[1].distance))}L${xy(planPoint(b, c[2].distance))}L${xy(planPoint(b, c[3].distance))}Z`;
     }
     return d;
-  }, [source, stage]);
+  }, [source, stage, fall]);
   const s = reach[station];
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
     const m = e.currentTarget.getScreenCTM();
@@ -62,7 +62,7 @@ export default function PlanMap({ reach: source, stage, station, onStation, navi
       })}
       {labels.map((r) => <text key={r.index} className="max-sm:hidden" x={planPoint(r, ends(r)[0] - 90 * k)[0]} y={-planPoint(r, ends(r)[0] - 90 * k)[1] + 34 * k} fontSize={104 * k} textAnchor="middle" fill="var(--rs-ink-2)">{source.synthetic ? `${r.chainage / 1000} km` : `${r.chainage} m`}</text>)}
       <path d={`M${xy(planPoint(s, ends(s)[0] - 30 * k))}L${xy(planPoint(s, ends(s)[1] + 30 * k))}`} stroke="var(--rs-surface)" strokeWidth={26 * k} /><path d={`M${xy(planPoint(s, ends(s)[0] - 30 * k))}L${xy(planPoint(s, ends(s)[1] + 30 * k))}`} stroke="var(--rs-series-2)" strokeWidth={14 * k} />
-      {spurs.map((p) => { const g = spurGeometry(p, stage, reach); return g && <path key={p.id} d={`M${spurAxis(p, g).map(xy).join('L')}`} stroke="var(--rs-unverified)" strokeWidth={Math.max(34 * k, p.crestWidth)} fill="none"><title>{p.name}</title></path>; })}
+      {spurs.map((p) => { const g = spurGeometry(p, levelAt(reach, reach[nearestStation(reach, p.chainage)], stage, fall), reach); return g && <path key={p.id} d={`M${spurAxis(p, g).map(xy).join('L')}`} stroke="var(--rs-unverified)" strokeWidth={Math.max(34 * k, p.crestWidth)} fill="none"><title>{p.name}</title></path>; })}
     </svg>
   );
 }

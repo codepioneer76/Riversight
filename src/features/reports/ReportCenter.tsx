@@ -37,7 +37,7 @@ function Center() {
   const { stations, from, to, metric, archive, rules, scenarioId, mode } = useTelemetryFrame();
   const label = useDataLabel(TEXT);
   const scenarios = useRiverScenarios();
-  const { reach, stage, channelWidth, draught, clearance } = useReachView();
+  const { reach, stage, fall, channelWidth, draught, clearance } = useReachView();
   // The report reads these when it is built, so it must be built again when they change.
   const incidents = useIncidents(), notes = useNotes(), { drafts } = useMethods(), datasets = useDatasets(), models = useModels();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -52,9 +52,9 @@ function Center() {
       title: title.trim() || 'Untitled report', author: author.trim(),
       details: [...(archive.kind === 'imported' ? [['Range', `${formatSpan(from, to)}, ${zoneName()}`], ['Data', 'Imported by the user']] : [['Range', `${formatSpan(from, to)} of the synthetic record`], ['Scenario', scenario]]) as Array<[string, string]>, ['Produced by', `${siteConfig.name} ${siteConfig.version}`], ['Attribution', siteConfig.attribution]],
       blocks: [dataStatement(archive.kind), ...(remarks.trim() ? [{ type: 'heading' as const, text: 'Remarks' }, { type: 'text' as const, text: remarks.trim() }] : []),
-        ...buildSections(picked, { stations: stations.filter((s) => stationIds.includes(s.id)), from, to, metric, archive, rules, scenarios, reach: { stations: reach.stations, name: reach.name, stage, channelWidth, draught, clearance } })],
+        ...buildSections(picked, { stations: stations.filter((s) => stationIds.includes(s.id)), from, to, metric, archive, rules, scenarios, reach: { stations: reach.stations, name: reach.name, stage, fall, channelWidth, draught, clearance } })],
     };
-  }, [title, author, remarks, sections, stationIds, stations, from, to, metric, archive, rules, scenarios, scenario, reach, stage, channelWidth, draught, clearance, incidents, notes, drafts, datasets, models]);
+  }, [title, author, remarks, sections, stationIds, stations, from, to, metric, archive, rules, scenarios, scenario, reach, stage, fall, channelWidth, draught, clearance, incidents, notes, drafts, datasets, models]);
   const html = useMemo(() => toHtml(doc), [doc]);
 
   const toggle = (id: SectionId) => change({ sections: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] });

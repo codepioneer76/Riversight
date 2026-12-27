@@ -120,7 +120,9 @@ test('a column is calculated from the others, with a note of how', async ({ page
   await expect(page.getByText('Column Q over level added.')).toBeVisible();
   await page.getByRole('button', { name: 'Details', exact: true }).click();
   await expect(main(page).getByText(/^Calculated: Discharge_m3_s \/ Water_level_m, where/)).toBeVisible();
-  await expect(main(page).getByText(/^Column “Q over level” calculated/)).toBeVisible();
+  await expect(main(page).getByRole('list').getByText(/^Column “Q over level” calculated/)).toBeVisible();
+  // The contents before this change can be brought back.
+  await expect(main(page).getByRole('table', { name: 'Earlier versions' }).getByRole('cell', { name: /^Column “Q over level” calculated/ })).toBeVisible();
 });
 
 test('a what-if copy is marked, stands in for its original and can be undone', async ({ page }) => {

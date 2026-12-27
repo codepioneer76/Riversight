@@ -22,7 +22,7 @@ import type { Block } from '@/lib/report/document';
 import type { ReachStation } from '@/lib/reach/syntheticReach';
 import { REFERENCE_CASES, compileDraft, summarise as summariseCases, verifyCase, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
 import { describeLimit, isDemoRule, limitLines, type RuleBook } from '@/lib/rules/rules';
-import { between, coverage, pointsOf, type Archive } from '@/lib/series/archive';
+import { between, coverage, measureIn, pointsOf, type Archive } from '@/lib/series/archive';
 import { chartRows } from '@/lib/series/prepare';
 import { axisLabel, axisTicks, formatMoment } from '@/lib/timeAxis';
 import { summarise } from '@/lib/stats';
@@ -31,7 +31,7 @@ import type { RiverScenario } from '@/data/scenarioStore';
 
 export interface ReportContext {
   stations: Station[]; from: number; to: number; metric: ThresholdMetric; archive: Archive; rules: RuleBook; scenarios: RiverScenario[];
-  reach: { stations: ReachStation[]; name: string; stage: number; channelWidth: number; draught: number; clearance: number };
+  reach: { stations: ReachStation[]; name: string; stage: number; fall: number; channelWidth: number; draught: number; clearance: number };
 }
 export const SECTIONS = {
   sources: { label: 'Data sources', detail: 'Datasets behind each station, and their coverage' },
@@ -60,7 +60,7 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
   sources: (c) => c.stations.length === 0 ? [none('No station was chosen.')] : c.archive.kind === 'simulated' ? [none('Every reading comes from a formula in the program. No instrument, survey or gauge record is behind it.')] : [{ type: 'table', caption: 'Datasets', head: ['Station', 'Dataset', 'Source', 'Values are', 'Last reading'], rows: c.stations.flatMap((s) => c.archive.sources(s.id).map((d) => [short(s), d.name, d.source, NATURES[d.nature], formatMoment(d.latest)])) },
     { type: 'table', caption: 'Readings in the range', head: ['Station', 'Measure', 'Readings', 'Usual step', 'Share present'], numeric: [2, 4], rows: c.stations.flatMap((s) => SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => { const p = slice(s.id, m.key, c), step = c.archive.step(s.id, m.key); return [short(s), m.label, p.length, formatDuration(step), `${Math.round(coverage(p, c.from, c.to, step) * 100)}%`]; })) }],
   statistics: (c) => c.stations.length === 0 ? [none('No station was chosen.')] : c.stations.map((s): Block => ({ type: 'table', caption: s.name, head: ['Measure', 'Unit', 'Lowest', 'Mean', 'Highest'], numeric: [2, 3, 4],
-    rows: s.status !== 'active' ? [['Not reporting', '', '', '', '']] : SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => { const v = summarise(slice(s.id, m.key, c).map((r) => r.v)); return !v ? [m.label, m.unit, 'No readings', '', ''] : [m.label, m.unit, v.min.toFixed(m.decimals), v.mean.toFixed(m.decimals), v.max.toFixed(m.decimals)]; }) })),
+    rows: s.status !== 'active' ? [['Not reporting', '', '', '', '']] : SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((x) => measureIn(c.archive, x.key)).map((m) => { const v = summarise(slice(s.id, m.key, c).map((r) => r.v)); return !v ? [m.label, m.unit, 'No readings', '', ''] : [m.label, m.unit, v.min.toFixed(m.decimals), v.mean.toFixed(m.decimals), v.max.toFixed(m.decimals)]; }) })),
   chart: (c) => {
     const m = SENSOR_METRICS.find((x) => x.key === c.metric)!, drawn = c.stations.filter((s) => s.status === 'active' && s.sensors.includes(c.metric)).slice(0, 6);
     // One limit line only when every station drawn is judged by the same one.
@@ -89,10 +89,10 @@ const BUILD: Record<SectionId, (c: ReportContext) => Block[]> = {
     ];
   },
   depth: (c) => {
-    const { stage, channelWidth, draught, clearance } = c.reach, need = draught + clearance;
-    const list = analyseNavigation(c.reach.stations, channelWidth, need, stage)?.profile.toSorted((a, b) => a.depth - b.depth);
+    const { stage, fall, channelWidth, draught, clearance } = c.reach, need = draught + clearance;
+    const list = analyseNavigation(c.reach.stations, channelWidth, need, stage, fall)?.profile.toSorted((a, b) => a.depth - b.depth);
     if (!list) return [none(`The channel is ${channelWidth} m wide, which is wider than a section of this reach.`)];
-    return [none(`${c.reach.name}. Channel ${channelWidth} m wide, water level ${stage.toFixed(1)} m, draught ${draught} m and clearance ${clearance} m, so ${need.toFixed(1)} m is needed. ${list.filter((x) => x.depth < need).length} of ${list.length} sections are too shallow.`), { type: 'table', caption: 'Five shallowest sections', head: ['Chainage, m', 'Depth, m', 'Compared with need'], numeric: [0, 1], rows: list.slice(0, 5).map((x) => [x.chainage, x.depth.toFixed(2), x.depth < need ? `${(need - x.depth).toFixed(2)} m short` : 'Enough']) }];
+    return [none(`${c.reach.name}. Channel ${channelWidth} m wide, water level ${stage.toFixed(1)} m${fall > 0 ? ` at the first section, falling ${fall} m in each km` : ', taken as level along the reach'}, draught ${draught} m and clearance ${clearance} m, so ${need.toFixed(1)} m is needed. ${list.filter((x) => x.depth < need).length} of ${list.length} sections are too shallow.`), { type: 'table', caption: 'Five shallowest sections', head: ['Chainage, m', 'Depth, m', 'Compared with need'], numeric: [0, 1], rows: list.slice(0, 5).map((x) => [x.chainage, x.depth.toFixed(2), x.depth < need ? `${(need - x.depth).toFixed(2)} m short` : 'Enough']) }];
   },
   cases: () => { const list = caseStore.getSnapshot().scenarios; return list.length === 0 ? [none('No engineering case has been saved.')] : [{ type: 'table', caption: 'Engineering cases', head: ['Case', 'River', 'Reach', 'Last changed'], rows: list.map((s) => [s.name, s.river || 'Not given', s.reach || 'Not given', s.updatedAt.slice(0, 10)]) }, none('Case results and calculation traces are exported from the design studio, one report for each case.')]; },
   verification: () => {

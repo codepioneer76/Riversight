@@ -31,7 +31,7 @@ import Strips from './Strips';
 const PANELS = (Object.keys(COMMAND_PANELS) as CommandPanel[]).map((value) => ({ value, label: COMMAND_PANELS[value] }));
 export default function CommandCenter() {
   const { stationId, panels, widths, update } = useWorkspace();
-  const { all, confirmed, events, stations, allStations, mode, cursor, from, to, metric, rules } = useTelemetry(stationId);
+  const { all, archive, confirmed, events, stations, allStations, mode, cursor, from, to, metric, rules } = useTelemetry(stationId);
   const range = useRangeReadings();
   const incidents = useIncidents().filter((i) => i.status !== 'resolved');
   const boards = useBoards(), board = boards.list.find((b) => b.id === boards.open);
@@ -66,7 +66,7 @@ export default function CommandCenter() {
       actions: open.length > 1 && <Button className="h-8" onClick={() => telemetryStore.acknowledge(open.map((e) => e.id))}>Acknowledge all</Button>,
       body: <EventList events={events.filter((e) => !e.shelved).slice(0, 40)} onSelect={(e) => pick(e.stationId, e.metric)} empty={mode === 'data' ? (rules.rules.length ? 'No rule has been met up to this point. Move the clock forward.' : 'Your data is judged only by rules you write, and there are none yet. Add one in Alerts and incidents.') : record ? 'No limit has been crossed up to this point in the record. Press play, or move the clock to day 36.' : 'No limit has been crossed since you opened the app. Choose another condition in the top bar, or switch to the 90-day record.'} />,
     },
-    network: { title: 'Network', note: `Latest value${mode === 'data' ? '' : ' and warning limit'}. Choose a cell to focus it everywhere.`, body: <NetworkMatrix rules={rules} stations={stations} all={all} confirmed={confirmed} stationId={stationId} metric={metric} onPick={pick} /> },
+    network: { title: 'Network', note: `Latest value${mode === 'data' ? '' : ' and warning limit'}. Choose a cell to focus it everywhere.`, body: <NetworkMatrix rules={rules} archive={archive} stations={stations} all={all} confirmed={confirmed} stationId={stationId} metric={metric} onPick={pick} /> },
     heat: {
       title: 'Network over time', note: period, bodyClass: 'p-4',
       actions: <select aria-label="Measure" value={metric} onChange={(e) => telemetryStore.setMetric(e.target.value as ThresholdMetric)} className="type-meta h-8 rounded-control border border-line-strong/60 bg-canvas px-2 text-ink">{SENSOR_METRICS.map((m) => <option key={m.key} value={m.key}>{m.shortLabel}</option>)}</select>,

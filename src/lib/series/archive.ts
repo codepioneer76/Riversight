@@ -24,7 +24,12 @@ export interface Archive {
   /** Usual time between readings of one measure, or the shortest of a station's measures. */
   step: (stationId: string, metric?: ThresholdMetric) => number;
   sources: (stationId: string) => ArchiveSource[];
+  /** Decimals to show a measure with. A small river needs more than a large one. */
+  decimals: (metric: ThresholdMetric) => number;
 }
+const usualDecimals = (metric: ThresholdMetric) => SENSOR_METRICS.find((m) => m.key === metric)!.decimals;
+/** A measure with the decimals that suit the readings on screen. */
+export const measureIn = (a: Pick<Archive, 'decimals'>, metric: ThresholdMetric) => ({ ...SENSOR_METRICS.find((m) => m.key === metric)!, decimals: a.decimals(metric) });
 
 const ALL = SENSOR_METRICS.map((m) => m.key);
 const NONE: TelemetryReading[] = [];
@@ -33,7 +38,7 @@ export function simulatedArchive(shape: RecordShape): Archive {
   const known = (id: string) => Object.hasOwn(STATION_LAG, id);
   return {
     kind: 'simulated', key: `sim:${shape.flood}:${shape.sediment}:${shape.lowWater}:${shape.delay}`, start: 0, end: RECORD_END, stationIds: Object.keys(STATION_LAG),
-    rows: (id) => (known(id) ? recordFor(id, shape) : NONE), metrics: (id) => (known(id) ? ALL : []), step: () => HOUR, sources: () => [],
+    rows: (id) => (known(id) ? recordFor(id, shape) : NONE), metrics: (id) => (known(id) ? ALL : []), step: () => HOUR, sources: () => [], decimals: usualDecimals,
   };
 }
 
@@ -83,9 +88,11 @@ export function importedArchive(datasets: Dataset[]): Archive | null {
     built.set(stationId, { rows, metrics, steps: new Map(metrics.map((m) => [m, usualStep(pointsOf(rows, m).map((p) => p.t))])), sources });
   }
   if (built.size === 0) return null;
+  // Three figures of the middle reading, and never fewer decimals than usual.
+  const decimals = new Map(ALL.map((m): [ThresholdMetric, number] => { const v = [...built.values()].flatMap((b) => (b.metrics.includes(m) ? pointsOf(b.rows, m).map((p) => Math.abs(p.v)) : [])).filter((x) => x > 0).sort((a, b) => a - b); return [m, v.length ? Math.min(4, Math.max(usualDecimals(m), 2 - Math.floor(Math.log10(percentile(v, 0.5))))) : usualDecimals(m)]; }));
   return {
     kind: 'imported', key: `data:${linked.map((d) => `${d.id}@${d.revision}>${d.stationId}`).join(',')}`, start, end: Math.max(end, start + HOUR), stationIds: [...built.keys()],
-    rows: (id) => built.get(id)?.rows ?? NONE, metrics: (id) => built.get(id)?.metrics ?? [], step: (id, metric) => { const s = built.get(id)?.steps; return !s ? HOUR : metric ? (s.get(metric) ?? HOUR) : Math.min(...s.values()); }, sources: (id) => built.get(id)?.sources ?? [],
+    rows: (id) => built.get(id)?.rows ?? NONE, metrics: (id) => built.get(id)?.metrics ?? [], step: (id, metric) => { const s = built.get(id)?.steps; return !s ? HOUR : metric ? (s.get(metric) ?? HOUR) : Math.min(...s.values()); }, sources: (id) => built.get(id)?.sources ?? [], decimals: (m) => decimals.get(m)!,
   };
 }
 

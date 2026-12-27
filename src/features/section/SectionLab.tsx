@@ -38,7 +38,7 @@ export default function SectionLab() {
 
 function Lab() {
   const sources = useSectionSources();
-  const { reach, stage, station, setView } = useReachView();
+  const { reach, stage, fall, here, setHere, station, setView } = useReachView();
   const [id, setId] = useState('reach');
   const [otherId, setOtherId] = useState('');
   const [levels, setLevels] = useState<Record<string, number>>({});
@@ -49,9 +49,9 @@ function Lab() {
   const other = comparable.find((s) => s.id === otherId) ?? null;
   const isReach = source.id === 'reach';
   const elevations = source.points.map((p) => p.elevation);
-  const [low, high] = isReach ? reach.stage : [Math.floor(Math.min(...elevations) * 10) / 10, Math.ceil(Math.max(...elevations) * 10) / 10];
-  const level = isReach ? stage : (levels[source.id] ?? source.waterLevel);
-  const setLevel = (v: number) => { const x = Math.min(high, Math.max(low, v)); if (isReach) setView({ stage: x }); else setLevels({ ...levels, [source.id]: x }); };
+  const [low, high] = isReach ? [reach.stage[0] + here - stage, reach.stage[1] + here - stage] : [Math.floor(Math.min(...elevations) * 10) / 10, Math.ceil(Math.max(...elevations) * 10) / 10];
+  const level = isReach ? here : (levels[source.id] ?? source.waterLevel);
+  const setLevel = (v: number) => { const x = Math.min(high, Math.max(low, v)); if (isReach) setHere(x); else setLevels({ ...levels, [source.id]: x }); };
   const label = source.imported ? { kind: 'imported' as const, text: `${source.name}. Source: ${source.origin}. Not checked by RIVERSIGHT.` } : DATA;
   const agree = other && source.datum.trim() !== '' && source.datum.trim().toLowerCase() === other.datum.trim().toLowerCase();
   const p = sectionProperties(source.points, level);
@@ -82,7 +82,7 @@ function Lab() {
         </Pane>
         {isReach ? (
           <Pane title="Where this section is" note="Drag along the reach to move it">
-            <PlanMap reach={reach} stage={stage} station={station} onStation={(i) => setView({ station: i })} />
+            <PlanMap reach={reach} stage={stage} fall={fall} station={station} onStation={(i) => setView({ station: i })} />
             <SectionSlider className="mb-3 mt-3" />
             <DepthKey />
           </Pane>

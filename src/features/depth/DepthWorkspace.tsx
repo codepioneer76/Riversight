@@ -13,13 +13,13 @@ import { useDatasets } from '@/data/datasetStore';
 import { useReachView } from '@/data/reachStore';
 import DepthKey from '@/features/reach/DepthKey';
 import PlanMap from '@/features/reach/PlanMap';
-import { ReachSelect, reachData } from '@/features/reach/ReachControls';
+import { ReachSelect, WaterLevel, reachData } from '@/features/reach/ReachControls';
 import SectionChart from '@/features/section/SectionChart';
 import { useHydrated } from '@/hooks/useHydrated';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText } from '@/lib/download';
 import { analyseNavigation } from '@/lib/reach/navigation';
-import { nearestStation, surveyReach } from '@/lib/reach/reach';
+import { levelAt, nearestStation, surveyReach } from '@/lib/reach/reach';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 
@@ -30,12 +30,12 @@ export default function DepthWorkspace() {
 }
 
 function Depth() {
-  const { reach, stage, station, channelWidth, draught, clearance, setView } = useReachView();
+  const { reach, stage, fall, here: levelHere, setHere, station, channelWidth, draught, clearance, setView } = useReachView();
   const required = draught + clearance;
-  const nav = useMemo(() => analyseNavigation(reach.stations, channelWidth, required, stage), [reach, channelWidth, required, stage]);
+  const nav = useMemo(() => analyseNavigation(reach.stations, channelWidth, required, stage, fall), [reach, channelWidth, required, stage, fall]);
   const others = useDatasets('reach-survey').filter((d) => d.id !== reach.id && !reach.synthetic), [otherId, setOtherId] = useState('');
-  const other = others.find((d) => d.id === otherId), otherNav = other ? analyseNavigation(surveyReach(other).stations, channelWidth, required, stage) : null;
-  const byStage = useMemo(() => Array.from({ length: 15 }, (_, i) => { const x = reach.stage[0] + (i * (reach.stage[1] - reach.stage[0])) / 14, r = analyseNavigation(reach.stations, channelWidth, required, x); return { x, share: r && r.available * 100 }; }), [reach, channelWidth, required]);
+  const other = others.find((d) => d.id === otherId), otherNav = other ? analyseNavigation(surveyReach(other).stations, channelWidth, required, stage, fall) : null;
+  const byStage = useMemo(() => Array.from({ length: 15 }, (_, i) => { const x = reach.stage[0] + (i * (reach.stage[1] - reach.stage[0])) / 14, r = analyseNavigation(reach.stations, channelWidth, required, x, fall); return { x, share: r && r.available * 100 }; }), [reach, channelWidth, required, fall]);
   const data = reachData(reach, 'Do not use for navigation.');
   if (!nav) return <Workspace title="Navigable depth" data={data} toolbar={<ReachSelect />}><p role="alert" className="type-body mb-4 text-ink">A {channelWidth} m channel is wider than at least one section of this survey.</p><RangeField className="max-w-sm" label="Channel width needed" unit="m" min={10} max={200} step={5} value={channelWidth} onChange={(v) => setView({ channelWidth: v })} /></Workspace>;
   const needed = stage + required - nav.controlling.depth;
@@ -51,7 +51,7 @@ function Depth() {
   return (
     <Workspace title="Navigable depth" data={data}
       toolbar={<><ReachSelect /><Status tone={ok ? 'ok' : 'crit'}>{ok ? 'Requirement met along the whole reach' : `Below requirement in ${nav.shortfalls.length} place${nav.shortfalls.length === 1 ? '' : 's'}`}</Status>
-        <Button onClick={() => downloadText('Navigable depth.csv', toCsv(['chainage_m', 'available_depth_m', 'channel_from_m', 'channel_to_m', 'required_depth_m', 'stage_m', 'reach', 'data'], nav.profile.map((p) => [p.chainage, p.depth, p.from, p.to, required, stage, reach.name, reach.synthetic ? 'synthetic' : 'imported by the user'])), 'text/csv')}><Download size={15} aria-hidden />Export</Button></>}>
+        <Button onClick={() => downloadText('Navigable depth.csv', toCsv(['chainage_m', 'available_depth_m', 'channel_from_m', 'channel_to_m', 'required_depth_m', 'water_level_m', 'reach', 'data'], nav.profile.map((p) => [p.chainage, p.depth, p.from, p.to, required, levelAt(reach.stations, p, stage, fall), reach.name, reach.synthetic ? 'synthetic' : 'imported by the user'])), 'text/csv')}><Download size={15} aria-hidden />Export</Button></>}>
       <PaneGrid className="-m-4 lg:-m-5">
         <PaneGrid className="xl:grid-cols-[300px_minmax(0,1fr)]">
           <Pane title="Vessel and channel" note="Your values">
@@ -59,11 +59,11 @@ function Depth() {
               <RangeField label="Channel width needed" unit="m" min={10} max={200} step={5} value={channelWidth} onChange={(v) => setView({ channelWidth: v })} />
               <RangeField label="Vessel draught" unit="m" min={0.5} max={6} step={0.1} value={draught} onChange={(v) => setView({ draught: v })} />
               <RangeField label="Clearance under keel" unit="m" min={0} max={3} step={0.1} value={clearance} onChange={(v) => setView({ clearance: v })} />
-              <RangeField label="Water level (stage)" unit="m" min={reach.stage[0]} max={reach.stage[1]} step={0.1} value={stage} onChange={(v) => setView({ stage: v })} />
+              <WaterLevel />
             </div>
           </Pane>
           <Pane title="Channel in plan" note="Red marks where the depth is too small">
-            <PlanMap reach={reach} stage={stage} station={station} onStation={(i) => setView({ station: i })} navigation={nav} required={required} />
+            <PlanMap reach={reach} stage={stage} fall={fall} station={station} onStation={(i) => setView({ station: i })} navigation={nav} required={required} />
             <div className="mt-2"><DepthKey /></div>
           </Pane>
         </PaneGrid>
@@ -75,7 +75,7 @@ function Depth() {
         </Pane>
         <PaneGrid className="xl:grid-cols-2">
           <Pane title={`Section at ${here.chainage} m`} note={`${here.depth.toFixed(2)} m available`} actions={<Button className="h-8" onClick={() => setView({ station: nav.controlling.index })}>Go to shallowest</Button>}>
-            <SectionChart name="Channel section" points={reach.stations[station].section} waterLevel={stage} onWaterLevel={(v) => setView({ stage: Math.min(reach.stage[1], Math.max(reach.stage[0], v)) })} channel={here} height={260} />
+            <SectionChart name="Channel section" points={reach.stations[station].section} waterLevel={levelHere} onWaterLevel={setHere} channel={here} height={260} />
           </Pane>
           <Pane title="Share of the reach with enough depth" note="At each water level">
             <LinesChart rows={byStage} series={[{ key: 'share', name: 'Sections with enough depth', color: SERIES[0] }]} unit="%" decimals={0} yDomain={[0, 100]} xLabel="Stage, m" yLabel="Sections, %" xFormat={(x) => `${x.toFixed(1)}`} vLines={[{ x: stage, label: `${stage.toFixed(1)} m` }]} onPick={(x) => setView({ stage: Math.round(x * 10) / 10 })} height={260} />
@@ -89,9 +89,9 @@ function Depth() {
           )}
         </Pane>
       </PaneGrid>
-      <Inspector title="Result" subtitle={`At stage ${stage.toFixed(1)} m`}>
+      <Inspector title="Result" subtitle={`At stage ${stage.toFixed(1)} m${fall > 0 ? `, falling ${fall} m/km` : ''}`}>
         <InspectorSection><PropertyList items={[['Required depth', required.toFixed(2), 'm'], ['Least available depth', nav.controlling.depth.toFixed(2), 'm'], ['Controlled at', nav.controlling.chainage, 'm'], ['Sections with enough depth', (nav.available * 100).toFixed(0), '%'], ['Stage needed everywhere', needed.toFixed(2), 'm']]} /><p className="type-caption mt-2 text-ink-2">Stage is a height in the survey’s own reference: {reach.datum || 'not stated'}.</p></InspectorSection>
-        <InspectorSection title="How it is found"><p className="type-caption text-ink-2">At each section, the channel is moved across to where its shallowest point is deepest. The worst section controls the reach. The water surface is taken as level. Bends, vessel squat, waves and currents are not considered, and nothing checks that the channel can turn from one section to the next.</p></InspectorSection>
+        <InspectorSection title="How it is found"><p className="type-caption text-ink-2">At each section, the channel is moved across to where its shallowest point is deepest. The worst section controls the reach. {fall > 0 ? `The water surface falls evenly by ${fall} m in each kilometre from the level at the first section.` : 'The water surface is taken as level. A real river falls downstream; set the fall if you know it.'} Bends, vessel squat, waves and currents are not considered, and nothing checks that the channel can turn from one section to the next.</p></InspectorSection>
       </Inspector>
     </Workspace>
   );

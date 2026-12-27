@@ -1,7 +1,7 @@
 'use client';
 import RangeField from '@/components/ui/RangeField';
 import { useDatasets } from '@/data/datasetStore';
-import { selectReach, useReachView } from '@/data/reachStore';
+import { MOST_FALL, selectReach, useReachView } from '@/data/reachStore';
 import { SYNTHETIC_ID, nearestStation, type Reach } from '@/lib/reach/reach';
 
 /** Chooses the reach for every workspace that uses one. */
@@ -15,6 +15,17 @@ export function ReachSelect() {
         {surveys.length > 0 ? <optgroup label="Your surveys">{surveys.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup> : <option disabled>Import a reach survey in Data studio</option>}
       </select>
     </label>
+  );
+}
+
+/** The level at the first section, and how much the water falls on its way. */
+export function WaterLevel() {
+  const { reach, stage, fall, setView } = useReachView();
+  return (
+    <>
+      <RangeField label={fall > 0 ? 'Water level at the first section' : 'Water level (stage)'} unit="m" min={reach.stage[0]} max={reach.stage[1]} step={0.1} value={stage} onChange={(v) => setView({ stage: v })} />
+      <RangeField label="Fall of the water" unit="m/km" min={0} max={MOST_FALL} step={0.01} value={fall} onChange={(v) => setView({ fall: v })} />
+    </>
   );
 }
 

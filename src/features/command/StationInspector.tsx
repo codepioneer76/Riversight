@@ -13,7 +13,7 @@ import { extrapolateLinear } from '@/lib/extrapolate';
 import { NATURES } from '@/lib/datasets/dataset';
 import { formatDuration, formatRelativeTime } from '@/lib/formatters';
 import { formatLatLng, nearestOnPath, type LngLat } from '@/lib/geo/geodesy';
-import { latestOf } from '@/lib/series/archive';
+import { latestOf, measureIn } from '@/lib/series/archive';
 import { metricState, stationState } from '@/lib/stationState';
 import { formatMoment } from '@/lib/timeAxis';
 import type { Station } from '@/types/station';
@@ -41,7 +41,7 @@ export default function StationInspector({ station: s, gauge = true, readings = 
       {readings && current && (
         <InspectorSection title={mode === 'live' ? 'Latest simulated readings' : `Readings at ${formatMoment(cursor)}`}>
           <ul className="space-y-1">
-            {SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((m) => {
+            {SENSOR_METRICS.filter((m) => s.sensors.includes(m.key)).map((x) => measureIn(archive, x.key)).map((m) => {
               const state = metricState(s.id, m.key, confirmed, rules), last = latestOf(history, m.key);
               return (
                 <li key={m.key} className="grid grid-cols-[1fr_56px_auto] items-center gap-3">

@@ -40,7 +40,8 @@ export function formatRelativeTime(timestamp: number): string {
   if (seconds < 60) return `${seconds}s ago`;
   if (minutes < 60) return `${minutes}m ago`;
   if (hours < 24) return `${hours}h ago`;
-  return `${days}d ago`;
+  if (days < 730) return `${days}d ago`;
+  return `${Math.floor(days / 365.25)} years ago`;
 }
 
 /** Length of a period in the largest sensible unit, so labels follow the data. */

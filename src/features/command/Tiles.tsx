@@ -6,7 +6,6 @@ import LinesChart, { LineKey } from '@/components/charts/LinesChart';
 import { SERIES } from '@/components/charts/theme';
 import Status, { ThresholdStatus } from '@/components/ui/Status';
 import { Cell, RowHead, Table } from '@/components/ui/Table';
-import type { ThresholdMetric } from '@/config/demoThresholds';
 import { INCIDENT_STATUS, useIncidents } from '@/data/incidentStore';
 import { useModels } from '@/data/modelStore';
 import { MapView } from '@/features/map/MapFrame';
@@ -16,10 +15,10 @@ import { telemetryStore } from '@/hooks/telemetryStore';
 import { useRangeReadings, useTelemetryState } from '@/hooks/useTelemetry';
 import { refMetric, type TrainedModel } from '@/lib/analysis/models';
 import type { Tile } from '@/lib/boards';
-import { SENSOR_METRICS, TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
+import { TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 import { fixed } from '@/lib/formatters';
 import { limitLines } from '@/lib/rules/rules';
-import { latestOf, pointsOf, sample } from '@/lib/series/archive';
+import { latestOf, measureIn, pointsOf, sample } from '@/lib/series/archive';
 import { allStationStates, metricState, stationLabels } from '@/lib/stationState';
 import { summarise } from '@/lib/stats';
 import { axisLabel, axisTicks, formatMoment, formatSpan } from '@/lib/timeAxis';
@@ -27,13 +26,12 @@ import { useWorkspace } from '@/workspace/workspaceStore';
 import EventList from './EventList';
 
 const short = (name: string) => name.replace(' Station', '');
-const measure = (m: ThresholdMetric) => SENSOR_METRICS.find((x) => x.key === m)!;
 const Quiet = ({ children }: { children: ReactNode }) => <p className="type-body p-4 text-ink-2">{children}</p>;
 
 /** What a tile is about, from its settings and what is chosen in the application. */
 function useSubject(t: Tile) {
-  const { stations, metric } = useTelemetryState(), { stationId } = useWorkspace();
-  const m = measure(t.metric ?? metric), ids = t.stations.length ? t.stations : [stationId], here = ids.flatMap((id) => { const s = stations.find((x) => x.id === id); return s ? [s] : []; });
+  const { stations, metric, archive } = useTelemetryState(), { stationId } = useWorkspace();
+  const m = measureIn(archive, t.metric ?? metric), ids = t.stations.length ? t.stations : [stationId], here = ids.flatMap((id) => { const s = stations.find((x) => x.id === id); return s ? [s] : []; });
   return { m, ids, here, missing: ids.length - here.length };
 }
 /** The heading when the user has not written one. */

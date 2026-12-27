@@ -22,7 +22,7 @@ import { toCsv } from '@/lib/datasets/csv';
 import { NATURES } from '@/lib/datasets/dataset';
 import { downloadText } from '@/lib/download';
 import { exportTime, fixed, formatDuration } from '@/lib/formatters';
-import { pointsOf, toGrid, type ArchiveSource } from '@/lib/series/archive';
+import { measureIn, pointsOf, toGrid, type ArchiveSource } from '@/lib/series/archive';
 import type { Station } from '@/types/station';
 import { DAY, HOUR } from '@/lib/simulation/record';
 import { axisLabel, axisTicks, formatMoment, formatSpan } from '@/lib/timeAxis';
@@ -47,7 +47,7 @@ function MethodLab() {
   const label = useDataLabel(TEXT);
   const { stationId, update } = useWorkspace();
   const { method: methodId, every, split, tuned, config, change, configure, restore } = useForecastSetup();
-  const m = SENSOR_METRICS.find((x) => x.key === t.metric)!;
+  const m = measureIn(t.archive, t.metric);
   const usable = t.stations.filter((s) => s.status === 'active' && s.sensors.includes(m.key));
   const station = usable.find((s) => s.id === stationId) ?? usable[0];
   const { archive, metric, from, to } = t, usedId = `${station?.id ?? ''}`;

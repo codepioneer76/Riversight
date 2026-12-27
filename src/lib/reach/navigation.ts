@@ -49,10 +49,10 @@ export interface NavigationResult {
   available: number;
 }
 
-export function analyseNavigation(reach: ReachStation[], width: number, required: number, stage: number): NavigationResult | null {
+export function analyseNavigation(reach: ReachStation[], width: number, required: number, stage: number, fall = 0): NavigationResult | null {
   const profile: DepthProfilePoint[] = [];
   for (const s of reach) {
-    const c = bestChannel(s.section, width, stage);
+    const c = bestChannel(s.section, width, stage - (fall * (s.chainage - reach[0].chainage)) / 1000);
     if (!c) return null;
     profile.push({ index: s.index, chainage: s.chainage, ...c });
   }

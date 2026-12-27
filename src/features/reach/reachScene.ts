@@ -4,11 +4,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { DEPTH_CLASSES, DEPTH_LIMITS } from '@/lib/reach/depthScale';
 import type { NavigationResult } from '@/lib/reach/navigation';
 import { planPoint, spurAxis, spurGeometry, type Spur } from '@/lib/reach/spur';
-import type { Reach } from '@/lib/reach/reach';
+import { levelAt, nearestStation, type Reach } from '@/lib/reach/reach';
 import { REACH } from '@/lib/reach/syntheticReach';
 
 export interface SceneView {
   stage: number;
+  fall: number;
   station: number;
   exaggeration: number;
   water: boolean;
@@ -105,13 +106,14 @@ export function createReachScene(host: HTMLElement, source: Reach, on: SceneEven
     view = v;
     const css = getComputedStyle(document.documentElement);
     const token = (n: string) => new THREE.Color(css.getPropertyValue(n).trim());
+    const level = (s: (typeof reach)[number]) => levelAt(reach, s, v.stage, v.fall);
     const up = (e: number) => (e - datum) * v.exaggeration;
     scene.background = token('--rs-canvas');
     const ramp = DEPTH_CLASSES.map((c) => token(c.token));
     const mids = [0, ...DEPTH_LIMITS.map((l, i) => (l + (DEPTH_LIMITS[i - 1] ?? 0)) / 2), 7];
     const position = ground.getAttribute('position'), color = ground.getAttribute('color'), c = new THREE.Color();
     reach.forEach((s, i) => (s.mesh ?? s.section).forEach((p, j) => {
-      const at = place(planPoint(s, p.distance), up(p.elevation)), n = i * across + j, depth = v.stage - p.elevation;
+      const at = place(planPoint(s, p.distance), up(p.elevation)), n = i * across + j, depth = level(s) - p.elevation;
       position.setXYZ(n, at.x, at.y, at.z);
       if (depth <= 0) c.copy(ramp[0]);
       else {
@@ -140,18 +142,18 @@ export function createReachScene(host: HTMLElement, source: Reach, on: SceneEven
 
     water.visible = v.water;
     water.geometry.dispose();
-    water.geometry = strip(reach.map((s) => [place(planPoint(s, s.section[0].distance), up(v.stage)), place(planPoint(s, s.section[s.section.length - 1].distance), up(v.stage))]));
+    water.geometry = strip(reach.map((s) => [place(planPoint(s, s.section[0].distance), up(level(s))), place(planPoint(s, s.section[s.section.length - 1].distance), up(level(s)))]));
     (water.material as THREE.MeshStandardMaterial).color = token('--rs-series-1');
 
     clear();
     const s = reach[v.station];
     const lift = 6 * k;
-    const line = new THREE.CatmullRomCurve3(s.section.map((p) => place(planPoint(s, p.distance), up(Math.max(p.elevation, v.water ? v.stage : -Infinity)) + lift)), false, 'centripetal');
+    const line = new THREE.CatmullRomCurve3(s.section.map((p) => place(planPoint(s, p.distance), up(Math.max(p.elevation, v.water ? level(s) : -Infinity)) + lift)), false, 'centripetal');
     extras.add(new THREE.Mesh(new THREE.TubeGeometry(line, 120, 7 * k, 6), new THREE.MeshBasicMaterial({ color: token('--rs-series-2') })));
     const every = Math.max(1, Math.round(reach.length / 6));
     for (let i = Math.floor(every / 2); i < reach.length; i += every) {
       const r = reach[i], cone = new THREE.Mesh(new THREE.ConeGeometry(17 * k, 78 * k, 4), new THREE.MeshBasicMaterial({ color: token('--rs-ink') }));
-      cone.position.copy(place([r.x, r.y], up(v.stage) + 24 * k));
+      cone.position.copy(place([r.x, r.y], up(level(r)) + 24 * k));
       cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-r.ny, 0, -r.nx));
       extras.add(cone);
     }
@@ -160,12 +162,12 @@ export function createReachScene(host: HTMLElement, source: Reach, on: SceneEven
       for (const short of [false, true]) {
         const pieces = profile.slice(1).flatMap((b, i) => { const a = profile[i]; return (a.depth < v.required || b.depth < v.required) === short ? [[a, b]] : []; });
         if (pieces.length === 0) continue;
-        const pts = pieces.flatMap(([a, b]) => { const q = (p: typeof a, d: number) => place(planPoint(reach[p.index], d), up(v.stage) + 4 * k); return [q(a, a.from), q(a, a.to), q(b, b.to), q(a, a.from), q(b, b.to), q(b, b.from)]; });
+        const pts = pieces.flatMap(([a, b]) => { const q = (p: typeof a, d: number) => place(planPoint(reach[p.index], d), up(level(reach[p.index])) + 4 * k); return [q(a, a.from), q(a, a.to), q(b, b.to), q(a, a.from), q(b, b.to), q(b, b.from)]; });
         extras.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(pts), new THREE.MeshBasicMaterial({ color: token(short ? '--rs-crit' : '--rs-ok'), transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })));
       }
     }
     for (const spur of v.spurs) {
-      const g = spurGeometry(spur, v.stage, reach);
+      const g = spurGeometry(spur, level(reach[nearestStation(reach, spur.chainage)]), reach);
       if (!g) continue;
       const [a, b] = spurAxis(spur, g).map((p) => place(p, 0));
       const low = Math.min(...g.station.section.map((p) => p.elevation)) - 0.5;
@@ -208,7 +210,7 @@ export function createReachScene(host: HTMLElement, source: Reach, on: SceneEven
     if (!hit?.face || !hit.barycoord || !view) return null;
     const weights = [hit.barycoord.x, hit.barycoord.y, hit.barycoord.z], out = { chainage: 0, across: 0, elevation: 0 };
     [hit.face.a, hit.face.b, hit.face.c].forEach((n, i) => { const s = reach[Math.floor(n / across)], p = (s.mesh ?? s.section)[n % across]; out.chainage += weights[i] * s.chainage; out.across += weights[i] * p.distance; out.elevation += weights[i] * p.elevation; });
-    return { ...out, depth: view.stage - out.elevation };
+    return { ...out, depth: levelAt(reach, out, view.stage, view.fall) - out.elevation };
   };
   let hovering = 0;
   const onMove = (e: PointerEvent) => { if (e.buttons || hovering) return; hovering = requestAnimationFrame(() => { hovering = 0; aim(e); on.onHover(readGround()); }); };

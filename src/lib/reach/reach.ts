@@ -64,5 +64,7 @@ export function surveyReach(d: Dataset): Reach {
   return reach;
 }
 
+/** Water level at a section. The level is given at the first section, and falls evenly by some metres in each kilometre. A real river always falls; how much must be measured. */
+export const levelAt = (stations: readonly ReachStation[], s: Pick<ReachStation, 'chainage'>, stage: number, fall: number) => stage - (fall * (s.chainage - stations[0].chainage)) / 1000;
 /** Index of the section closest to a chainage. */
 export const nearestStation = (stations: ReachStation[], chainage: number) => stations.reduce((best, s, i) => (Math.abs(s.chainage - chainage) < Math.abs(stations[best].chainage - chainage) ? i : best), 0);

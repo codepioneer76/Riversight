@@ -213,6 +213,8 @@ function rebuild(change: Partial<TelemetryState> = {}) {
     const old = state.archive, end = next.archive.end, follow = state.mode === 'data' && !next.playing && old.kind === 'imported' && next.cursor === old.end && end > old.end;
     if (follow) next = { ...next, cursor: end, to: end };
     next = { ...next, ...fit(next, next.archive) };
+    // A record of discharge alone must not open on an empty page about water level.
+    if (!next.stations.some((x) => x.sensors.includes(next.metric))) next = { ...next, metric: next.stations[0].sensors[0] ?? next.metric };
   }
   setRecord(next);
 }

@@ -1,6 +1,6 @@
 /** A surveyed reach with positions, as shapes for the map. */
 import { distance, type LngLat } from '@/lib/geo/geodesy';
-import type { Reach } from './reach';
+import { levelAt, type Reach } from './reach';
 import type { ReachStation } from './syntheticReach';
 import type { Zone } from './zones';
 
@@ -14,11 +14,11 @@ export const positionError = (r: Reach) => Math.max(0, ...r.stations.flatMap((s)
 
 const CELLS = 4500;
 /** Water depth between neighbouring sections as small shapes. Between sections the bed is joined by straight lines, as in the 3D view. */
-export function depthShapes(r: Reach, stage: number): GeoJSON.Feature<GeoJSON.Polygon>[] {
+export function depthShapes(r: Reach, stage: number, fall = 0): GeoJSON.Feature<GeoJSON.Polygon>[] {
   const out: GeoJSON.Feature<GeoJSON.Polygon>[] = [], across = Math.max(4, Math.min(40, Math.floor(CELLS / (r.stations.length - 1))));
   const points = r.stations.map((s) => { const a = s.section[0].distance, b = s.section[s.section.length - 1].distance, m = s.mesh ?? s.section; return Array.from({ length: across + 1 }, (_, j) => { const d = a + ((b - a) * j) / across, k = Math.min(m.length - 1, Math.max(1, m.findIndex((q) => q.distance >= d - 1e-9))), t = (d - m[k - 1].distance) / (m[k].distance - m[k - 1].distance); return { at: placeOn(s, d), bed: m[k - 1].elevation + (m[k].elevation - m[k - 1].elevation) * t }; }); });
   for (let i = 1; i < points.length; i++) for (let j = 1; j <= across; j++) {
-    const c = [points[i - 1][j - 1], points[i - 1][j], points[i][j], points[i][j - 1]], bed = c.reduce((a, p) => a + p.bed, 0) / 4, depth = stage - bed;
+    const c = [points[i - 1][j - 1], points[i - 1][j], points[i][j], points[i][j - 1]], bed = c.reduce((a, p) => a + p.bed, 0) / 4, depth = (levelAt(r.stations, r.stations[i - 1], stage, fall) + levelAt(r.stations, r.stations[i], stage, fall)) / 2 - bed;
     if (depth > 0) out.push({ type: 'Feature', properties: { depth_m: Number(depth.toFixed(2)), bed_m: Number(bed.toFixed(2)), between_sections: `${r.stations[i - 1].chainage} to ${r.stations[i].chainage} m` }, geometry: { type: 'Polygon', coordinates: [[...c, c[0]].map((p) => p.at)] } });
   }
   return out;
