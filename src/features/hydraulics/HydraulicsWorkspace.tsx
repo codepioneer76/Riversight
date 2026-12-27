@@ -129,7 +129,7 @@ function RatingCurve() {
       {valid && <Gaugings key={s.id} name={s.name} points={s.points} rough={rough} slope={S} curve={rows} />}
       <Inspector title="Rating curve" subtitle={s.origin}>
         <InspectorSection>{Q !== null ? <PropertyList items={[['Discharge', Q.toFixed(1), 'm³/s'], ['Mean velocity', (p.area ? Q / p.area : 0).toFixed(2), 'm/s'], ['Flow area', p.area.toFixed(1), 'm²'], ['Hydraulic radius', p.hydraulicRadius.toFixed(3), 'm']]} /> : <p className="type-body text-ink-2">No result yet.</p>}</InspectorSection>
-        <InspectorSection title="How it is found"><p className="type-equation text-ink">Q = (1/n)·A·R^(2/3)·S^(1/2)</p><p className="type-source mt-1 text-ink-2">{HDS4.id}, p. 50, Eq. 17</p><p className="type-caption mt-2 text-ink-2">The section is treated as one channel with one roughness and uniform flow. A measured rating curve should replace this where one exists.</p></InspectorSection>
+        <InspectorSection title="How it is found"><p className="type-equation text-ink">Q = (1/n)·A·R^(2/3)·S^(1/2)</p><p className="type-source mt-1 text-ink-2">{HDS4.id}, p. 49, Eq. 17</p><p className="type-caption mt-2 text-ink-2">The section is treated as one channel with one roughness and uniform flow. A measured rating curve should replace this where one exists.</p></InspectorSection>
       </Inspector>
     </PaneGrid>
   );

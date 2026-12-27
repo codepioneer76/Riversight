@@ -5,7 +5,7 @@
  */
 import { runCalculation } from './engine';
 import type { MethodologyDefinition, SourceReference } from './types';
-import { convert, type Quantity } from './units';
+import { convert, dimensionOf, type Quantity } from './units';
 
 export interface ExpectedValue extends Quantity {
   resultId: string;
@@ -13,6 +13,8 @@ export interface ExpectedValue extends Quantity {
   tolerance: { absolute?: number; relative?: number };
   /** Why this tolerance is fair, for example "source prints two decimals". */
   toleranceReason: string;
+  /** The value as printed, digit for digit, so that a tolerance can be judged against the last digit. */
+  printed?: string;
 }
 
 export interface ReferenceCase {
@@ -57,7 +59,8 @@ export function compare(e: ExpectedValue, actual: Quantity | undefined): Compari
   if ([absolute, relative].some((t) => t !== undefined && !(t >= 0))) throw new Error(`${e.resultId}: tolerances cannot be negative.`);
   if (!e.toleranceReason.trim()) throw new Error(`${e.resultId}: the tolerance must be justified.`);
   const base = { resultId: e.resultId, expected: { value: e.value, unit: e.unit }, toleranceReason: e.toleranceReason };
-  if (!actual) return { ...base, actual: null, absoluteError: null, relativeError: null, passed: false };
+  // A published value in the unit of another kind of quantity can never be matched.
+  if (!actual || dimensionOf(actual.unit) !== dimensionOf(e.unit)) return { ...base, actual: null, absoluteError: null, relativeError: null, passed: false };
 
   const value = convert(actual.value, actual.unit, e.unit);
   const absoluteError = Math.abs(value - e.value);

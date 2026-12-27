@@ -19,7 +19,7 @@ import { NOTE_LIMITS, NOTE_TAGS, setNotes, useNotes, type NoteTag, type Research
 const OPEN = [
   'The river training methodology and its solved examples have not been supplied.',
   'Status limits have no authoritative source.',
-  'The manual examples were read by text extraction and still need checking against the printed pages.',
+  'The examples of the FHWA manual were compared with pictures of the printed pages, those of the CWC handbook only with its text. No person other than the author has checked either.',
   'The river centreline is accurate to 50 to 100 m only.',
 ];
 

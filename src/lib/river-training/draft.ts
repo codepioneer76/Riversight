@@ -7,7 +7,7 @@ import { ExpressionError, evaluate, isIdentifier, isPlainSI, namesIn, parseExpre
 import { MOST_UNKNOWNS, bisect, solveTogether } from './iteration';
 import { checkTable, makeLookup, type Lookup, type LookupTable } from './lookup';
 import type { CalculationStep, ConditionDefinition, CurveDefinition, MethodologyDefinition, ParameterDefinition, SourceReference } from './types';
-import { isUnit, type Quantity, type Unit } from './units';
+import { dimensionOf, isUnit, type Quantity, type Unit } from './units';
 import { pointId, type ReferenceCase } from './verification';
 
 export interface DraftParameter { key: string; id: string; name: string; unit: Unit; locator: string; min: string; max: string }
@@ -281,8 +281,10 @@ export function compileDraft(d: MethodDraft): CompiledDraft {
       if (!point && !d.steps.some((s) => s.id === e.id)) { error(where, `${e.id || 'An answer'} is not a result of this method.`); return []; }
       if (Number.isNaN(value)) { error(where, `Enter the published value of ${e.id}.`); return []; }
       if (!(t >= 0)) { error(where, `Enter a tolerance for ${e.id}.`); return []; }
+      const made = point ? d.curves!.find((q) => q.id === list)!.unit : d.steps.find((s) => s.id === e.id)!.unit;
+      if (dimensionOf(made) !== dimensionOf(e.unit)) { error(where, `The published value of ${e.id} is in ${e.unit === '1' ? 'no unit' : e.unit}, but the method gives ${e.id} in ${made === '1' ? 'no unit' : made}.`); return []; }
       if (!e.reason.trim()) { error(where, `Explain the tolerance for ${e.id}, for example "printed to two decimals".`); return []; }
-      return [{ resultId: point ? pointId(list, toNumber(place)) : e.id, value, unit: e.unit, tolerance: e.relative ? { relative: t / 100 } : { absolute: t }, toleranceReason: e.reason.trim() }];
+      return [{ resultId: point ? pointId(list, toNumber(place)) : e.id, value, unit: e.unit, tolerance: e.relative ? { relative: t / 100 } : { absolute: t }, toleranceReason: e.reason.trim(), printed: e.value.trim() }];
     });
     return problems.slice(before).some((p) => p.level === 'error') ? null : { id: c.key, title: c.title.trim(), methodologyId: d.id, source: cite(c.locator), inputs, expected, ...(c.notes.trim() && { notes: [c.notes.trim()] }) };
   });

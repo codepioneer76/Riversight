@@ -61,7 +61,9 @@ export function spurGeometry(spur: Spur, stage: number, reach: ReachStation[]): 
   const e = 1e-6;
   const at = (x: number) => ({ distance: x, elevation: elevationAt(ground, x)! });
   const raise = (p: GroundPoint) => ({ distance: p.distance, elevation: Math.max(p.elevation, spur.crest) });
-  const inner = ground.filter((p) => p.distance > from + e && p.distance < to - e);
+  // Where the ground passes through the crest it needs a point of its own. Without it, the line from a raised point to higher ground would cover too much.
+  const through = ground.slice(1).flatMap((q, i) => { const p = ground[i], [u, v] = [p.elevation - spur.crest, q.elevation - spur.crest]; return u * v < 0 ? [{ distance: p.distance + ((q.distance - p.distance) * u) / (u - v), elevation: spur.crest }] : []; });
+  const inner = [...ground, ...through].filter((p) => p.distance > from + e && p.distance < to - e).sort((p, q) => p.distance - q.distance);
   const raised = [...ground.filter((p) => p.distance < from), at(from), ...[at(from + e), ...inner, at(to - e)].map(raise), at(to), ...ground.filter((p) => p.distance > to)];
   const [before, after] = [sectionProperties(ground, stage), sectionProperties(raised, stage)];
   return {

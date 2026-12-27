@@ -6,33 +6,69 @@ interface IterationOptions {
   maxIterations: number;
 }
 
+/** Places between the bounds where the sign is looked at: evenly spread, and closer together towards the lower bound, where small roots hide. */
+const LOOK = [...Array.from({ length: 129 }, (_, i) => i / 128), ...Array.from({ length: 24 }, (_, k) => 10 ** (-(k + 1) / 4))].sort((x, y) => x - y);
+
+/**
+ * Follows one change of sign down to the last digits. At a root the two sides come together. At a pole they
+ * grow, and at a jump they keep their distance: there the sign changes although nothing is ever zero.
+ */
+function isRoot(f: (x: number) => number, low: number, high: number): boolean {
+  let a = low, b = high, fa = f(a), fb = f(b), early = NaN;
+  for (let i = 0; i < 60; i++) {
+    const mid = (a + b) / 2, fm = f(mid);
+    if (mid === a || mid === b || Number.isNaN(fm)) break;
+    if (fm === 0) return true;
+    if (fa * fm < 0) { b = mid; fb = fm; } else { a = mid; fa = fm; }
+    if (i === 15) early = Math.abs(fb - fa);
+  }
+  return Number.isNaN(early) || Math.abs(fb - fa) < 0.5 * early;
+}
+
 /**
  * Bisection on [low, high]. Stops when half the interval is no wider than the
- * tolerance. A general numerical method: whether to use it, and with what
- * tolerance, must come from the methodology.
+ * tolerance. Before that it looks at the sign at 153 places: when there is more than one
+ * solution the calculation stops, because the program must not choose one. Two solutions closer
+ * together than 1/128 of the interval can still be missed. A general numerical method: whether to
+ * use it, and with what tolerance, must come from the methodology.
  */
 export function bisect(f: (x: number) => number, low: number, high: number, o: IterationOptions): { value: number; convergence: ConvergenceRecord } {
   if (!(o.tolerance > 0) || !Number.isInteger(o.maxIterations) || o.maxIterations < 1) throw new Error('Iteration needs a positive tolerance and iteration limit.');
   if (!(low < high)) throw new RangeError('The lower bound must be below the upper bound.');
   const known = (x: number) => { const v = f(x); if (Number.isNaN(v)) throw new RangeError(`The expression has no value at ${Number(x.toPrecision(6))}, between the bounds.`); return v; };
-  let a = low, b = high, fa = known(a);
-  const fb = known(b);
   const done = (value: number, iterations: number, converged: boolean) => ({
     value,
     convergence: { method: 'Bisection', criterion: 'Half the interval width is within the tolerance', tolerance: o.tolerance, iterations, residual: f(value), converged },
   });
-  if (fa === 0) return done(a, 0, true);
-  if (fb === 0) return done(b, 0, true);
-  if (!(fa * fb < 0)) throw new RangeError('No sign change between the bounds, so a root is not bracketed.');
-  let mid = (a + b) / 2;
-  for (let i = 1; i <= o.maxIterations; i++) {
-    mid = (a + b) / 2;
-    const fm = known(mid);
-    if (fm === 0 || (b - a) / 2 <= o.tolerance) return done(mid, i, true);
-    if (fa * fm < 0) b = mid;
-    else { a = mid; fa = fm; }
+  const search = (from: number, to: number) => {
+    let a = from, b = to, fa = known(a), mid = (a + b) / 2;
+    for (let i = 1; i <= o.maxIterations; i++) {
+      mid = (a + b) / 2;
+      const fm = known(mid);
+      if (fm === 0 || (b - a) / 2 <= o.tolerance) return done(mid, i, true);
+      if (fa * fm < 0) b = mid;
+      else { a = mid; fa = fm; }
+    }
+    return done(mid, o.maxIterations, false);
+  };
+  const ends = [known(low), known(high)];
+
+  const roots: Array<[number, number]> = [], jumps: number[] = [];
+  let last: { x: number; v: number } | null = null;
+  for (const t of LOOK) {
+    const x = t === 1 ? high : low + t * (high - low), v = f(x);
+    if (Number.isNaN(v)) continue;
+    if (v === 0) roots.push([x, x]);
+    else if (last && last.v * v < 0) { if (isRoot(f, last.x, x)) roots.push([last.x, x]); else jumps.push(x); }
+    last = { x, v };
   }
-  return done(mid, o.maxIterations, false);
+  const say = (x: number) => Number(x.toPrecision(4));
+  if (roots.length > 1) throw new RangeError(`More than one solution lies between the bounds, near ${say(roots[0][1])} and ${say(roots[1][1])}. Narrow the bounds as the source intends.`);
+  if (!roots.length) throw new RangeError(jumps.length ? `The expression jumps past zero near ${say(jumps[0])} without ever being zero, so there is no solution between the bounds.` : 'No sign change between the bounds, so a root is not bracketed.');
+  const [from, to] = roots[0];
+  if (from === to) return done(from, 0, true);
+  // From the bounds of the source when they enclose this root alone, otherwise from the part that does.
+  return ends[0] * ends[1] < 0 && !jumps.length ? search(low, high) : search(from, to);
 }
 
 /* ---------- several unknowns at once ---------- */
@@ -58,8 +94,9 @@ export const MOST_UNKNOWNS = 6;
 
 /**
  * Finds the values that make every expression zero, each between its own bounds. Newton's method with halved
- * steps, begun at several places. When those lead to different answers there is more than one solution, and
- * the calculation stops: the program must not choose one. A general numerical method; which equations belong
+ * steps, begun at many places: about 140 for two or three unknowns, fewer per unknown for more. A second solution
+ * stops the calculation: the program must not choose one. This is a search and not a proof, so a solution that shows
+ * only within about two hundredths of the bounds can be missed. A general numerical method; which equations belong
  * together, and between which bounds, must come from the methodology.
  */
 export function solveTogether(f: Array<(x: number[]) => number>, u: Unknown[], maxIterations = 80): { values: number[]; convergence: ConvergenceRecord } {
@@ -71,6 +108,9 @@ export function solveTogether(f: Array<(x: number[]) => number>, u: Unknown[], m
   const real = (s: number[]) => s.map((v, i) => u[i].low + v * (u[i].high - u[i].low)), residuals = (s: number[]) => { const x = real(s); return f.map((g) => g(x)); };
   const starts: number[][] = [Array<number>(n).fill(0.5)];
   for (let k = 0; k < 2 ** n; k++) starts.push(Array.from({ length: n }, (_, i) => ((k >> i) & 1 ? 0.9 : 0.1)));
+  // An even grid, as fine as the number of unknowns allows.
+  const side = [11, 5, 3, 2, 2][n - 2];
+  for (let k = 0; k < side ** n; k++) starts.push(Array.from({ length: n }, (_, i) => (Math.floor(k / side ** i) % side + 0.5) / side));
   // A fixed spread of further places, the same every time.
   for (let k = 1; k <= 12; k++) starts.push(Array.from({ length: n }, (_, i) => 0.02 + 0.96 * ((k * Math.sqrt([2, 3, 5, 7, 11, 13][i])) % 1)));
   const size = f.map((_, i) => Math.max(...starts.map((s) => Math.abs(residuals(s)[i])).filter(Number.isFinite), 0) || 1);
@@ -87,7 +127,7 @@ export function solveTogether(f: Array<(x: number[]) => number>, u: Unknown[], m
       if (step.every((d, i) => Math.abs(d) <= narrow[i])) {
         const last = s.map((v, i) => v + step[i]);
         // A root just outside the bounds is not a root between them.
-        if (last.every((v, i) => v >= -narrow[i] && v <= 1 + narrow[i])) { const at = last.map((v) => Math.min(1, Math.max(0, v))); found.push({ s: norm(residuals(at)) <= size0 ? at : s, iterations: it }); }
+        if (last.every((v, i) => v >= -narrow[i] && v <= 1 + narrow[i])) { const at = last.map((v) => Math.min(1, Math.max(0, v))), end = norm(residuals(at)) <= size0 ? at : s; found.push({ s: end, iterations: it }); }
         break;
       }
       let k = 1, next = s, rn = r, sn = Infinity;

@@ -6,7 +6,7 @@
 import { compileDraft, emptyDraft, type DraftCase, type DraftConstant, type DraftExpected, type DraftParameter, type DraftStep, type MethodDraft } from './draft';
 import type { Unit } from './units';
 
-const READ = 'Read twice from the text of the PDF on 27 December 2026, each time without the other result at hand. The two readings agree. Nobody has looked at the printed page yet.';
+const READ = 'Read twice from the text of the PDF on 27 December 2026, each time without the other result at hand. The two readings agree. The page numbers were corrected against the table of contents. Nobody has looked at the printed page yet.';
 const AT = '2026-12-27T00:00:00.000Z';
 /** Recognises a method that came from this document, also after it was changed. */
 export const isPublished = (d: Pick<MethodDraft, 'reference'>) => d.reference.title === REFERENCE.title;
@@ -70,7 +70,7 @@ const shared = (page: string) => ({
 });
 
 export function cwcRevetment(id = 'cwc-2012-revetment'): MethodDraft {
-  const page = '§4.6, p. 44', s = shared(page);
+  const page = '§4.6, p. 43', s = shared(page);
   return {
     ...emptyDraft(id, 'CWC 2012: bank revetment with launching apron', AT), version: '1.0.0', reference: { ...REFERENCE },
     parameters: s.parameters, constants: s.constants, conditions: s.conditions, assumptions: s.assumptions,
@@ -81,7 +81,7 @@ export function cwcRevetment(id = 'cwc-2012-revetment'): MethodDraft {
       step('Ta', 'Thickness of the launching apron', 'm', '§4.9.4', 'Ta = 1.5 T', '1.5*T'),
     ],
     cases: [{
-      key: 'c-1', title: 'Design of bank revetment: an illustration', locator: '§4.6, p. 43–44', inputs: { ...s.given },
+      key: 'c-1', title: 'Design of bank revetment: an illustration', locator: '§4.6, p. 43', inputs: { ...s.given },
       expected: [...s.answers, answer('Dmax', '19.523', 'm', '0.15', FROM_F, true), answer('A', '23.285', 'm', '0.2', 'Follows from D, whose rounding weighs more after 4 m are taken away.', true), answer('Ta', '0.900', 'm', '0.0005', 'Printed to three decimals.')],
       notes: `${READ} Not compared: the handbook then adopts 16 crates of 1.5 m, 24.000 m in all. It prints no rule for choosing the number.`,
     }],
@@ -89,12 +89,12 @@ export function cwcRevetment(id = 'cwc-2012-revetment'): MethodDraft {
 }
 
 export function cwcSpur(id = 'cwc-2012-boulder-spur'): MethodDraft {
-  const page = '§5.7, p. 58–59', s = shared(page);
+  const page = '§5.7, p. 57–58', s = shared(page);
   return {
     ...emptyDraft(id, 'CWC 2012: boulder spur with launching apron', AT), version: '1.0.0', reference: { ...REFERENCE },
     parameters: [...s.parameters, input('kn', 'Scour factor at the nose, chosen between 2.0 and 2.5', '1', page, '2', '2.5')],
     constants: s.constants, conditions: s.conditions,
-    assumptions: [...s.assumptions, { key: 'a-4', text: 'UNCLEAR: §5.6.1 gives the width of the apron at the nose as 2 to 2.5 times the depth of scour below low water. The worked example applies 2 to the scour depth and then 1.5 to the width. The example is followed here.', locator: '§5.6.1, p. 57 against §5.7, p. 58–59' }],
+    assumptions: [...s.assumptions, { key: 'a-4', text: 'UNCLEAR: §5.6.1 gives the width of the apron at the nose as 2 to 2.5 times the depth of scour below low water. The worked example applies 2 to the scour depth and then 1.5 to the width. The example is followed here.', locator: '§5.6.1, p. 56 against §5.7, p. 57–58' }],
     steps: [
       ...s.before,
       step('Dn', 'Scour below flood level at the nose', 'm', page, 'Dmax = (2.0–2.5) D', 'kn*D'),
@@ -108,7 +108,7 @@ export function cwcSpur(id = 'cwc-2012-boulder-spur'): MethodDraft {
       step('Ta', 'Thickness of the launching apron', 'm', page, 'Ta = 1.5 T', '1.5*T'),
     ],
     cases: [{
-      key: 'c-1', title: 'Design of boulder spur: an illustration', locator: '§5.7, p. 58–59', inputs: { ...s.given, kn: { value: '2', unit: '1' } },
+      key: 'c-1', title: 'Design of boulder spur: an illustration', locator: '§5.7, p. 57–58', inputs: { ...s.given, kn: { value: '2', unit: '1' } },
       expected: [
         ...s.answers, answer('Dn', '26.030', 'm', '0.15', FROM_F, true), answer('Dt', '19.523', 'm', '0.15', FROM_F, true), answer('Du', '13.015', 'm', '0.15', FROM_F, true), answer('Dd', '13.015', 'm', '0.15', FROM_F, true),
         answer('An', '33.045', 'm', '0.2', 'Follows from D, whose rounding weighs more after 4 m are taken away.', true), answer('At', '23.285', 'm', '0.2', 'Follows from D, whose rounding weighs more after 4 m are taken away.', true),
@@ -120,6 +120,6 @@ export function cwcSpur(id = 'cwc-2012-boulder-spur'): MethodDraft {
 }
 
 export const PUBLISHED = [cwcSpur, cwcRevetment] as const;
-export const PUBLISHED_NOTICE = 'A published method with printed answers. It is not known to be the professor’s methodology, and it does not count as the assignment. The equations were read from the text of the PDF; nobody has compared them with the printed page.';
+export const PUBLISHED_NOTICE = 'A published method with printed answers. It is not known to be the professor’s methodology, and it does not count as the assignment. The equations were read from the text of the PDF, not from the printed page.';
 /** Ready for the verification laboratory. The definitions are fixed, so compiling once is enough. */
 export const publishedSuites = PUBLISHED.map((make) => { const c = compileDraft(make()); if (!c.method) throw new Error(`Published method does not compile: ${c.problems.map((p) => `${p.where} ${p.message}`).join(' ')}`); return { method: c.method, cases: c.cases }; });

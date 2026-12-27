@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { HYDRAULIC_CASES, HYDRAULIC_METHODS, sectionDischarge } from '@/lib/hydraulics/hds4';
-import { REFERENCE_CASES, RIVER_TRAINING_METHODOLOGY, publishedSuites, summarise, verifyCase, type CaseReport, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
+import { PUBLISHED, REFERENCE_CASES, RIVER_TRAINING_METHODOLOGY, publishedSuites, scrutinise, summarise, verifyCase, type CaseReport, type MethodologyDefinition, type ReferenceCase } from '@/lib/river-training';
 import { DEFAULTS } from '@/lib/analysis/forecast';
 import { buildModel } from '@/lib/analysis/models';
 import { parseCsv } from '@/lib/datasets/csv';
@@ -16,6 +16,7 @@ import { elevationAt, sectionProperties } from '@/lib/section/geometry';
 import { importedArchive } from '@/lib/series/archive';
 import { summarise as stats } from '@/lib/stats';
 import PROJ from './data/proj-9.8.1.json';
+import { INDEPENDENT, worstDifferences } from './independent';
 
 const file = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 // The last binary digits can differ between computers, so what is below them counts as nothing.
@@ -66,6 +67,8 @@ it('docs/VERIFICATION.md says what the program calculates', async () => {
   const count = (l: Array<{ rows: unknown[]; reports: CaseReport[] }>) => { const s = summarise(l.flatMap((x) => x.reports)); return { cases: s.passed + s.failed + s.notRun, passed: s.passed, values: l.reduce((n, x) => n + x.rows.length, 0) }; };
   const p = count(published), h = count(hds), ras = hecRas(), river = choptank();
   const utm = Math.max(...PROJ.map(([lng, lat, id, e, n]) => { const c = crsOf(id as string); if (c?.kind !== 'utm') throw new Error(); const [x, y] = toUtm([lng as number, lat as number], c.zone, c.south); return Math.hypot(x - (e as number), y - (n as number)); }));
+  const again = worstDifferences(), made = INDEPENDENT.made_with, checks = PUBLISHED.map((make) => ({ title: make().title, s: scrutinise(make())! }));
+  expect(again.every((g) => g.worst <= g.allowed)).toBe(true);
   expect(RIVER_TRAINING_METHODOLOGY.status).toBe('awaiting-reference'); expect(official).toBe(0);
 
   const text = `# Verification report
@@ -77,23 +80,31 @@ it('docs/VERIFICATION.md says what the program calculates', async () => {
 | Word | Meaning here |
 |---|---|
 | Implemented | The code exists and gives a result |
-| Tested | A test that runs with \`npm test\` or \`npm run test:e2e\` checks its behaviour |
-| Numerically verified | Its numbers were compared with numbers from outside this program and agree within a stated tolerance |
-| Independently validated | Someone other than the author has checked the method against its source, or the result against a river. **Nothing here has reached this step** |
+| Software verified | Tests that run with \`npm test\` or \`npm run test:e2e\` check its behaviour |
+| Numerically reproduced | Its numbers were compared with numbers from outside this program and agree within a stated tolerance |
+| Independently reviewed | A person other than the author has checked the method against its source. **Nothing here has reached this step** |
+| Field validated | Results were compared with measurements in the river. **Nothing here has reached this step** |
 
 ## Summary
 
 ${table(['Evidence', 'Source of the reference values', 'Compared', 'Result', 'What it does not show'], [
     ['**The professor’s solved examples**', 'Not supplied', '0', '**None reproduced, because none exist here**', 'Everything the assignment asks for'],
-    ['CWC handbook 2012, spur and revetment (a rehearsal, not the assignment)', 'Printed worked examples', `${p.cases} examples, ${p.values} values`, `${p.passed} of ${p.cases} reproduced, largest difference ${pct(Math.max(...published.map((x) => x.worst)))}`, 'That this is the method meant. Read from the text of the PDF; nobody has compared it with the printed page'],
-    ['FHWA HDS-4, open-channel flow', 'Printed worked examples', `${h.cases} examples, ${h.values} values`, `${h.passed} of ${h.cases} reproduced`, 'The same: read from text, so the methods stay “under review”'],
+    ['CWC handbook 2012, spur and revetment (a rehearsal, not the assignment)', 'Printed worked examples', `${p.cases} examples, ${p.values} values`, `${p.passed} of ${p.cases} reproduced, largest difference ${pct(Math.max(...published.map((x) => x.worst)))}`, 'That this is the method meant. Read from the text of the PDF; the printed pages could not be opened'],
+    ['FHWA HDS-4, open-channel flow', 'Printed worked examples', `${h.cases} examples, ${h.values} values`, `${h.passed} of ${h.cases} reproduced`, 'That uniform flow suits a real river. Compared with pictures of the printed pages on 27 December 2026 by the AI system that wrote the program; no person has done it, so the methods stay “under review”'],
     ['Section geometry and conveyance', 'HEC-RAS 6.5, US Army Corps of Engineers', `${ras.sections} sections, ${ras.n} water levels`, `Area, perimeter and width within ${pct(Math.max(ras.worst.area, ras.worst.perimeter, ras.worst.width))}, conveyance within ${pct(ras.worst.K)}`, '16 sections with ineffective flow areas are left out'],
     ['Statistics and a trained forecast', 'NumPy 2, worked out separately', `${river.rows.length} values from 4,383 days of the Choptank River`, 'Equal to 9 digits', 'That the forecast is useful. See below: it gains little'],
     ['UTM coordinates', 'PROJ 9.8.1', `${PROJ.length} places`, `Within ${num(utm * 1000, 2)} mm`, 'Other map projections, which are refused'],
+    ['Eight groups of calculation', 'NumPy, SciPy and GEOS, in [independent/recalculate.py](../independent/recalculate.py)', `${again.reduce((n, g) => n + g.values, 0)} values`, 'All within their limits, see section 6', 'That the method behind a group is the right one. The same author wrote both'],
     ['Buffers on the map', 'GEOS through shapely 2.2.0', '4 shapes', 'Area within 0.2% (`src/lib/geo/geo.test.ts`)', ''],
     ['Shapefile reader', 'GeoJSON of the same layers by their publisher, Natural Earth', '2 layers', 'Same corners, apart from one that the publisher rounded', ''],
     ['Formula reader of the design studio', 'Algebra worked out apart from it', '5,000 formulas made at random', 'Equal (`src/lib/river-training/hostile.test.ts`)', 'That an equation was typed in correctly'],
   ])}
+
+## Every example at a glance
+
+${table(['Example', 'Source page', 'Inputs', 'Intermediate values compared', 'Final values compared', 'Largest difference', 'Result'], [['**The professor’s examples**', 'not supplied', '–', '–', '–', '–', '**Not started**'], ...[...published, ...hds].flatMap((x) => { const between = new Set(x.method.steps.flatMap((q) => q.uses)); return x.reports.map((r) => { const mid = r.comparisons.filter((c) => between.has(c.resultId)).length; return [r.caseId === 'c-1' ? x.method.id : r.caseId, r.source.locator, x.method.parameters.length, mid, r.comparisons.length - mid, pct(Math.max(...r.comparisons.map((c) => c.relativeError ?? 0))), r.outcome === 'passed' ? 'Reproduced' : 'NOT REPRODUCED']; }); })])}
+
+A value counts as intermediate when a later step reads it.
 
 ## 1. The professor’s methodology
 
@@ -107,7 +118,17 @@ They prove that the program can take in a real method from a document, run it wi
 
 ${published.map((x) => `### ${x.method.title}\n\n${x.text}`).join('\n\n')}
 
+### How much these examples prove
+
+Single mistakes were put into copies of the method: a number 5% off, a wrong sign or operation, a neighbouring symbol. An example that lets many of them pass proves little.
+
+${table(['Method', 'Mistakes caught', 'Results compared', 'Results not tested', 'Tolerances wider than rounding of the last digit'], checks.map(({ title, s }) => [title, `${s.slips.filter((x) => x.caught).length} of ${s.slips.length}`, `${s.results.filter((x) => x.cover === 'compared').length} of ${s.results.length}`, s.results.filter((x) => x.cover === 'untested').length, `${s.wide.length}, because the handbook goes on with rounded values`]))}
+
+Not tried: a wrong unit, an equation left out, two mistakes at once, and a mistake in the document itself. One example for each work also cannot show that the program is right for other inputs.
+
 ## 3. Open-channel hydraulics, FHWA HDS-4 (2001)
+
+Four examples in metres and the same four in feet, which also test the conversion of units. In the version in feet, Example 4.2 holds a misprint: its equations show a width of 1.5, but its results follow only from the 5.0 ft that it gives.
 
 ${hds.filter((x) => x.rows.length).map((x) => `### ${x.method.title}\n\n${x.text}`).join('\n\n')}
 
@@ -125,22 +146,31 @@ ${table(['Quantity', 'NumPy', 'RIVERSIGHT', 'Difference', 'Status'], river.rows)
 
 **How good is the forecast?** Against the simple guess that nothing changes, over ${river.runs.toLocaleString('en')} forecasts of days it had not seen, the model is ${river.gain.map((g, i) => `${num(Math.abs(100 * g), 2)}% ${g > 0 ? 'better' : 'worse'} ${[1, 3, 7][i]} day${i ? 's' : ''} ahead`).join(', ')}. The program shows this beside the forecast and does not call it useful.
 
-## 6. Not verified against anything outside
+## 6. Worked out a second time, by other routes
 
-Eight groups of calculation were compared with outside values: the rows of the summary after the first. These six were not, so **8 of 14 groups, or 57%,** are numerically verified:
+[independent/recalculate.py](../independent/recalculate.py) is a separate program in Python. It never calls or reads the code of RIVERSIGHT, and where a library has the operation, the library does it (Python ${made.python}, NumPy ${made.numpy}, SciPy ${made.scipy}, shapely ${made.shapely} with GEOS ${made.geos}). The first survey is real ground, the geometry of the model of section 4. The second survey, the concentrations and the pressures are invented.
 
-1. The professor's method, which does not exist here
-2. Change between two surveys, and zones of deposition or erosion
-3. Navigable depth along a reach
-4. Geometry and volume of a spur
-5. Sediment load and grain size
-6. Pressure pulses
+${table(['Group', 'How it was done there', 'Values', 'Largest difference', 'Allowed'], again.map((g) => [g.group, g.how, g.values, g.worst < 1e-9 ? 'below 0.000000001' : g.worst.toExponential(1), g.allowed.toExponential(0)]))}
 
-Tests check that the last five do what \`docs/methods.md\` says, on cases that can be worked out by hand. No outside figure was at hand to compare them with.
+Differences are relative for values above 1 and absolute below. **This comparison found a fault:** the area that a sketched wall covers was up to 0.09 m² too large in 9 of 40 cases, where the ground rises through the crest. It has been corrected.
+
+## 7. How far each group has come
+
+Fourteen groups of calculation. **${8} of 14 (57%)** were compared with figures that others published or that other software produced: the rows of the summary, without the professor's method and without the recalculation. **13 of 14** were worked out a second time or compared with outside figures. The one left is the professor's method, which does not exist here.
+
+| Group | Outside figures | Recalculated |
+|---|---|---|
+| The professor's method | No, not supplied | No |
+| Change between two surveys, and zones of deposition or erosion | No | Yes |
+| Navigable depth along a reach | No | Yes |
+| Geometry of a spur in a section | No | Yes |
+| Sediment load and grain size | No | Yes |
+| Pressure pulses | No | Yes |
+| The other eight, in the summary above | Yes | Two of them also here |
 
 - The synthetic river and its readings are invented for demonstration and describe no real place.
 - No result has been compared with a measurement in the river that the project is about.
 `;
   await expect(text).toMatchFileSnapshot('../../docs/VERIFICATION.md');
-  expect(text).not.toMatch(/OUTSIDE TOLERANCE|DIFFERENT/);
+  expect(text).not.toMatch(/OUTSIDE TOLERANCE|DIFFERENT|NOT REPRODUCED/);
 });

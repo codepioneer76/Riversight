@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn';
 import { toCsv } from '@/lib/datasets/csv';
 import { downloadText, fileName } from '@/lib/download';
 import { toHtml, toMarkdown } from '@/lib/report/document';
-import { DRAFT_LIMITS, PUBLISHED, PUBLISHED_NOTICE, emptyDraft, exportDraft, fingerprint, importDraft, isPublished, practiceDraft, summarise, verificationDocument, verificationRows, verifyCase, type MethodDraft } from '@/lib/river-training';
+import { DRAFT_LIMITS, PUBLISHED, PUBLISHED_NOTICE, emptyDraft, exportDraft, fingerprint, importDraft, isPublished, practiceDraft, scrutinise, shortMark, summarise, verificationDocument, verificationRows, verifyCase, type MethodDraft } from '@/lib/river-training';
 import { Inspector, InspectorSection, PropertyList } from '@/workspace/Inspector';
 import Workspace from '@/workspace/Workspace';
 import CalculatePanel, { useCaseRun } from './CalculatePanel';
@@ -27,6 +27,7 @@ import ReferencePane from './ReferencePane';
 import ReportPanel from './ReportPanel';
 import RunsPanel from './RunsPanel';
 import ScenarioBar from './ScenarioBar';
+import ScrutinyPanel from './ScrutinyPanel';
 import SiteDataPanel from './SiteDataPanel';
 import SpurSketch from './SpurSketch';
 import TraceTable from './TraceTable';
@@ -69,7 +70,7 @@ function Studio() {
   const blocked = <Pad><p className="type-body text-ink-2">Fix the problems listed in the Methodology stage first. The calculation stays blocked until every equation is complete and has a source.</p></Pad>;
   const errors = problems.filter((p) => p.level === 'error');
   const result = run.result;
-  const reportVerification = (kind: 'html' | 'md') => { const doc = verificationDocument({ method: method!, cases, mark: draft && fingerprint(draft), producedAt: new Date().toISOString(), appVersion: siteConfig.version, author: '' }); downloadText(fileName(doc.title, kind), kind === 'html' ? toHtml(doc) : toMarkdown(doc), kind === 'html' ? 'text/html' : 'text/markdown'); };
+  const reportVerification = (kind: 'html' | 'md') => { const doc = verificationDocument({ method: method!, cases, mark: draft && fingerprint(draft), scrutiny: draft && scrutinise(draft), producedAt: new Date().toISOString(), appVersion: siteConfig.version, author: '' }); downloadText(fileName(doc.title, kind), kind === 'html' ? toHtml(doc) : toMarkdown(doc), kind === 'html' ? 'text/html' : 'text/markdown'); };
   const exportVerification = (kind: 'csv' | 'json') => {
     const name = `Verification of ${method!.title}`, at = new Date().toISOString();
     if (kind === 'csv') return downloadText(fileName(name, 'csv'), toCsv(verificationRows(reports)[0].map(String), verificationRows(reports).slice(1)), 'text/csv');
@@ -82,7 +83,7 @@ function Studio() {
     data: scenario ? <Pad><SiteDataPanel key={scenario.id} scenario={scenario} /></Pad> : needCase,
     calculate: !method ? blocked : method.status === 'awaiting-reference' ? <Pad><TraceTable result={result!} /></Pad> : scenario ? <CalculatePanel key={`${scenario.id}${method.id}`} scenario={scenario} method={method} draft={draft} run={run} onRuns={() => setStage('runs')} /> : needCase,
     runs: <RunsPanel />,
-    verify: method ? <Pad>{reports.length > 0 && <div className="mb-4 flex flex-wrap gap-2"><Button className="h-8" onClick={() => reportVerification('html')}><Download size={14} aria-hidden />Full report</Button><Button className="h-8" onClick={() => reportVerification('md')}><Download size={14} aria-hidden />Report as Markdown</Button><Button className="h-8" onClick={() => exportVerification('csv')}><Download size={14} aria-hidden />CSV</Button><Button className="h-8" onClick={() => exportVerification('json')}><Download size={14} aria-hidden />JSON</Button></div>}<VerificationTable reports={reports} steps={method.steps} /></Pad> : blocked,
+    verify: method ? <Pad>{reports.length > 0 && <div className="mb-4 flex flex-wrap gap-2"><Button className="h-8" onClick={() => reportVerification('html')}><Download size={14} aria-hidden />Full report</Button><Button className="h-8" onClick={() => reportVerification('md')}><Download size={14} aria-hidden />Report as Markdown</Button><Button className="h-8" onClick={() => exportVerification('csv')}><Download size={14} aria-hidden />CSV</Button><Button className="h-8" onClick={() => exportVerification('json')}><Download size={14} aria-hidden />JSON</Button></div>}<VerificationTable reports={reports} steps={method.steps} />{draft && reports.length > 0 && <ScrutinyPanel key={shortMark(JSON.stringify(draft))} draft={draft} />}</Pad> : blocked,
     layout: <Pad><SpurSketch /></Pad>,
     compare: scenario ? <Pad><ComparePanel scenarios={scenarios} active={scenario} /></Pad> : needCase,
     report: scenario && method ? <Pad>{result ? <ReportPanel scenario={scenario} method={method} result={result} verification={reports} /> : <p className="type-body text-ink-2">Fill in the inputs in the Calculate stage first.</p>}</Pad> : scenario ? blocked : needCase,

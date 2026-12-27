@@ -5,7 +5,7 @@
  */
 import type { Block, ReportDocument } from '../report/document';
 import { emptyDraft, readDraft, readPoints, shortMark, toNumber, type DraftCase, type DraftStep, type DraftTable, type MethodDraft } from './draft';
-import { ExpressionError, FUNCTION_NAMES, evaluate, namesIn, parseExpression, tablesIn, type Node, type TableReaders } from './expression';
+import { ExpressionError, FUNCTION_NAMES, branches, branchCount, evaluate, namesIn, parseExpression, tablesIn, type Node, type TableReaders } from './expression';
 import { bisect } from './iteration';
 import { checkTable, makeLookup } from './lookup';
 import { UNITS, convert, dimensionOf, type Unit } from './units';
@@ -84,12 +84,21 @@ const tableReaders = (tables: DraftTable[], name: (id: string) => string): { ari
 function sequence(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 type Agreement = { outcome: 'same' | 'different' | 'unknown'; tried: number; example?: string };
-const NEEDED = 12, TRIES = 400;
+const NEEDED = 12, TRIES = 400, ENOUGH = 60;
 const digits = (v: number) => String(Number(v.toPrecision(6))).replace('-', '−');
 
+/** The places where a formula changes its rule: comparisons, and the arguments of min and max against each other. */
+function turns(n: Node): Array<[Node, Node]> {
+  const own: Array<[Node, Node]> = n.t === 'bin' && (n.op === '<' || n.op === '<=' || n.op === '>' || n.op === '>=') ? [[n.a, n.b]]
+    : n.t === 'call' && (n.fn === 'min' || n.fn === 'max') ? n.args.flatMap((a, i) => n.args.slice(i + 1).map((b): [Node, Node] => [a, b]))
+      : n.t === 'call' && n.fn === 'abs' ? [[n.args[0], { t: 'num', v: 0 }]] : [];
+  return [...own, ...(n.t === 'neg' ? turns(n.a) : n.t === 'bin' ? [...turns(n.a), ...turns(n.b)] : n.t === 'call' || n.t === 'table' ? n.args.flatMap(turns) : [])];
+}
 /**
  * Two formulas may be written differently and mean the same. Both are calculated at the same made-up
- * values. Equal results at all of them is strong evidence, though not a proof, that they are the same.
+ * values: some drawn at random, some on both sides of every limit that either formula contains and exactly
+ * on it, and some below zero where no limit forbids that. Equal results at all of them, with every branch
+ * visited, is strong evidence that they are the same, though not a proof.
  */
 function sameResult(a: DraftStep, b: DraftStep, x: Extraction, toA: Record<string, string>): Agreement {
   const T = [tableReaders(x.a.tables, (id) => id), tableReaders(x.b.tables, (id) => toA[id] ?? id)];
@@ -113,15 +122,48 @@ function sameResult(a: DraftStep, b: DraftStep, x: Extraction, toA: Record<strin
   };
   const result = (p: typeof A, i: number, v: Record<string, number>) => { try { const r = T[i].readers; const y = p.solve ? bisect((q) => evaluate(p.f, { ...v, [a.id]: q }, r), evaluate(p.solve.low, v, r), evaluate(p.solve.high, v, r), { tolerance: p.solve.tolerance, maxIterations: 200 }) : { value: evaluate(p.f, v, r) }; return Number.isFinite(y.value) ? y.value : null; } catch { return null; } };
   const loose = Math.max(A.solve?.tolerance ?? 0, B.solve?.tolerance ?? 0) * 2;
+  const free = ids.filter((id) => !Number.isFinite(fixed[id])), say = (v: Record<string, number>) => `With ${ids.map((id) => `${id} = ${digits(v[id])}`).join(', ')}, `;
+  const visited = [new Set<string>(), new Set<string>()], whole = [A, B].map((p) => branchCount(p.f));
   let tried = 0;
-  for (let k = 0; k < TRIES && tried < 60; k++) {
-    const v = Object.fromEntries(ids.map((id) => [id, draw(id)])), p = result(A, 0, v), q = result(B, 1, v);
-    if (p === null && q === null) continue;
-    if (p === null || q === null) continue;
+  /** Gives an example when the two readings disagree at these values. */
+  const test = (v: Record<string, number>, strict: boolean): Agreement | null => {
+    const p = result(A, 0, v), q = result(B, 1, v);
+    // One formula with a value and the other without is a difference too, unless the search for a solution or the range of a table explains it.
+    if ((p === null) !== (q === null) && strict && !A.solve && !B.solve && !tablesIn(A.f).length && !tablesIn(B.f).length) return { outcome: 'different', tried, example: `${say(v)}the ${p === null ? 'second' : 'first'} gives ${digits((p ?? q)!)} and the ${p === null ? 'first' : 'second'} has no value.` };
+    if (p === null || q === null) return null;
     tried++;
-    if (!close(p, q) && Math.abs(p - q) > loose) return { outcome: 'different', tried, example: `With ${ids.map((id) => `${id} = ${digits(v[id])}`).join(', ')}, the first gives ${digits(p)} and the second ${digits(q)}.` };
+    const at = [p, q].map((y) => ({ ...v, ...(A.solve || B.solve ? { [a.id]: y } : {}) }));
+    [A, B].forEach((f, i) => { try { branches(f.f, at[i], T[i].readers, '', visited[i]); } catch { /* outside a table */ } });
+    return !close(p, q) && Math.abs(p - q) > loose ? { outcome: 'different', tried, example: `${say(v)}the first gives ${digits(p)} and the second ${digits(q)}.` } : null;
+  };
+  const points = (): Record<string, number> => Object.fromEntries(ids.map((id) => [id, draw(id)]));
+  for (let k = 0; k < TRIES && tried < ENOUGH; k++) { const d = test(points(), true); if (d) return d; }
+  // Both sides of every limit, and the limit itself.
+  for (const [i, p] of [A, B].entries()) for (const [u, w] of turns(p.f)) for (const id of namesIn({ t: 'bin', op: '-', a: u, b: w }).filter((x) => free.includes(x))) for (let k = 0; k < 4; k++) {
+    const v = points(), gap = (x: number) => { try { return evaluate(u, { ...v, [id]: x }, T[i].readers) - evaluate(w, { ...v, [id]: x }, T[i].readers); } catch { return NaN; } };
+    const [lo, hi] = limits.get(id)!, edge = u.t === 'id' && w.t === 'num' ? w.v : w.t === 'id' && u.t === 'num' ? u.v : crossing(gap, lo ?? 1e-9, hi ?? 1e12);
+    if (edge === null || !Number.isFinite(edge)) continue;
+    for (const x of [...[0.5, 0.05, 1e-3, 1e-7].flatMap((e) => [edge * (1 + e), edge * (1 - e)]), edge, Number(edge.toPrecision(9))]) if ((lo === null || x >= lo) && (hi === null || x <= hi)) { const d = test({ ...v, [id]: x }, true); if (d) return d; }
   }
-  return { outcome: tried >= NEEDED ? 'same' : 'unknown', tried };
+  // Where nothing forbids a negative value, it is tried as well.
+  const signed = free.filter((id) => limits.get(id)![0] === null);
+  if (signed.length) for (let k = 0; k < 24; k++) { const v = points(); for (const id of signed) if (next() < 0.5) v[id] = -v[id]; const d = test(v, false); if (d) return d; }
+  if (tried < NEEDED) return { outcome: 'unknown', tried };
+  const left = whole.reduce((n, w, i) => n + w - visited[i].size, 0);
+  return left ? { outcome: 'unknown', tried, example: `Equal at ${tried} test points, but ${left} ${left === 1 ? 'branch' : 'branches'} of an if(…) could not be reached. Compare that part by eye.` } : { outcome: 'same', tried };
+}
+/** A place where a difference changes sign, looked for on a logarithmic scale. */
+function crossing(gap: (x: number) => number, low: number, high: number): number | null {
+  const from = Math.max(low, 1e-9), N = 84;
+  if (!(high > from)) return null;
+  const x = (i: number) => from * (high / from) ** (i / N);
+  for (let i = 0, last = gap(x(0)); i < N; i++) {
+    const here = gap(x(i + 1));
+    if (here === 0) return x(i + 1);
+    if (last * here < 0) { let a = x(i), b = x(i + 1), fa = last; for (let k = 0; k < 80; k++) { const mid = (a + b) / 2, fm = gap(mid); if (fm === 0) return mid; if (fa * fm < 0) b = mid; else { a = mid; fa = fm; } } return (a + b) / 2; }
+    last = here;
+  }
+  return null;
 }
 const close = (a: number, b: number) => a === b || Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 /** Calls back for each symbol that enters a table directly. */
@@ -168,7 +210,7 @@ function fieldsOf(kind: ItemKind, x: Extraction, ka: string, kb: string, toA: Re
       if (!f.same || !how.same) {
         const r = a.unit === b.unit ? sameResult(a, b, x, toA) : { outcome: 'unknown' as const, tried: 0 };
         f.same = r.outcome === 'same';
-        f.note = r.outcome === 'same' ? `Written differently, but equal at ${r.tried} test points.` : r.outcome === 'different' ? (r as Agreement).example ?? 'They give different values.' : a.unit === b.unit ? 'They could not be compared by calculation. Compare them by eye.' : 'Settle the unit first.';
+        f.note = r.outcome === 'same' ? `Written differently, but equal at ${r.tried} test points, on both sides of every limit.` : r.outcome === 'different' ? (r as Agreement).example ?? 'They give different values.' : a.unit === b.unit ? (r as Agreement).example ?? 'They could not be compared by calculation. Compare them by eye.' : 'Settle the unit first.';
       }
       return [...symbol(a.id, b.id), f, how, unitField('Unit of the result', a.unit, b.unit), where(a.locator, b.locator), words('As printed', a.equation, b.equation), words('Name', a.name, b.name)];
     }
@@ -177,7 +219,7 @@ function fieldsOf(kind: ItemKind, x: Extraction, ka: string, kb: string, toA: Re
       const [a, b] = get((d) => d.curves ?? []), own = { ...toA, [b.along.id]: a.along.id };
       const as = (step: typeof a, f: string): DraftStep => ({ key: step.key, id: step.id, name: '', unit: step.unit, locator: '', equation: '', expression: f, solve: null });
       const f: Field = { ...formula('Formula', a.expression, renameSymbols(b.expression, { [b.along.id]: a.along.id })) };
-      if (!f.same) { const r = a.unit === b.unit ? sameResult(as(a, a.expression), as(b, b.expression), x, own) : { outcome: 'unknown' as const, tried: 0 }; f.same = r.outcome === 'same'; f.note = r.outcome === 'same' ? `Written differently, but equal at ${r.tried} test points.` : r.outcome === 'different' ? (r as Agreement).example ?? 'They give different values.' : 'They could not be compared by calculation. Compare them by eye.'; }
+      if (!f.same) { const r = a.unit === b.unit ? sameResult(as(a, a.expression), as(b, b.expression), x, own) : { outcome: 'unknown' as const, tried: 0 }; f.same = r.outcome === 'same'; f.note = r.outcome === 'same' ? `Written differently, but equal at ${r.tried} test points, on both sides of every limit.` : r.outcome === 'different' ? (r as Agreement).example ?? 'They give different values.' : (r as Agreement).example ?? 'They could not be compared by calculation. Compare them by eye.'; }
       const run = (c: typeof a) => `${unitText(c.along.unit)}: from ${c.along.from || '?'} to ${c.along.to || '?'}, step ${c.along.step || '?'}`;
       return [...symbol(a.id, b.id), f, { name: 'What runs', a: run(a), b: run(b), same: run(a) === run({ ...b, along: { ...b.along, from: renameSymbols(b.along.from, toA), to: renameSymbols(b.along.to, toA), step: renameSymbols(b.along.step, toA) } }), matters: true }, unitField('Unit of the values', a.unit, b.unit), where(a.locator, b.locator), words('As printed', a.equation, b.equation), words('Name', a.name, b.name)];
     }
@@ -298,9 +340,10 @@ Two readers work through the same reference separately, without seeing each othe
 1. Copy only what the document says. Never fill a gap from memory, another book or a usual value.
 2. Give every item its place: page and equation, table or figure number. An item without a place is refused.
 3. Copy numbers digit for digit. Keep the units of the document. Do not convert.
-4. If something cannot be read, or looks like a misprint, copy it as printed and say so in the notes of the solved example, or in an assumption that starts with "UNCLEAR:".
-5. Copy every solved example with its given values and all printed answers, the intermediate ones too.
-6. Do not round, simplify or combine equations.
+4. In the text of a PDF the page number often comes before the page it belongs to, although it is printed at the foot. Check your page numbers against the table of contents, or by looking at the page.
+5. If something cannot be read, or looks like a misprint, copy it as printed and say so in the notes of the solved example, or in an assumption that starts with "UNCLEAR:".
+6. Copy every solved example with its given values and all printed answers, the intermediate ones too.
+7. Do not round, simplify or combine equations.
 
 ## What to extract
 

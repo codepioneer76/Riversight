@@ -115,6 +115,33 @@ export function evaluate(n: Node, v: Readonly<Record<string, number>>, tables: T
   }
 }
 
+/** Every branch of every if(…) that these values lead to, named by its place in the formula. */
+export function branches(n: Node, v: Readonly<Record<string, number>>, r: TableReaders, at: string, into: Set<string>): void {
+  if (n.t === 'neg') branches(n.a, v, r, `${at}n`, into);
+  else if (n.t === 'bin') { branches(n.a, v, r, `${at}a`, into); branches(n.b, v, r, `${at}b`, into); }
+  else if (n.t === 'call' && n.fn === 'if') { const i = evaluate(n.args[0], v, r) ? 1 : 2; into.add(`${at}?${i}`); branches(n.args[0], v, r, `${at}0`, into); branches(n.args[i], v, r, `${at}${i}`, into); }
+  else if (n.t === 'call' || n.t === 'table') n.args.forEach((a, i) => branches(a, v, r, `${at}${i}`, into));
+}
+export const branchCount = (n: Node): number => (n.t === 'neg' ? branchCount(n.a) : n.t === 'bin' ? branchCount(n.a) + branchCount(n.b) : n.t === 'call' || n.t === 'table' ? (n.t === 'call' && n.fn === 'if' ? 2 : 0) + n.args.reduce((s, a) => s + branchCount(a), 0) : 0);
+
+/** A formula written out again, for messages. */
+export function writeOut(n: Node): string {
+  switch (n.t) {
+    case 'num': return n.v === Math.PI ? 'pi' : String(n.v);
+    case 'id': return n.name;
+    case 'neg': return `-${writeOut(n.a)}`;
+    case 'bin': { const side = (x: Node) => (x.t === 'bin' ? `(${writeOut(x)})` : writeOut(x)); return `${side(n.a)} ${n.op} ${side(n.b)}`; }
+    default: return `${n.t === 'call' ? n.fn : n.id}(${n.args.map(writeOut).join(', ')})`;
+  }
+}
+/** Every if(…) of a formula with its comparison, under the same names as `branches` uses. */
+export function choices(n: Node, at = ''): Array<{ at: string; when: string }> {
+  if (n.t === 'neg') return choices(n.a, `${at}n`);
+  if (n.t === 'bin') return [...choices(n.a, `${at}a`), ...choices(n.b, `${at}b`)];
+  if (n.t !== 'call' && n.t !== 'table') return [];
+  return [...(n.t === 'call' && n.fn === 'if' ? [{ at, when: writeOut(n.args[0]) }] : []), ...n.args.flatMap((a, i) => choices(a, `${at}${i}`))];
+}
+
 /* ---------- units ---------- */
 
 /** Powers of length, time and mass. */

@@ -15,3 +15,4 @@ export * from './extraction';
 export * from './verificationReport';
 export * from './doubt';
 export * from './published';
+export * from './scrutiny';
