@@ -1,75 +1,49 @@
 'use client';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-import { formatTimestamp } from '@/lib/formatters';
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { formatDayTime, formatTimestamp } from '@/lib/formatters';
+import { axisLabel, axisTicks } from '@/lib/timeAxis';
+import ClockLine from './ClockLine';
+import { usePlotPointer } from './usePlotPointer';
+import { AXIS_LINE, AXIS_TICK, GRID, LINE_NAME, REFERENCE, SERIES, TOOLTIP } from './theme';
 
 interface TimeSeriesChartProps {
-  data: Array<Record<string, number>>;
-  dataKey?: string;
-  color?: string;
-  gradientId?: string;
+  /** Null where there is no reading. */
+  data: Array<{ timestamp: number; value: number | null }>;
+  name: string;
+  unit: string;
+  decimals?: number;
   height?: number;
-  showGrid?: boolean;
-  showAxis?: boolean;
-  showTooltip?: boolean;
-  strokeWidth?: number;
-  animated?: boolean;
+  showTime?: boolean;
+  /** Charts with the same id show their tooltips together. */
+  syncId?: string;
+  /** Fixes the vertical axis. The area is filled only when it starts at zero, where its height means something. */
+  domain?: [number, number];
+  limits?: Array<{ value: number; label: string }>;
+  /** Marks the shared clock. */
+  clock?: boolean;
+  onPick?: (t: number) => void;
 }
 
-export default function TimeSeriesChart({
-  data, dataKey = 'value', color = '#06b6d4', gradientId = 'tsGrad',
-  height = 200, showGrid = true, showAxis = true, showTooltip = true,
-  strokeWidth = 2, animated = false,
-}: TimeSeriesChartProps) {
-  return (
+const DAY = 86_400_000;
+
+export default function TimeSeriesChart({ data, name, unit, decimals = 2, height = 200, showTime = true, syncId, domain, limits = [], clock, onPick }: TimeSeriesChartProps) {
+  const span = data.length > 1 ? data[data.length - 1].timestamp - data[0].timestamp : 0;
+  const format = span >= DAY ? formatDayTime : formatTimestamp;
+  const [from, to] = [data[0]?.timestamp ?? 0, data[data.length - 1]?.timestamp ?? 0];
+  const { handlers } = usePlotPointer({ from, to, left: 52, right: 30, xs: data.map((d) => d.timestamp), onPick });
+  const plot = (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.25} />
-            <stop offset="95%" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />}
-        {showAxis && (
-          <>
-            <XAxis
-              dataKey="timestamp"
-              tickFormatter={(v) => formatTimestamp(v)}
-              stroke="rgba(255,255,255,0.1)"
-              tick={{ fontSize: 10, fill: '#64748b' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              stroke="rgba(255,255,255,0.1)"
-              tick={{ fontSize: 10, fill: '#64748b' }}
-              axisLine={false}
-              tickLine={false}
-            />
-          </>
-        )}
-        {showTooltip && (
-          <Tooltip
-            contentStyle={{
-              background: '#1e293b',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '8px',
-              fontSize: '12px',
-              color: '#f1f5f9',
-              fontFamily: 'JetBrains Mono',
-            }}
-            labelFormatter={(v) => formatTimestamp(v as number)}
-          />
-        )}
-        <Area
-          type="monotone"
-          dataKey={dataKey}
-          stroke={color}
-          strokeWidth={strokeWidth}
-          fill={`url(#${gradientId})`}
-          isAnimationActive={animated}
-        />
+      <AreaChart data={data} syncId={syncId} style={onPick && { cursor: 'pointer' }} margin={{ top: 8, right: 30, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={GRID} vertical={false} />
+        <XAxis dataKey="timestamp" type="number" domain={['dataMin', 'dataMax']} hide={!showTime} ticks={span >= DAY ? axisTicks(from, to) : undefined} tickFormatter={span >= DAY ? (t: number) => axisLabel(t, from, to) : format} minTickGap={span >= DAY ? 20 : 48} tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
+        <YAxis width={52} tickCount={height < 110 ? 3 : 6} domain={domain ?? ['auto', 'auto']} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+        <Tooltip {...TOOLTIP} isAnimationActive={false} labelFormatter={(t) => format(Number(t))} formatter={(v) => [`${Number(v).toFixed(decimals)} ${unit}`, name]} />
+        {limits.map((l) => (
+          <ReferenceLine key={l.label} y={l.value} stroke={REFERENCE} strokeWidth={1.5} strokeDasharray="6 4" ifOverflow="extendDomain" label={{ value: l.label, position: 'insideBottomLeft', ...LINE_NAME }} />
+        ))}
+        <Area type="linear" dataKey="value" stroke={SERIES[0]} strokeWidth={2} strokeLinejoin="round" fill={SERIES[0]} fillOpacity={domain?.[0] === 0 ? 0.1 : 0} isAnimationActive={false} activeDot={{ r: 4, stroke: 'var(--rs-surface)', strokeWidth: 2 }} />
       </AreaChart>
     </ResponsiveContainer>
   );
+  return <div className="relative" data-unit={unit} {...handlers}>{plot}{clock && <ClockLine from={from} to={to} left={52} right={30} top={8} bottom={showTime ? 30 : 0} />}</div>;
 }

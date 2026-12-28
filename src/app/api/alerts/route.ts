@@ -1,11 +1,10 @@
-import { NextResponse } from 'next/server';
-import { generateMockAlerts, mockAlertStats } from '@/data/mockAlerts';
+import { getSampleAlerts, summariseAlerts } from '@/data/mockAlerts';
+import { ok } from '@/lib/api/http';
+import { answer } from '@/server/route';
 
-export async function GET() {
-  const alerts = generateMockAlerts(10);
-  return NextResponse.json({
-    success: true,
-    stats: mockAlertStats,
-    data: alerts,
+export function GET(request: Request) {
+  return answer(request, () => {
+    const data = getSampleAlerts(Date.now());
+    return ok({ stats: summariseAlerts(data), data });
   });
 }

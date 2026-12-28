@@ -1,119 +1,94 @@
-import { TelemetryReading, TimeSeriesPoint } from '@/types/telemetry';
-import { randomInRange } from '@/lib/formatters';
+/**
+ * SIMULATED telemetry. No value is an observation.
+ *
+ * A reading is a pure function of station and time, so the API and the interface
+ * agree and results are reproducible. Variables are generated independently and
+ * do NOT satisfy continuity (discharge = area × velocity).
+ */
+import type { TelemetryReading } from '@/types/telemetry';
+import { seededInRange } from '@/lib/simulation/seededRandom';
+import { TELEMETRY_UPDATE_INTERVAL } from '@/lib/constants';
 
-// Base values for realistic river telemetry simulation
-const BASE_VALUES = {
-  waterLevel: 5.2,
-  lad: 3.5,
-  discharge: 1800,
-  turbidity: 120,
-  sedimentLoad: 350,
-  rainfall: 2.5,
-  flowVelocity: 1.2,
-  temperature: 24.5,
-  dissolvedOxygen: 7.2,
-  ph: 7.8,
-};
+type Variable = keyof Omit<TelemetryReading, 'id' | 'stationId' | 'timestamp'>;
 
-// Variation ranges for each sensor
-const VARIATION = {
-  waterLevel: 0.3,
-  lad: 0.2,
-  discharge: 150,
-  turbidity: 30,
-  sedimentLoad: 80,
-  rainfall: 5,
-  flowVelocity: 0.15,
-  temperature: 0.5,
-  dissolvedOxygen: 0.3,
-  ph: 0.1,
-};
-
-// Simulated drift/trend per station for realistic variation
-const stationDrift: Record<string, Record<string, number>> = {};
-
-function getStationDrift(stationId: string): Record<string, number> {
-  if (!stationDrift[stationId]) {
-    stationDrift[stationId] = {
-      waterLevel: randomInRange(-0.5, 0.5),
-      lad: randomInRange(-0.3, 0.3),
-      discharge: randomInRange(-200, 200),
-      turbidity: randomInRange(-20, 40),
-      sedimentLoad: randomInRange(-50, 100),
-      rainfall: randomInRange(-2, 5),
-      flowVelocity: randomInRange(-0.2, 0.2),
-      temperature: randomInRange(-1, 1),
-      dissolvedOxygen: randomInRange(-0.5, 0.5),
-      ph: randomInRange(-0.2, 0.2),
-    };
-  }
-  return stationDrift[stationId];
+interface VariableModel {
+  base: number;
+  noise: number;
+  offset: [number, number];
+  /** Amplitude of the slow sine term, in the variable's own unit. */
+  wave: number;
+  min: number;
+  max?: number;
 }
 
-export function generateTelemetryReading(stationId: string): TelemetryReading {
-  const drift = getStationDrift(stationId);
-  const timeVariation = Math.sin(Date.now() / 60000) * 0.3; // slow sinusoidal variation
+export const SIMULATION_MODEL: Record<Variable, VariableModel> = {
+  waterLevel: { base: 5.2, noise: 0.3, offset: [-0.5, 0.5], wave: 0.15, min: 0 },
+  lad: { base: 3.5, noise: 0.2, offset: [-0.3, 0.3], wave: -0.06, min: 0.5 },
+  discharge: { base: 1800, noise: 150, offset: [-200, 200], wave: 30, min: 100 },
+  turbidity: { base: 120, noise: 30, offset: [-20, 40], wave: 0, min: 0 },
+  sedimentConcentration: { base: 350, noise: 80, offset: [-50, 100], wave: 0, min: 0 },
+  rainfall: { base: 2.5, noise: 5, offset: [-2, 5], wave: 0, min: 0 },
+  flowVelocity: { base: 1.2, noise: 0.15, offset: [-0.2, 0.2], wave: 0, min: 0 },
+  temperature: { base: 24.5, noise: 0.5, offset: [-1, 1], wave: 0, min: -5 },
+  dissolvedOxygen: { base: 7.2, noise: 0.3, offset: [-0.5, 0.5], wave: 0, min: 0 },
+  ph: { base: 7.8, noise: 0.1, offset: [-0.2, 0.2], wave: 0, min: 6, max: 9 },
+};
 
+function simulate(variable: Variable, stationId: string, timestamp: number): number {
+  const m = SIMULATION_MODEL[variable];
+  const step = Math.floor(timestamp / TELEMETRY_UPDATE_INTERVAL);
+  const value =
+    m.base +
+    seededInRange(`offset:${stationId}:${variable}`, m.offset[0], m.offset[1]) +
+    seededInRange(`noise:${stationId}:${variable}:${step}`, -m.noise, m.noise) +
+    Math.sin(timestamp / 60000) * m.wave;
+  return Math.min(m.max ?? Infinity, Math.max(m.min, value));
+}
+
+export function generateTelemetryReading(stationId: string, timestamp: number = Date.now()): TelemetryReading {
+  const at = Math.floor(timestamp / TELEMETRY_UPDATE_INTERVAL) * TELEMETRY_UPDATE_INTERVAL;
+  const v = (name: Variable) => simulate(name, stationId, at);
   return {
-    id: `${stationId}-${Date.now()}`,
+    id: `${stationId}-${at}`,
     stationId,
-    timestamp: Date.now(),
-    waterLevel: Math.max(0, BASE_VALUES.waterLevel + drift.waterLevel + randomInRange(-VARIATION.waterLevel, VARIATION.waterLevel) + timeVariation * 0.5),
-    lad: Math.max(0.5, BASE_VALUES.lad + drift.lad + randomInRange(-VARIATION.lad, VARIATION.lad) - timeVariation * 0.2),
-    discharge: Math.max(100, BASE_VALUES.discharge + drift.discharge + randomInRange(-VARIATION.discharge, VARIATION.discharge) + timeVariation * 100),
-    turbidity: Math.max(0, BASE_VALUES.turbidity + drift.turbidity + randomInRange(-VARIATION.turbidity, VARIATION.turbidity)),
-    sedimentLoad: Math.max(0, BASE_VALUES.sedimentLoad + drift.sedimentLoad + randomInRange(-VARIATION.sedimentLoad, VARIATION.sedimentLoad)),
-    rainfall: Math.max(0, BASE_VALUES.rainfall + drift.rainfall + randomInRange(-VARIATION.rainfall, VARIATION.rainfall)),
-    flowVelocity: Math.max(0, BASE_VALUES.flowVelocity + drift.flowVelocity + randomInRange(-VARIATION.flowVelocity, VARIATION.flowVelocity)),
-    temperature: BASE_VALUES.temperature + drift.temperature + randomInRange(-VARIATION.temperature, VARIATION.temperature),
-    dissolvedOxygen: Math.max(0, BASE_VALUES.dissolvedOxygen + drift.dissolvedOxygen + randomInRange(-VARIATION.dissolvedOxygen, VARIATION.dissolvedOxygen)),
-    ph: Math.max(6, Math.min(9, BASE_VALUES.ph + drift.ph + randomInRange(-VARIATION.ph, VARIATION.ph))),
+    timestamp: at,
+    waterLevel: v('waterLevel'),
+    lad: v('lad'),
+    discharge: v('discharge'),
+    turbidity: v('turbidity'),
+    sedimentConcentration: v('sedimentConcentration'),
+    rainfall: v('rainfall'),
+    flowVelocity: v('flowVelocity'),
+    temperature: v('temperature'),
+    dissolvedOxygen: v('dissolvedOxygen'),
+    ph: v('ph'),
   };
 }
 
-export function generateHistoricalData(stationId: string, points: number = 30, intervalMs: number = 60000): TelemetryReading[] {
-  const data: TelemetryReading[] = [];
-  const now = Date.now();
-
-  for (let i = points - 1; i >= 0; i--) {
-    const reading = generateTelemetryReading(stationId);
-    reading.timestamp = now - (i * intervalMs);
-    reading.id = `${stationId}-${reading.timestamp}`;
-    data.push(reading);
-  }
-
-  return data;
-}
-
-export function generateTimeSeriesData(
-  baseValue: number,
-  variation: number,
+/** Readings ending at `endTime`, oldest first, evenly spaced. */
+export function generateHistoricalData(
+  stationId: string,
   points: number = 30,
-  intervalMs: number = 60000
-): TimeSeriesPoint[] {
-  const data: TimeSeriesPoint[] = [];
-  const now = Date.now();
-
-  for (let i = points - 1; i >= 0; i--) {
-    const t = now - (i * intervalMs);
-    const noise = randomInRange(-variation, variation);
-    const trend = Math.sin(i / 5) * variation * 0.5;
-    data.push({
-      timestamp: t,
-      value: Math.max(0, baseValue + noise + trend),
-    });
-  }
-
-  return data;
+  intervalMs: number = TELEMETRY_UPDATE_INTERVAL,
+  endTime: number = Date.now(),
+): TelemetryReading[] {
+  return Array.from({ length: points }, (_, i) =>
+    generateTelemetryReading(stationId, endTime - (points - 1 - i) * intervalMs));
 }
 
-export function calculateRiverHealthScore(): number {
-  const ladScore = Math.min(100, (BASE_VALUES.lad / 4.0) * 100);
-  const turbidityScore = Math.max(0, 100 - (BASE_VALUES.turbidity / 5));
-  const sedimentScore = Math.max(0, 100 - (BASE_VALUES.sedimentLoad / 10));
-  const doScore = Math.min(100, (BASE_VALUES.dissolvedOxygen / 8) * 100);
-  const phScore = BASE_VALUES.ph >= 6.5 && BASE_VALUES.ph <= 8.5 ? 90 : 50;
-
-  const avgScore = (ladScore + turbidityScore + sedimentScore + doScore + phScore) / 5;
-  return Math.round(avgScore + randomInRange(-3, 3));
+/**
+ * Demonstration index carried over from the original project: the mean of five
+ * sub-scores. The scaling constants have no cited source, so this is not a
+ * recognised water-quality or river-health index.
+ */
+export function calculateDemoRiverIndex(r: TelemetryReading): number {
+  const cap = (n: number) => Math.min(100, Math.max(0, n));
+  const scores = [
+    cap((r.lad / 4) * 100),
+    cap(100 - r.turbidity / 5),
+    cap(100 - r.sedimentConcentration / 10),
+    cap((r.dissolvedOxygen / 8) * 100),
+    r.ph >= 6.5 && r.ph <= 8.5 ? 90 : 50,
+  ];
+  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
 }

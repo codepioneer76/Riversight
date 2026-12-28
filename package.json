@@ -1,35 +1,66 @@
 {
   "name": "riversight",
-  "version": "0.1.0",
+  "version": "2.0.0-alpha.8",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:firefox": "node scripts/other-browsers.mjs firefox",
+    "test:webkit": "node scripts/other-browsers.mjs webkit",
+    "test:performance": "playwright test -c playwright.performance.config.ts",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "storage:on": "node scripts/enable-storage.mjs",
+    "storage:backup": "node scripts/backup-storage.mjs",
+    "readings:send": "node scripts/send-readings.mjs",
+    "mqtt:bridge": "node scripts/mqtt-bridge.mjs",
+    "health": "node scripts/health.mjs",
+    "docs:checklist": "node scripts/checklist.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "clsx": "^2.1.1",
-    "framer-motion": "^12.39.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.16.0",
-    "next": "16.2.6",
+    "next": "16.5.3",
+    "polygon-clipping": "0.15.7",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-leaflet": "^5.0.0",
     "recharts": "^3.8.1",
-    "tailwind-merge": "^3.6.0"
+    "tailwind-merge": "^3.6.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.188.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "aedes": "^2.2.1",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
-    "puppeteer-core": "^24.42.0",
+    "eslint-config-next": "16.5.3",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^29.1.1",
+    "mqtt": "^5.18.1",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

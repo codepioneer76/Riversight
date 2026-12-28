@@ -1,3 +1,5 @@
+import type { ThresholdMetric } from '@/config/demoThresholds';
+
 export interface Station {
   id: string;
   name: string;
@@ -5,24 +7,17 @@ export interface Station {
   latitude: number;
   longitude: number;
   riverName: string;
-  riverKm: number;         // km from river mouth
   type: StationType;
   status: StationStatus;
-  sensors: string[];
-  lastUpdate: number;
+  sensors: ThresholdMetric[];
   installDate: string;
-  elevation: number;       // meters above sea level
+  elevation: number | null; // m. Unsourced for demonstration stations
   description: string;
+  /** Set for a station the user created. It never has simulated readings. */
+  own?: true;
+  /** Where the position and elevation come from, for the user's stations. */
+  basis?: string;
 }
 
 export type StationType = 'primary' | 'secondary' | 'reference' | 'temporary';
 export type StationStatus = 'active' | 'maintenance' | 'inactive' | 'error';
-
-export interface StationPerformance {
-  stationId: string;
-  uptime: number;          // percentage
-  dataQuality: number;     // percentage
-  lastMaintenance: string;
-  sensorHealth: Record<string, number>;
-  transmissionRate: number; // data points per hour
-}

@@ -1,10 +1,7 @@
-import { NextResponse } from 'next/server';
 import { mockStations } from '@/data/mockStations';
+import { ok } from '@/lib/api/http';
+import { answer } from '@/server/route';
 
-export async function GET() {
-  return NextResponse.json({
-    success: true,
-    count: mockStations.length,
-    data: mockStations,
-  });
+export function GET(request: Request) {
+  return answer(request, () => ok({ count: mockStations.length, data: mockStations }));
 }
